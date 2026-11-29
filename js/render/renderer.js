@@ -220,6 +220,7 @@ export class Renderer3D {
     const wx = this.weatherTargets(dt);
     const W = e.world, tgt = this.camCtl.controls.target;
     const flash = this.weatherFx ? this.weatherFx.update(dt, t, { x: tgt.x, y: W.heightAt(tgt.x, tgt.z), z: tgt.z }, wx, { night: this.night || 0, season: e.season, groundAt: (x, z) => W.heightAt(x, z) }) : 0;
+    this.flashV = flash; this.running = running;
     this.lighting(alpha, dt, flash);
     this.terrain.update(e, now); this.water.update(t, wx.wind, clamp(wx.rain, 0, 1)); this.veg.update(e, t, now);
     if (this.clouds) this.clouds.update(dt, wx.wind, wx.cover, this.sun.intensity, this.night, wx.storm);

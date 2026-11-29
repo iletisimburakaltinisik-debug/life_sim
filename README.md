@@ -25,6 +25,9 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 - **İzleme Merkezi** (`Tab`): KPI kutuları, nüfus/istihdam/ahlak/ihtiyaç zaman serileri, para arzı, fiyatlar, Gini, servet dağılımı, kâr ve üretim grafikleri, hizalama dağılımı, en erdemli/en zalim listeleri, sıralanabilir ve filtrelenebilir Sim ve işletme tabloları, aranabilir olay günlüğü.
 - **Görsel iyileştirmeler:** gökyüzünden ortam aydınlatması (IBL), bloom ve renk derecelendirme, yakınlaştırmaya göre keskinleşen gölgeler, gece fenerleri ve dinamik nokta ışık havuzu, derinliğe göre renklenen su ve kıyı köpüğü, gölge düşüren hacimli bulutlar, yağmur, kar, sis, fırtına ve şimşek, ateş böcekleri, sonbahar yaprakları, kuş sürüleri, rüzgârla sallanan bitki örtüsü, yeni karakter animasyonları (sinsi yürüyüş, çalma, kavga, yardım etme, pranga) ve ahlak halkaları (`M`).
 
+- **Ses (dosyasız, Web Audio ile sentezlenir):** hava ve gün saatine bağlı rüzgâr, yağmur, fırtına uğultusu, gök gürültüsü, kuşlar, cırcır böcekleri, kamp ateşi; kameraya yakın örs, balta, çekiç ve kazma sesleri; suç, yakalanma, iyilik, açılış, iflas ve mevsim sesleri.
+- **Uyarılar:** önemli olaylar (yakalanma, soygun, iflas, yeni işletme, sürgün, mevsim, fırtına) ve eşik aşımları (açlık, konut krizi, hazine, suç dalgası, nüfus eşikleri) köşede bildirim olarak çıkar; sık olaylar birleştirilir, tıklayınca kamera olay yerine gider. Kategoriler ve ses düzeyleri ayar ekranından seçilir.
+
 ## Kısayollar
 
 | Tuş | İşlev |
@@ -34,6 +37,8 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 | `Tab` / `G` | İzleme Merkezi |
 | `M` | Ahlak görünümü (halkalar) |
 | `K` | Sinematik kamera |
+| `N` | Sesi aç / kapat |
+| `B` | Uyarıları aç / kapat |
 | `F` | Seçili Sim'i takip et |
 | `C` | Yörünge / serbest kamera |
 | `WASD`, `Q`/`E` | Kamera hareketi |

@@ -90,7 +90,7 @@ export class ConstructionSystem {
       if (sim.employerId != null) e.jobs.release(sim, 'kendi işini kurmak için ayrıldı', false);
       sim.profession = 'İşletme sahibi';
       e.log.log('build', `🏗️ ${sim.label} bir ${def.name.toLocaleLowerCase('tr')} şantiyesi kurdu, ${fmtMoney(inv)} yatırdı${b.fundingGoal > 0 ? ` (yatırımcılardan ${fmtMoney(b.fundingGoal)} arıyor)` : ''}.`);
-      e.log.log('econ', `Yeni girişim: ${b.name} — ${fmtMoney(fee)} arsa harcı hazineye ödendi.`);
+      e.log.log('econ', `Yeni girişim: ${b.name} — ${fmtMoney(fee)} arsa harcı hazineye ödendi.`, { bld: b.id, alert: 'venture' });
     }
     b.note('Arsa alındı, inşaat başladı');
     e.business.computeOpportunities();
@@ -123,7 +123,7 @@ export class ConstructionSystem {
         let near = 0; for (const nd of e.world.nodes) if (nd.type === 'iron' && Math.hypot(nd.i - b.i, nd.j - b.j) < 12) near++;
         b.reserve = 220 + near * 18;
       }
-      e.log.log('build', `✅ ${b.name} inşaatı bitti ve faaliyete geçti. İşçi alımı başladı.`);
+      e.log.log('build', `✅ ${b.name} inşaatı bitti ve faaliyete geçti. İşçi alımı başladı.`, { bld: b.id, alert: 'opened' });
       e.log.log('econ', `${b.name} kapılarını açtı.`);
     }
     b.note('İnşaat tamamlandı');
@@ -144,7 +144,7 @@ export class ConstructionSystem {
     b.inv = {};
     const owner = b.owner; if (owner) { owner.owned = owner.owned.filter(id => id !== b.id); if (owner.houseProject === b.id) owner.houseProject = null; if (!owner.owned.length && owner.employerId == null) owner.profession = 'İşsiz'; }
     b.state = 'abandoned'; b.abandonedAt = e.time;
-    if (b.isBusiness) e.log.log('econ', `💥 ${b.name} iflas edip kapandı (${reason}).${lost ? ` ${lost} mal tasfiye edildi.` : ''}`);
+    if (b.isBusiness) e.log.log('econ', `💥 ${b.name} iflas edip kapandı (${reason}).${lost ? ` ${lost} mal tasfiye edildi.` : ''}`, { bld: b.id, alert: 'bankrupt' });
     else e.log.log('build', `${b.name} terk edildi (${reason}).`);
     b.note('Kapandı: ' + reason);
   }

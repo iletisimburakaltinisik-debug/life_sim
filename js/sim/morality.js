@@ -26,12 +26,13 @@ export class MoralitySystem {
     s.reputation = clamp(50 + s.morality * 0.2 + rng.range(-8, 8), 5, 95);
   }
   count(type, amt = 1) { this.today[type] = (this.today[type] || 0) + amt; if (this.totals[type] != null) this.totals[type] += amt; }
-  record(kind, s, text, x, z) {
+  record(kind, s, text, x, z, alert) {
+    this.e.log.log(kind, text, { sim: s ? s.id : null, x: x ?? s?.x, z: z ?? s?.z, alert: alert || (kind === 'good' ? 'good' : 'crime') });
     this.recent.push({ t: this.e.time, kind, sim: s ? s.id : null, text }); if (this.recent.length > 200) this.recent.shift();
     if (x != null) this.fx.push({ type: kind === 'good' ? 'good' : 'crime', x, z }); if (this.fx.length > 40) this.fx.shift();
   }
   alignChanged(s, a0, a1) {
-    if (this.e.rng.chance(0.5)) this.e.log.log(a1.min > a0.min ? 'good' : 'crime', `${a1.min > a0.min ? '🕊️' : '🌑'} ${s.label} artık ${a1.name.toLocaleLowerCase('tr')} biri olarak görülüyor (ahlak ${Math.round(s.morality)}).`);
+    if (this.e.rng.chance(0.5)) this.e.log.log(a1.min > a0.min ? 'good' : 'crime', `${a1.min > a0.min ? '🕊️' : '🌑'} ${s.label} artık ${a1.name.toLocaleLowerCase('tr')} biri olarak görülüyor (ahlak ${Math.round(s.morality)}).`, { sim: s.id, alert: 'align' });
     s.think(`İçimde bir şey değişti — artık ${a1.name.toLocaleLowerCase('tr')} biriyim.`);
   }
   // ---- karar adayları (AgentAI.decide içinden çağrılır) ----
@@ -182,7 +183,7 @@ export class MoralitySystem {
     s.plan = [{ t: 'jailed' }]; s.action = 'jailed'; s.objective = 'Prangada cezasını çekiyor'; s.reason = `${crimeText} yüzünden ${hrs} saat pranga cezası aldı.`;
     if (reported) { reported.repute(4); reported.moralEvent(0.5); s.befriend(reported.id, -25); }
     const txt = `⚖️ ${s.label} yakalandı${reported ? ` (${reported.label} ihbar etti)` : ''}: ${crimeText}. Ceza ${fmtMoney(fine)} ve ${hrs} saat pranga.`;
-    e.log.log('crime', txt); this.record('crime', s, txt);
+    this.record('crime', s, txt, null, null, 'caught');
     s.think(`Yakalandım! ${fmtMoney(fine)} ceza ödedim ve prangaya vuruldum.`);
     return true;
   }
@@ -210,7 +211,7 @@ export class MoralitySystem {
         if (e.rng.chance(notice)) {
           v.befriend(s.id, -20); s.repute(-8);
           const txt = `🚨 ${v.label}, kesesini çalmaya çalışan ${ek(s.label, 'acc')} suçüstü yakaladı!`;
-          e.log.log('crime', txt); this.record('crime', s, txt, s.x, s.z); this.count('crime'); s.crimes++;
+          this.record('crime', s, txt, s.x, s.z); this.count('crime'); s.crimes++;
           this.judge(s, 'yankesicilik girişimi', s.x, s.z, v, 0); return DONE;
         }
         const amt = r2(Math.min(v.money, Math.max(3, v.money * e.rng.range(0.15, 0.4))));
@@ -220,7 +221,7 @@ export class MoralitySystem {
         s.think(`${ek(v.first, 'gen')} kesesinden ${fmtMoney(amt)} aşırdım.`);
         v.think(`Kesemden ${fmtMoney(amt)} çalındı!`);
         const txt = `🗝️ ${s.label}, ${ek(v.label, 'gen')} kesesinden ${fmtMoney(amt)} çaldı.`;
-        e.log.log('crime', txt); this.record('crime', s, txt, s.x, s.z);
+        this.record('crime', s, txt, s.x, s.z, 'theft');
         this.judge(s, `${fmtMoney(amt)} hırsızlık`, s.x, s.z, v, amt);
         return DONE;
       }
@@ -239,7 +240,7 @@ export class MoralitySystem {
         if (b.owner) { b.owner.befriend(s.id, -10); b.owner.moralEvent(-1, `${b.name} soyuldu.`); }
         s.moralEvent(-1.2);
         const txt = `🌙 ${s.label} gece ${bek(b.name, 'acc')} soydu: ${taken.join(', ') || '—'}${cash ? ' ve ' + fmtMoney(cash) : ''}.`;
-        e.log.log('crime', txt); this.record('crime', s, txt, b.door.x, b.door.z);
+        this.record('crime', s, txt, b.door.x, b.door.z, 'robbery');
         s.think(`${b.name} soygunu başarılı (≈${fmtMoney(loot)}).`);
         this.judge(s, `${b.name} soygunu`, b.door.x, b.door.z, b.owner, cash);
         return DONE;
@@ -254,7 +255,7 @@ export class MoralitySystem {
         v.befriend(s.id, -30); s.befriend(v.id, -10); v.moralEvent(-1.5, `${s.first} bana saldırdı.`); s.moralEvent(-1.5);
         s.crimes++; this.count('crime');
         const txt = `👊 ${s.label}, ${ek(v.label, 'dat')} saldırdı ve yaraladı.`;
-        e.log.log('crime', txt); this.record('crime', s, txt, s.x, s.z);
+        this.record('crime', s, txt, s.x, s.z, 'assault');
         this.judge(s, 'saldırı', s.x, s.z, null, 10);
         return DONE;
       }
@@ -268,7 +269,7 @@ export class MoralitySystem {
         v.befriend(s.id, 15); s.befriend(v.id, 5); v.moralEvent(2, `${s.first} bana ${fmtMoney(amt)} sadaka verdi.`); s.moralEvent(0.6); s.repute(3);
         s.social = Math.min(100, s.social + 8);
         const txt = `🤲 ${s.label}, yoksul ${ek(v.label, 'dat')} ${fmtMoney(amt)} bağışladı.`;
-        e.log.log('good', txt); this.record('good', s, txt, s.x, s.z);
+        this.record('good', s, txt, s.x, s.z);
         s.think(`${ek(v.first, 'dat')} ${fmtMoney(amt)} verdim; içim rahatladı.`);
         return DONE;
       }
@@ -283,7 +284,7 @@ export class MoralitySystem {
         this.count('good'); s.goodDeeds++; v.helpedBy++;
         v.befriend(s.id, 18); v.moralEvent(2.5, `${s.first} açken beni doyurdu.`); s.moralEvent(0.8); s.repute(4);
         const txt = `🍞 ${s.label}, aç kalan ${ek(v.label, 'dat')} ${q} ${gname(g)} verdi.`;
-        e.log.log('good', txt); this.record('good', s, txt, s.x, s.z);
+        this.record('good', s, txt, s.x, s.z);
         return DONE;
       }
       case 'donate': {
@@ -291,7 +292,7 @@ export class MoralitySystem {
         e.economy.transfer(s, e.economy.treasury, amt); e.economy.charityTotal += amt; this.count('given', amt); this.count('good'); s.goodDeeds++;
         s.moralEvent(0.5); s.repute(5);
         const txt = `🏛️ ${s.label} hazineye ${fmtMoney(amt)} bağışladı.`;
-        e.log.log('good', txt); this.record('good', s, txt, s.x, s.z);
+        this.record('good', s, txt, s.x, s.z);
         st.t = 'idle'; st.dur = 8; st.anim = 'give'; st.k = 0; return RUN;
       }
       case 'jailed': {
@@ -304,7 +305,7 @@ export class MoralitySystem {
           const reform = e.rng.chance(clamp(0.2 + e.cfg.moral.justice * 0.12 - s.caught * 0.05 + (s.morality > -40 ? 0.1 : 0), 0.05, 0.85));
           s.moralEvent(reform ? 5 : -3, reform ? 'Pranga cezası bana ders oldu.' : 'Pranga beni daha da öfkelendirdi.');
           const txt = `🔓 ${s.label} prangadan salıverildi — ${reform ? 'pişman görünüyor' : 'gözlerinde intikam var'}.`;
-          e.log.log(reform ? 'good' : 'crime', txt); this.record(reform ? 'good' : 'crime', s, txt);
+          this.record(reform ? 'good' : 'crime', s, txt, null, null, 'release');
           return DONE;
         }
         return RUN;

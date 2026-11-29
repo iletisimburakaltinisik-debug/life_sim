@@ -6,6 +6,8 @@ import { WEATHER_TR, WEATHER_ICON } from '../sim/engine.js';
 import { SHIRT } from '../render/characters.js';
 import { Monitor, actionTr } from './monitor.js';
 import { VIZ } from './charts.js';
+import { AudioManager } from './audio.js';
+import { AlertManager } from './alerts.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,6 +17,10 @@ export class UIManager {
     this.e = engine; this.r = r3; this.app = app; this.sel = null; this.logTab = 'all'; this.lastLogId = 0; this.lastUI = 0; this.lastSlow = 0; this.openCat = null; this.cineT = 0;
     for (const id of ['#topbar', '#left', '#right', '#bottom']) $(id).style.display = '';
     this.mon = new Monitor(engine, this);
+    this.audio = new AudioManager(engine.cfg.audio); if (engine.cfg.audio.enabled) this.audio.init();
+    this.alerts = new AlertManager(engine, this, this.audio, engine.cfg.alerts);
+    $('#btnMute').addEventListener('click', () => this.toggleMute()); $('#btnAlerts').addEventListener('click', () => this.toggleAlerts());
+    this.syncAudioButtons();
     r3.onSelect = sel => this.select(sel);
     document.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => this.setSpeed(+b.dataset.speed)));
     document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => this.setCam(b.dataset.cam)));
@@ -51,10 +57,15 @@ export class UIManager {
       if (ev.code === 'KeyG' || ev.code === 'Tab') { ev.preventDefault(); this.mon.setOpen(!this.mon.open); }
       if (ev.code === 'KeyM') this.toggleAura();
       if (ev.code === 'KeyK') this.toggleCine();
+      if (ev.code === 'KeyN') this.toggleMute();
+      if (ev.code === 'KeyB') this.toggleAlerts();
       if (ev.code === 'Escape') { this.select(null); this.mon.setOpen(false); }
     });
     this.setSpeed(1); this.renderCategories();
   }
+  toggleMute() { this.audio.setMuted(!this.audio.muted); this.syncAudioButtons(); }
+  toggleAlerts() { const c = this.alerts.cfg; c.enabled = !c.enabled; if (!c.enabled) { for (const it of [...this.alerts.items]) this.alerts.remove(it); this.alerts.queue = []; } this.syncAudioButtons(); }
+  syncAudioButtons() { const m = this.audio.muted; $('#btnMute').textContent = m ? '🔇 Sessiz' : '🔊 Ses'; $('#btnMute').classList.toggle('on', !m); $('#btnAlerts').classList.toggle('on', this.alerts.cfg.enabled); }
   toggleAura() { const c = this.r.chars; c.showAura = !c.showAura; $('#btnAura').classList.toggle('on', c.showAura); }
   toggleCine() { const c = this.r.camCtl; c.auto = !c.auto; $('#btnCine').classList.toggle('on', c.auto); if (c.auto) { this.setCam('orbit'); this.cineT = 0; } else c.follow = null; }
   setSpeed(v) { if (this.app.speed) this.prevSpeed = this.app.speed; this.app.speed = v; document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === v)); }
@@ -79,6 +90,7 @@ export class UIManager {
   }
   frame(now, dt) {
     this.cinematic(dt || 0);
+    this.alerts.frame(now); this.audio.update(dt || 0, this.r, this.e);
     if (now - this.lastUI > 250) { this.lastUI = now; this.renderTop(); this.renderInspector(); this.renderLog(false); }
     if (now - this.lastSlow > 1000) { this.lastSlow = now; this.renderOverview(); this.renderCategories(); this.mon.frame(); }
     this.renderLabel();

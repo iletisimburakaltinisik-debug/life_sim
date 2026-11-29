@@ -401,10 +401,10 @@ export class AgentAI {
           st.logged = true; e.morality.count('good'); s.goodDeeds++; s.moralEvent(0.6); s.repute(3);
           const o = b.owner; if (o) { o.befriend(s.id, 12); o.moralEvent(1.5, `${s.first} evimin inşaatına gönüllü yardım etti.`); }
           const txt = `🔨 ${s.label}, ${bek(b.name, 'gen')} inşaatına gönüllü yardım ediyor.`;
-          e.log.log('good', txt); e.morality.record('good', s, txt, s.x, s.z);
+          e.morality.record('good', s, txt, s.x, s.z, 'volunteer');
         }
         const eff = (0.7 + 0.15 * Math.min(4, s.skills.construction || 0)) * (0.55 + 0.45 * Math.min(1, s.energy / 40)) * e.cfg.econ.productivity;
-        b.laborDone = Math.min(b.laborDone + eff, mf * b.def.labor);
+        b.laborDone = Math.min(b.laborDone + eff, mf * b.def.labor); b._lastWork = e.time;
         b.progress = Math.min(mf, b.laborDone / b.def.labor);
         s.skills.construction = Math.min(5, (s.skills.construction || 0) + 0.004);
         s.anim = (s.id + Math.floor(e.time / 20)) % 3 === 0 ? 'hammer' : 'build'; s.face = { x: b.cx, z: b.cz };

@@ -15,6 +15,8 @@ export function defaultConfig() {
     moral: { enabled: true, mean: 0, spread: 35, drift: 1, contagion: 1, crimeRate: 1, kindness: 1, justice: 1, jailHours: 6,
       traitWeights: { generous: 1, honest: 1, compassionate: 1, pragmatic: 1, greedy: 1, deceitful: 1, cruel: 1 } },
     weather: { enabled: true, rain: 1 },
+    audio: { enabled: true, master: 0.7, ambient: 0.6, sfx: 0.7 },
+    alerts: { enabled: true, crime: true, good: true, econ: true, life: true, thresholds: true, sound: true },
     gfx: { quality: 'high', bloom: true, weatherFx: true, clouds: true },
   };
 }

@@ -8,7 +8,7 @@ const pct = v => '%' + Math.round(v * 100);
 const x = v => '×' + (+v).toFixed(2).replace(/\.?0+$/, '');
 const TABS = [
   { id: 'general', name: '🏘️ Genel' }, { id: 'economy', name: '💰 Ekonomi & Politika' }, { id: 'world', name: '🌲 Dünya & Zaman' },
-  { id: 'moral', name: '⚖️ Ahlak & Toplum' }, { id: 'people', name: '🧠 Kişilik' }, { id: 'gfx', name: '🎨 Grafik' },
+  { id: 'moral', name: '⚖️ Ahlak & Toplum' }, { id: 'people', name: '🧠 Kişilik' }, { id: 'audio', name: '🔊 Ses & Uyarılar' }, { id: 'gfx', name: '🎨 Grafik' },
 ];
 const F = [
   { tab: 'general', h: 'Nüfus' },
@@ -70,6 +70,19 @@ const F = [
   { tab: 'people', h: 'Birincil kişilik ağırlıkları' },
   ...Object.keys(PERS_TR).map(k => ({ tab: 'people', p: 'personality.' + k, l: PERS_TR[k], d: { Entrepreneurial: 'İşletme kurmaya meyilli', Ambitious: 'Çok çalışır, yükselmek ister', Lazy: 'Az çalışır, çok dinlenir', Frugal: 'Tasarruf eder, harcamaz', 'Risk-averse': 'Güvenli işleri tercih eder', Social: 'Sohbet ve arkadaşlık arar' }[k], min: 0, max: 3, step: 0.1, f: x })),
 
+  { tab: 'audio', h: 'Ses' },
+  { tab: 'audio', p: 'audio.enabled', l: 'Ses açık', d: 'Tüm sesler tarayıcıda sentezlenir (N tuşu: sessiz)', type: 'check' },
+  { tab: 'audio', p: 'audio.master', l: 'Ana ses düzeyi', min: 0, max: 1, step: 0.05, f: pct },
+  { tab: 'audio', p: 'audio.ambient', l: 'Ortam sesleri', d: 'Rüzgâr, yağmur, kuşlar, cırcır böcekleri, ateş, atölyeler', min: 0, max: 1, step: 0.05, f: pct },
+  { tab: 'audio', p: 'audio.sfx', l: 'Olay sesleri', d: 'Suç, iyilik, açılış, iflas, gök gürültüsü', min: 0, max: 1, step: 0.05, f: pct },
+  { tab: 'audio', h: 'Uyarılar' },
+  { tab: 'audio', p: 'alerts.enabled', l: 'Uyarı bildirimleri', d: 'Önemli olaylar köşede belirir; tıklayınca kamera oraya gider (B tuşu)', type: 'check' },
+  { tab: 'audio', p: 'alerts.sound', l: 'Uyarı sesleri', type: 'check' },
+  { tab: 'audio', p: 'alerts.crime', l: '🚨 Suç ve adalet', type: 'check' },
+  { tab: 'audio', p: 'alerts.good', l: '🤲 İyilik ve karakter değişimi', type: 'check' },
+  { tab: 'audio', p: 'alerts.econ', l: '💼 İşletme açılış ve iflasları', type: 'check' },
+  { tab: 'audio', p: 'alerts.life', l: '🧳 Göç, mevsim ve hava', type: 'check' },
+  { tab: 'audio', p: 'alerts.thresholds', l: '⚠️ Eşik uyarıları', d: 'Açlık, konut krizi, hazine, suç dalgası, nüfus eşikleri', type: 'check' },
   { tab: 'gfx', h: 'Görüntü kalitesi' },
   { tab: 'gfx', p: 'gfx.quality', l: 'Kalite ön ayarı', d: 'Gölge çözünürlüğü, çimen yoğunluğu, ışık sayısı', type: 'select', opts: { low: 'Düşük', medium: 'Orta', high: 'Yüksek', ultra: 'Ultra' } },
   { tab: 'gfx', p: 'gfx.bloom', l: 'Parlama (bloom) & renk derecelendirme', type: 'check' },
@@ -121,7 +134,7 @@ export function showSetup(onStart) {
       <div class="mscale"><span>Zalim</span><span>Nötr</span><span>Erdemli</span></div>
       <button class="start" id="btnStart">▶ Simülasyonu Başlat</button>
       <button id="btnReset">Varsayılanlara dön</button>
-      <div class="help">Kısayollar: Boşluk duraklat · 1–4 hız · Tab izleme merkezi · M ahlak görünümü · F takip · C kamera</div>`;
+      <div class="help">Kısayollar: Boşluk duraklat · 1–4 hız · Tab izleme merkezi · M ahlak görünümü · N ses · B uyarılar · F takip · C kamera</div>`;
   };
   const renderAll = () => { renderPresets(); renderPanes(); renderSummary(); };
   root.addEventListener('click', ev => {

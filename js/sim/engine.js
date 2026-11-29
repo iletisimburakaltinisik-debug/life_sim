@@ -33,7 +33,7 @@ export class WeatherSystem {
     if (prev !== this.kind) {
       this.history.push({ t: e.time, kind: this.kind }); if (this.history.length > 50) this.history.shift();
       const msg = { clear: 'Gökyüzü açıldı.', cloudy: 'Bulutlar toplanıyor.', rain: 'Yağmur başladı — yollar çamurlandı.', storm: 'Şiddetli bir fırtına patladı!', snow: 'Lapa lapa kar yağıyor.', fog: 'Vadiye yoğun bir sis çöktü.' }[this.kind];
-      e.log.log('life', `${WEATHER_ICON[this.kind]} ${msg}`);
+      e.log.log('life', `${WEATHER_ICON[this.kind]} ${msg}`, { alert: this.kind === 'storm' ? 'storm' : this.kind === 'rain' ? 'rain' : 'weather' });
     }
   }
 }
@@ -133,7 +133,7 @@ export class SimulationEngine {
     for (const b of this.buildings) b.shareholders.delete(s.id);
     if (s.money > 0) this.economy.transfer(s, this.economy.treasury, s.money);
     this.sims = this.sims.filter(x => x !== s); this.simMap.delete(s.id);
-    this.log.log('life', `🚶 ${s.label} vadiden ayrıldı (${reason}). Kalan parası hazineye geçti.`);
+    this.log.log('life', `🚶 ${s.label} vadiden ayrıldı (${reason}). Kalan parası hazineye geçti.`, { alert: reason.includes('sürgün') ? 'exile' : 'leave' });
   }
   tick() {
     this.time++; this.tickCount++; this.nav.resetBudget(14);
@@ -172,7 +172,7 @@ export class SimulationEngine {
     if (this.season !== this.lastSeason) {
       this.lastSeason = this.season;
       const msg = ['İlkbahar geldi: böğürtlenler döndü, tarlalar ekilebilir.', 'Yaz: uzun günler ve bol hasat.', 'Sonbahar: hasat zirvede, böğürtlen azalıyor.', 'Kış: tarlalar nadasa kaldı, böğürtlen yok ve açıkta geçen geceler acımasız.'][this.season];
-      this.log.log('econ', `🍂 ${this.year}. Yıl ${SEASONS[this.season]} — ${msg}`);
+      this.log.log('econ', `🍂 ${this.year}. Yıl ${SEASONS[this.season]} — ${msg}`, { alert: 'season' });
     }
     const st = this.stats[this.stats.length - 1];
     if (st) this.log.log('econ', `☀️ ${this.day}. gün başladı. Nüfus ${st.pop}, çalışan ${st.employed}, işletme ${st.businesses}, ekmek ≈ ${fmtMoney(st.prices.bread)}.`);
@@ -192,7 +192,7 @@ export class SimulationEngine {
         const s = this.spawnSim(p.x, p.z, 0);
         const grant = Math.min(this.cfg.policy.settlementGrant, Math.max(0, this.economy.treasury.money - 300));
         if (grant > 0) this.economy.transfer(this.economy.treasury, s, grant);
-        this.log.log('life', `🧳 ${s.label} iş aramak için vadiye geldi (${vac} açık pozisyon ilan edilmiş)${grant > 0 ? ` ve hazineden ${fmtMoney(grant)} yerleşim yardımı aldı` : ''}.`);
+        this.log.log('life', `🧳 ${s.label} iş aramak için vadiye geldi (${vac} açık pozisyon ilan edilmiş)${grant > 0 ? ` ve hazineden ${fmtMoney(grant)} yerleşim yardımı aldı` : ''}.`, { sim: s.id, alert: 'arrive' });
       }
     }
   }

@@ -173,3 +173,17 @@ select{background:#24201a;color:var(--text);border:1px solid var(--line);border-
 .rank a:hover{background:rgba(255,255,255,.05)}
 @media (max-width:1100px){#left{width:200px}#right{width:290px}#bottom{left:220px;right:310px}.stat small{display:none}.cgrid{grid-template-columns:repeat(2,1fr)}.setupBody{grid-template-columns:1fr}.stabs{flex-direction:row;flex-wrap:wrap}.summary{position:static}}
 @media (max-width:700px){#left,#right,#bottom{display:none}.cgrid,.cgrid.two{grid-template-columns:1fr}.card.wide{grid-column:auto}.field{grid-template-columns:1fr 1fr 50px}#topbar{overflow-x:auto}}
+
+/* ---------- uyarı bildirimleri ---------- */
+#toasts{position:fixed;top:76px;right:350px;width:310px;display:flex;flex-direction:column;gap:6px;z-index:15;pointer-events:none}
+.toast{pointer-events:auto;cursor:pointer;background:rgba(24,21,17,.94);backdrop-filter:blur(6px);border:1px solid var(--line);border-left:4px solid #8f8778;border-radius:8px;padding:7px 28px 7px 10px;position:relative;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.45);animation:tin .25s ease-out;transition:opacity .3s,transform .3s}
+.toast b{display:block;font-size:12.5px;color:var(--gold2);margin-bottom:2px}
+.toast div{color:#d9d0bd;line-height:1.35}
+.toast small{color:var(--text2);font-size:10.5px}
+.toast .x{position:absolute;top:5px;right:8px;color:var(--text2);font-size:11px}.toast .x:hover{color:#fff}
+.toast.good{border-left-color:#338ced}.toast.bad{border-left-color:#eb6263}.toast.warn{border-left-color:#d28e05}.toast.info{border-left-color:#8f8778}
+.toast.out{opacity:0;transform:translateX(20px)}
+@keyframes tin{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+#monitor.show ~ #toasts{right:24px;top:140px}
+@media (max-width:1100px){#toasts{right:310px}}
+@media (max-width:700px){#toasts{right:8px;width:260px}}

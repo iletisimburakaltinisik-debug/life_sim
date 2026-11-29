@@ -5,9 +5,10 @@ import { r2, fmtMoney } from '../core/constants.js';
 
 export class EventLogger {
   constructor(engine) { this.e = engine; this.all = []; this.tx = []; this.econ = []; this.moral = []; this.seq = 0; }
-  push(list, cat, text, max = 400) { const ev = { id: ++this.seq, t: this.e.time, cat, text }; list.push(ev); if (list.length > max) list.splice(0, list.length - max); return ev; }
-  log(cat, text) {
-    this.push(this.all, cat, text, 600);
+  push(list, cat, text, max = 400, ref = null) { const ev = { id: ++this.seq, t: this.e.time, cat, text, ref }; list.push(ev); if (list.length > max) list.splice(0, list.length - max); return ev; }
+  // ref: { sim, bld, x, z, alert } — uyarı/ses sistemi için olayın konumu ve türü
+  log(cat, text, ref = null) {
+    this.push(this.all, cat, text, 600, ref);
     if (cat === 'econ') this.push(this.econ, cat, text);
     if (cat === 'crime' || cat === 'good') this.push(this.moral, cat, text);
   }
