@@ -1,0 +1,66 @@
+# ⚜ Yaşayan Dünya — Otonom Ortaçağ Medeniyeti
+
+Tarayıcıda çalışan, kendi kendine işleyen bir ortaçağ vadisi simülasyonu. Yüzlerce otonom Sim; çalışır, ticaret yapar, işletme kurar, ev inşa eder, sosyalleşir — ve artık **iyilik ya da kötülük** de yapar.
+
+## Çalıştırma
+
+Derleme adımı yok; ES modülleri doğrudan tarayıcıda yüklenir. Modüller `file://` üzerinden yüklenemediği için basit bir yerel sunucu gerekir:
+
+```bash
+python3 -m http.server 8000
+```
+
+Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içindeki import map ile CDN'den (jsDelivr) yüklenir.
+
+- `?quick` parametresi ayar ekranını atlayıp varsayılan senaryoyu başlatır (`?quick&quality=low&seed=42`).
+
+## Özellikler
+
+- **Ayrıntılı başlangıç koşulları:** 6 hazır senaryo (Dengeli Vadi, Ütopya, Distopya, Kıtlık, Altın Çağ, Haydut Kasabası) ve 60'tan fazla ayar — nüfus, servet dağılımı ve eşitsizlik, vergi/yardım politikası, arazi ve kaynaklar, mevsim ve hava, ahlak eğilimi, kişilik ağırlıkları, grafik kalitesi.
+- **Ahlak sistemi:** Her Sim'in −100 (zalim) ile +100 (erdemli) arası bir ahlak puanı, bir ahlaki özelliği (Cömert, Dürüst, Merhametli, Pragmatik, Açgözlü, Hilekâr, Zalim) ve itibarı vardır.
+  - Kötü eylemler: yankesicilik, gece dükkân soygunu, saldırı, açgözlü işverenlerin fiyat şişirmesi ve ücret kesmesi.
+  - İyi eylemler: sadaka, açları doyurma, komşu evine gönüllü inşaat, hazineye bağış, kira borcunu affetme.
+  - Adalet: tanıklar ihbar eder; yakalananlar para cezası öder ve meydandaki prangada bekler. İtibarı yerle bir olan tekrarlayan suçlular sürgün edilebilir.
+  - Ahlaki kayma: açlık, evsizlik, işsizlik ve mağduriyet insanları kötüye; yardım görmek iyiye iter. Sohbet eden Sim'lerin ahlakı birbirine yaklaşır (sosyal bulaşma).
+- **İzleme Merkezi** (`Tab`): KPI kutuları, nüfus/istihdam/ahlak/ihtiyaç zaman serileri, para arzı, fiyatlar, Gini, servet dağılımı, kâr ve üretim grafikleri, hizalama dağılımı, en erdemli/en zalim listeleri, sıralanabilir ve filtrelenebilir Sim ve işletme tabloları, aranabilir olay günlüğü.
+- **Görsel iyileştirmeler:** gökyüzünden ortam aydınlatması (IBL), bloom ve renk derecelendirme, yakınlaştırmaya göre keskinleşen gölgeler, gece fenerleri ve dinamik nokta ışık havuzu, derinliğe göre renklenen su ve kıyı köpüğü, gölge düşüren hacimli bulutlar, yağmur, kar, sis, fırtına ve şimşek, ateş böcekleri, sonbahar yaprakları, kuş sürüleri, rüzgârla sallanan bitki örtüsü, yeni karakter animasyonları (sinsi yürüyüş, çalma, kavga, yardım etme, pranga) ve ahlak halkaları (`M`).
+
+## Kısayollar
+
+| Tuş | İşlev |
+|---|---|
+| `Boşluk` | Duraklat / devam |
+| `1` `2` `3` `4` | Hız 1× / 2× / 5× / 10× |
+| `Tab` / `G` | İzleme Merkezi |
+| `M` | Ahlak görünümü (halkalar) |
+| `K` | Sinematik kamera |
+| `F` | Seçili Sim'i takip et |
+| `C` | Yörünge / serbest kamera |
+| `WASD`, `Q`/`E` | Kamera hareketi |
+| `Esc` | Seçimi ve paneli kapat |
+
+## Kod yapısı
+
+```
+index.html            HTML iskeleti + import map
+css/style.css         arayüz stilleri
+js/main.js            başlatma ve sabit adımlı ana döngü
+js/core/              sabitler, Türkçe ek yardımcısı, RNG/gürültü, senaryo yapılandırması
+js/sim/               simülasyon (DOM/Three.js bağımsız — Node'da da çalışır)
+  engine.js           saat, tick, istatistik, hava durumu
+  world.js nav.js     arazi, kaynaklar, A* yol bulma
+  economy.js market.js building.js construction.js jobs.js business.js
+  agent.js ai.js      Sim durumu ve fayda tabanlı karar verme
+  morality.js         ahlak sistemi
+js/render/            Three.js görünümleri (arazi, su, gökyüzü, bitki, bina, karakter, hava, post-processing)
+js/ui/                ayar ekranı, HUD/denetçi, izleme merkezi, grafik çizici
+```
+
+Simülasyon katmanı tarayıcı gerektirmez:
+
+```js
+import { SimulationEngine } from './js/sim/engine.js';
+const e = new SimulationEngine({ seed: 1, pop: { initial: 120 } });
+for (let i = 0; i < 1440; i++) e.tick(); // bir sim-günü
+console.log(e.counts(), e.morality.snapshot());
+```

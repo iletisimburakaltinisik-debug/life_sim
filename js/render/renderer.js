@@ -1,0 +1,283 @@
+// =====================================================================
+// RENDERER (sahne kurulumu, gün döngüsü aydınlatması, IBL, post-processing,
+// dinamik ışık havuzu, hava efektleri, seçim ve kare senkronizasyonu)
+// =====================================================================
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { CELL, RNG, clamp, lerp, smooth, cellX } from '../core/constants.js';
+import { MAT, GEO, GLOBAL_U, initMaterials, initGeometries, mergeParts, trs } from './materials.js';
+import { TerrainView, WaterView, SkyView, CloudLayer } from './environment.js';
+import { VegetationView } from './vegetation.js';
+import { BuildingView } from './buildings.js';
+import { CharacterView } from './characters.js';
+import { Particles } from './particles.js';
+import { WeatherFX } from './weather.js';
+import { CameraController } from './camera.js';
+
+export const QUALITY = {
+  low:    { name: 'Düşük',  pr: 1,    shadow: 1024, soft: false, bloom: false, grass: 1800, fx: 0.4, cloudShadow: false, envEvery: 6, lights: 2 },
+  medium: { name: 'Orta',   pr: 1.25, shadow: 2048, soft: true,  bloom: true,  grass: 3200, fx: 0.65, cloudShadow: false, envEvery: 4, lights: 4 },
+  high:   { name: 'Yüksek', pr: 1.5,  shadow: 2048, soft: true,  bloom: true,  grass: 5200, fx: 0.85, cloudShadow: true,  envEvery: 2.5, lights: 6 },
+  ultra:  { name: 'Ultra',  pr: 2,    shadow: 4096, soft: true,  bloom: true,  grass: 8000, fx: 1,    cloudShadow: true,  envEvery: 1.5, lights: 8 },
+};
+
+// Renk derecelendirme: vinyet, doygunluk, kontrast ve günün saatine göre ton (OutputPass sonrası, sRGB uzayında)
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.08 }, uContrast: { value: 1.04 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uFlash: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig; uniform float uSat; uniform float uContrast; uniform vec3 uTint; uniform float uFlash; varying vec2 vUv;
+  void main(){
+    vec4 c = texture2D(tDiffuse, vUv);
+    float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+    c.rgb = mix(vec3(l), c.rgb, uSat);
+    c.rgb = (c.rgb - 0.5) * uContrast + 0.5;
+    c.rgb *= uTint;
+    vec2 d = vUv - 0.5; float v = smoothstep(0.85, 0.2, length(d * vec2(1.0, 0.85)));
+    c.rgb *= mix(1.0 - uVig, 1.0, v);
+    c.rgb += uFlash * vec3(0.75, 0.8, 1.0);
+    gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), c.a);
+  }`,
+};
+
+export class Renderer3D {
+  constructor(engine, container, gfx = {}) {
+    this.engine = engine; initMaterials(); initGeometries();
+    this.gfx = gfx; const Q = this.Q = QUALITY[gfx.quality] || QUALITY.high;
+    const R = this.renderer = new THREE.WebGLRenderer({ antialias: !Q.bloom, powerPreference: 'high-performance' });
+    R.setPixelRatio(Math.min(window.devicePixelRatio, Q.pr)); R.setSize(container.clientWidth, container.clientHeight);
+    R.shadowMap.enabled = true; R.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+    container.appendChild(R.domElement);
+    const S = this.scene = new THREE.Scene(); S.fog = new THREE.Fog(0xbcd6ea, 140, 460);
+    this.camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.5, 1800);
+    this.hemi = new THREE.HemisphereLight(0xcfe4ff, 0x5a4a32, 0.3); S.add(this.hemi);
+    const sun = this.sun = new THREE.DirectionalLight(0xfff2dd, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow);
+    Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 460 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 3; sun.shadow.camera.updateProjectionMatrix();
+    S.add(sun); S.add(sun.target);
+    this.moonLight = new THREE.DirectionalLight(0x8fa8d8, 0.3); S.add(this.moonLight); S.add(this.moonLight.target);
+    const W = engine.world;
+    this.terrain = new TerrainView(S, W); this.water = new WaterView(S, W); this.sky = new SkyView(S);
+    this.clouds = gfx.clouds !== false ? new CloudLayer(S, Q.cloudShadow) : null;
+    this.veg = new VegetationView(S, W, Q.grass);
+    this.chars = new CharacterView(S);
+    this.smoke = new Particles(S, 520, 0xb8b4ae, false, true); this.sparks = new Particles(S, 220, new THREE.Color(0xffa040).multiplyScalar(4), true, false);
+    this.goodFx = new Particles(S, 260, new THREE.Color(0xffd56a).multiplyScalar(3), true, true); this.crimeFx = new Particles(S, 260, new THREE.Color(0xff3030).multiplyScalar(2.5), true, false);
+    this.weatherFx = gfx.weatherFx !== false ? new WeatherFX(S, Q.fx) : null;
+    this.views = new Map();
+    this.makeBridges(); this.makeCamp(); this.makePillory();
+    // dinamik ışık havuzu: kameraya en yakın fenerlere gece atanır
+    this.pool = []; for (let i = 0; i < Q.lights; i++) { const l = new THREE.PointLight(0xffa850, 0, 18, 1.7); S.add(l); this.pool.push(l); }
+    this.poolT = 0;
+    this.camCtl = new CameraController(this.camera, R.domElement, W);
+    // seçim işaretçileri
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 24), new THREE.MeshBasicMaterial({ color: 0xffd25a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+    this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; S.add(this.ring);
+    this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd25a).multiplyScalar(2) })); this.marker.visible = false; S.add(this.marker);
+    this.bbox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xffd25a })); this.bbox.visible = false; S.add(this.bbox);
+    this.flashes = [];
+    // IBL: gökyüzünden ortam haritası
+    this.pmrem = new THREE.PMREMGenerator(R); this.envT = 999; this.envRT = null;
+    // post-processing
+    this.composer = null;
+    if (Q.bloom && gfx.bloom !== false) {
+      const size = new THREE.Vector2(); R.getSize(size);
+      const rt = new THREE.WebGLRenderTarget(size.x * R.getPixelRatio(), size.y * R.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 });
+      this.composer = new EffectComposer(R, rt);
+      this.composer.addPass(new RenderPass(S, this.camera));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.4, 0.55, 2.5); this.composer.addPass(this.bloom);
+      this.composer.addPass(new OutputPass());
+      this.grade = new ShaderPass(GradeShader); this.composer.addPass(this.grade);
+    }
+    this.raycaster = new THREE.Raycaster(); this.selection = null; this.onSelect = null;
+    let down = null;
+    R.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+    R.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && e.button === 0) this.pick(e); down = null; });
+    this.onResize = () => { const w = container.clientWidth, h = container.clientHeight; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); R.setSize(w, h); if (this.composer) this.composer.setSize(w, h); };
+    window.addEventListener('resize', this.onResize);
+    this.time = 0; this.frameN = 0;
+    this.wx = { rain: 0, snow: 0, wind: 0.3, storm: 0, cover: 0.2, fog: 0 };
+  }
+  makeBridges() {
+    const W = this.engine.world;
+    for (const br of W.bridges) {
+      const x0 = cellX(br.i0) - 1, x1 = cellX(br.i1) + 1, len = x1 - x0, cx = (x0 + x1) / 2, z = br.z, list = [];
+      list.push([GEO.box, trs(cx, 0.75, z, 0, 0, 0, len, 0.22, 3.0)]);
+      for (let x = x0 + 0.4; x < x1; x += 0.7) list.push([GEO.box, trs(x, 0.88, z, 0, 0, 0, 0.5, 0.06, 3.0)]);
+      for (const side of [-1.45, 1.45]) { list.push([GEO.box, trs(cx, 1.6, z + side, 0, 0, 0, len, 0.12, 0.12)]); for (let x = x0; x <= x1; x += 2.2) list.push([GEO.box, trs(x, 1.1, z + side, 0, 0, 0, 0.16, 1.1, 0.16)]); }
+      for (let x = x0 + 1.5; x < x1 - 1; x += 3.3) for (const side of [-1.2, 1.2]) list.push([GEO.cyl, trs(x, -0.5, z + side, 0, 0, 0, 0.35, 2.4, 0.35)]);
+      const m = new THREE.Mesh(mergeParts(list), MAT.plank); m.castShadow = true; m.receiveShadow = true; this.scene.add(m);
+    }
+  }
+  makeCamp() {
+    const W = this.engine.world, tc = W.tc, y = W.heightAt(tc.x, tc.z), list = [];
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; list.push([GEO.cyl, trs(tc.x + Math.cos(a) * 0.55, y + 0.15, tc.z + Math.sin(a) * 0.55, Math.PI / 2, a, 0, 0.18, 1.2, 0.18)]); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; list.push([GEO.rock, trs(tc.x + Math.cos(a) * 1.15, y + 0.1, tc.z + Math.sin(a) * 1.15, 0, a, 0, 0.35, 0.35, 0.35)]); }
+    const logs = new THREE.Mesh(mergeParts(list), MAT.darkWood); logs.castShadow = true; this.scene.add(logs);
+    this.fire = new THREE.Mesh(GEO.cone, MAT.fire); this.fire.position.set(tc.x, y + 0.55, tc.z); this.scene.add(this.fire);
+    this.fireLight = new THREE.PointLight(0xff9a40, 0, 34, 1.5); this.fireLight.position.set(tc.x, y + 1.6, tc.z); this.fireLight.castShadow = this.Q.lights >= 8; this.fireLight.shadow.mapSize.set(512, 512); this.fireLight.shadow.bias = -0.002; this.scene.add(this.fireLight);
+    const tents = []; const r = new RNG(11);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + 0.4, d = 10 + r.next() * 3, x = tc.x + Math.cos(a) * d, z = tc.z + Math.sin(a) * d; tents.push([new THREE.ConeGeometry(1.5, 2.0, 4), trs(x, W.heightAt(x, z) + 1.0, z, 0, a + Math.PI / 4, 0)]); }
+    const tm = new THREE.Mesh(mergeParts(tents), MAT.cloth); tm.castShadow = true; tm.receiveShadow = true; this.scene.add(tm);
+  }
+  makePillory() { // adalet meydanındaki pranga
+    const W = this.engine.world, px = W.tc.x + 4.5, pz = W.tc.z - 3.5 - 0.45, y = W.heightAt(px, pz), list = [];
+    for (const dx of [-1.6, 1.6]) list.push([GEO.box, trs(px + dx, y + 0.8, pz, 0, 0, 0, 0.16, 1.6, 0.16)]);
+    list.push([GEO.box, trs(px, y + 1.25, pz, 0, 0, 0, 3.4, 0.22, 0.14)]);
+    list.push([GEO.box, trs(px, y + 0.05, pz, 0, 0, 0, 3.8, 0.1, 1.2)]);
+    const m = new THREE.Mesh(mergeParts(list), MAT.pillory); m.castShadow = true; m.receiveShadow = true; this.scene.add(m);
+  }
+  flash(b) { this.flashes.push({ x: b.cx, z: b.cz, t: 0 }); }
+  pick(e) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const m = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(m, this.camera);
+    const C = this.chars.M; C.torso.computeBoundingSphere(); C.head.computeBoundingSphere();
+    const targets = [C.torso, C.head]; for (const v of this.views.values()) targets.push(v.group);
+    const hits = this.raycaster.intersectObjects(targets, true);
+    let sel = null;
+    for (const h of hits) {
+      if ((h.object === C.torso || h.object === C.head) && h.instanceId != null) { const id = this.chars.slotSim[h.instanceId]; if (id != null) { sel = { type: 'sim', id }; break; } }
+      let o = h.object; while (o && o.userData.buildingId == null) o = o.parent;
+      if (o) { sel = { type: 'building', id: o.userData.buildingId }; break; }
+    }
+    if (this.onSelect) this.onSelect(sel);
+  }
+  weatherTargets(dt) {
+    const w = this.engine.weather, k = w.kind, T = { rain: 0, snow: 0, wind: w.wind, storm: 0, cover: w.cloud, fog: 0 };
+    if (k === 'rain') T.rain = 1; if (k === 'storm') { T.rain = 1.4; T.storm = 1; } if (k === 'snow') T.snow = 1; if (k === 'fog') T.fog = 1;
+    const a = Math.min(1, dt * 0.35);
+    for (const key in T) this.wx[key] += (T[key] - this.wx[key]) * a;
+    GLOBAL_U.uWind.value = this.wx.wind;
+    return this.wx;
+  }
+  lighting(alphaMin, dt, flash) {
+    const e = this.engine, m = e.minuteOfDay + alphaMin, dayT = (m - 6 * 60) / (12 * 60);
+    const ang = dayT * Math.PI, sy = Math.sin(ang);
+    const dir = new THREE.Vector3(Math.cos(ang) * 0.85, sy, 0.42).normalize();
+    const day = smooth(-0.1, 0.28, sy), dusk = clamp(1 - Math.abs(sy) * 3.2, 0, 1) * (dayT > -0.15 && dayT < 1.15 ? 1 : 0);
+    const winter = e.season === 3 ? 1 : 0, wx = this.wx, overcast = clamp(wx.cover - 0.2, 0, 1);
+    this.sun.intensity = 2.8 * day * (winter ? 0.8 : 1) * (1 - overcast * 0.62) * (1 - wx.fog * 0.4);
+    this.sun.color.setRGB(1, lerp(0.6, 0.96, smooth(0, 0.5, sy)), lerp(0.38, 0.88, smooth(0, 0.5, sy)), THREE.SRGBColorSpace);
+    this.hemi.intensity = (0.08 + 0.28 * day) * (1 + overcast * 0.8) + flash * 3;
+    this.moonLight.intensity = 0.55 * (1 - day) * (1 - overcast * 0.7);
+    const grey = overcast * 0.75;
+    const top = new THREE.Color().lerpColors(new THREE.Color(0x050a1a), new THREE.Color(winter ? 0x6f8fb0 : 0x3a74c2), day).lerp(new THREE.Color(0x7d8794).multiplyScalar(0.3 + day * 0.7), grey);
+    const hor = new THREE.Color().lerpColors(new THREE.Color(0x141d36), new THREE.Color(winter ? 0xc8d4dc : 0xbcd8ee), day);
+    hor.lerp(new THREE.Color(0xf09a58), dusk * 0.7 * (1 - overcast)); hor.lerp(new THREE.Color(0x9aa2aa).multiplyScalar(0.25 + day * 0.75), grey);
+    if (wx.fog > 0.01) hor.lerp(new THREE.Color(0xc4c9cc).multiplyScalar(0.2 + day * 0.8), wx.fog * 0.8);
+    if (flash > 0) { top.lerp(new THREE.Color(0xdde4ff), flash * 0.6); hor.lerp(new THREE.Color(0xdde4ff), flash * 0.6); }
+    const U = this.sky.uniforms;
+    U.top.value.copy(top); U.horizon.value.copy(hor); U.ground.value.copy(hor).multiplyScalar(0.55);
+    U.sunDir.value.copy(dir); U.sunCol.value.setRGB(1, lerp(0.55, 0.9, smooth(0, 0.5, sy)), lerp(0.3, 0.75, smooth(0, 0.5, sy))); U.glow.value = (day + dusk * 0.8) * (1 - overcast * 0.85);
+    this.scene.fog.color.copy(hor);
+    const fogNear = lerp(140, 18, wx.fog) * lerp(1, 0.6, clamp(wx.rain + wx.snow, 0, 1)), fogFar = lerp(470, 150, wx.fog) * lerp(1, 0.62, clamp(wx.rain + wx.snow, 0, 1));
+    this.scene.fog.near = fogNear; this.scene.fog.far = fogFar;
+    this.sky.stars.material.opacity = clamp(1 - day * 1.6, 0, 1) * (1 - overcast);
+    const tgt = this.camCtl.controls.target, cp = this.camera.position;
+    this.sky.dome.position.copy(cp); this.sky.stars.position.copy(cp);
+    this.sky.sun.position.copy(cp).addScaledVector(dir, 600); this.sky.moon.position.copy(cp).addScaledVector(dir, -600);
+    this.sky.sun.visible = sy > -0.12 && overcast < 0.7; this.sky.moon.visible = sy < 0.15 && overcast < 0.7;
+    // gölge kamerasını yakınlaştırmaya göre sıkılaştır (yakında keskin gölgeler)
+    const dist = cp.distanceTo(tgt), ext = clamp(dist * 1.15, 38, 150), sc = this.sun.shadow.camera;
+    if (Math.abs(sc.right - ext) > 2) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix(); }
+    const sd = dir.y > 0.02 ? dir : new THREE.Vector3(dir.x, 0.02, dir.z).normalize();
+    this.sun.position.copy(tgt).addScaledVector(sd, 200); this.sun.target.position.copy(tgt);
+    this.moonLight.position.copy(tgt).addScaledVector(new THREE.Vector3(-dir.x, Math.max(0.3, -dir.y), -dir.z), 150); this.moonLight.target.position.copy(tgt);
+    const night = clamp(1 - day * 1.3, 0, 1);
+    MAT.window.emissiveIntensity = night * 1.8; MAT.lamp.emissiveIntensity = night * 3.2;
+    this.night = 1 - day; this.day = day; this.dusk = dusk;
+    // post-process parametreleri
+    if (this.composer) {
+      this.bloom.strength = lerp(0.15, 0.5, night) + flash * 0.6; this.bloom.threshold = lerp(2.6, 1.05, night); this.bloom.radius = lerp(0.35, 0.5, night);
+      const G = this.grade.uniforms;
+      G.uTint.value.set(lerp(1, 1.06, dusk), lerp(1, 0.98, dusk), lerp(1, 0.9, dusk)).lerp(new THREE.Vector3(0.8, 0.9, 1.15), night * 0.85);
+      G.uSat.value = lerp(1.1, 0.85, Math.max(overcast * 0.6, night * 0.5)); G.uVig.value = lerp(0.28, 0.45, night); G.uFlash.value = flash * 0.35;
+    }
+    // ortam haritasını periyodik yenile
+    this.envT += dt;
+    if (this.envT > this.Q.envEvery) {
+      this.envT = 0;
+      const rt = this.pmrem.fromScene(this.sky.envScene, 0, 0.1, 100);
+      if (this.envRT) this.envRT.dispose(); this.envRT = rt; this.scene.environment = rt.texture;
+    }
+    return day;
+  }
+  updateLightPool(dt) {
+    this.poolT -= dt; if (this.poolT > 0) return; this.poolT = 0.4;
+    const tgt = this.camCtl.controls.target, night = clamp((this.night - 0.35) / 0.4, 0, 1);
+    const cands = [];
+    if (night > 0) for (const v of this.views.values()) { if (!v.lamp || v.b.state !== 'operational') continue; const d = (v.lamp.x - tgt.x) ** 2 + (v.lamp.z - tgt.z) ** 2; if (d < 90 * 90) cands.push({ v, d }); }
+    cands.sort((a, b) => a.d - b.d);
+    this.pool.forEach((l, i) => { const c = cands[i]; if (!c) { l.intensity = 0; return; } l.position.set(c.v.lamp.x, c.v.lamp.y + 0.1, c.v.lamp.z); l.intensity = 9 * night; });
+  }
+  frame(dt, alpha, running) {
+    const e = this.engine; this.time += dt; this.frameN++;
+    const t = this.time, now = performance.now() / 1000; GLOBAL_U.uTime.value = t;
+    const wx = this.weatherTargets(dt);
+    const W = e.world, tgt = this.camCtl.controls.target;
+    const flash = this.weatherFx ? this.weatherFx.update(dt, t, { x: tgt.x, y: W.heightAt(tgt.x, tgt.z), z: tgt.z }, wx, { night: this.night || 0, season: e.season, groundAt: (x, z) => W.heightAt(x, z) }) : 0;
+    this.lighting(alpha, dt, flash);
+    this.terrain.update(e, now); this.water.update(t, wx.wind, clamp(wx.rain, 0, 1)); this.veg.update(e, t, now);
+    if (this.clouds) this.clouds.update(dt, wx.wind, wx.cover, this.sun.intensity, this.night, wx.storm);
+    for (const b of e.buildings) if (!this.views.has(b.id)) this.views.set(b.id, new BuildingView(this, b));
+    for (const [id, v] of this.views) { if (!e.buildingById.has(id)) { v.dispose(); this.views.delete(id); continue; } v.update(e, t, dt); }
+    this.chars.update(e, alpha, dt, running);
+    this.updateLightPool(dt);
+    // efektler
+    const winterBoost = e.season === 3 ? 1.6 : 1, mOfDay = e.minuteOfDay;
+    if (running) for (const v of this.views.values()) {
+      const b = v.b; if (b.state !== 'operational') continue;
+      for (const em of v.emitters) {
+        let rate = 0;
+        if (em.kind === 'chimney') rate = b.residents.length && (mOfDay > 17 * 60 || mOfDay < 9 * 60 || e.season === 3) ? 1.6 * winterBoost : 0;
+        else if (em.kind === 'forge' || em.kind === 'oven') rate = v.active ? 4 : 0.3;
+        else if (em.kind === 'spark') { if (v.active && Math.random() < dt * 9) for (let k = 0; k < 5; k++) this.sparks.emit(em.x, em.y, em.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.5 + Math.random() * 0.3, 0.12); continue; }
+        if (Math.random() < rate * dt) this.smoke.emit(em.x + (Math.random() - 0.5) * 0.2, em.y, em.z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.3, 1.1 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 4 + Math.random() * 2, 1.0);
+      }
+    }
+    if (running && Math.random() < dt * 2) this.smoke.emit(W.tc.x, W.heightAt(W.tc.x, W.tc.z) + 1.2, W.tc.z, 0, 1.2, 0, 4, 0.8);
+    // ahlak olay efektleri (iyilik: altın kıvılcımlar, suç: kırmızı patlama)
+    const fx = e.morality.fx; while (fx.length) {
+      const f = fx.shift(), y = W.groundAt(f.x, f.z) + 1.4;
+      if (f.type === 'good') for (let k = 0; k < 22; k++) this.goodFx.emit(f.x + (Math.random() - 0.5) * 0.8, y + Math.random() * 0.6, f.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.6, 1.4 + Math.random(), 0.22);
+      else for (let k = 0; k < 26; k++) { const a = Math.random() * 6.28; this.crimeFx.emit(f.x, y, f.z, Math.cos(a) * 2.5, 2 + Math.random() * 2.5, Math.sin(a) * 2.5, 0.7 + Math.random() * 0.4, 0.2); }
+    }
+    const nightK = this.night || 0;
+    this.smoke.points.material.uniforms.color.value.setRGB(lerp(0.48, 0.07, nightK), lerp(0.46, 0.07, nightK), lerp(0.43, 0.08, nightK));
+    this.smoke.update(dt, 0.6 + wx.wind * 1.5); this.sparks.update(dt, 0); this.goodFx.update(dt, 0); this.crimeFx.update(dt, 0);
+    const fl = 0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07;
+    this.fire.scale.set(0.9 * fl, 1.1 * fl + 0.1, 0.9 * fl); this.fireLight.intensity = (3 + nightK * 32) * fl * (1 - clamp(wx.rain, 0, 1) * 0.4);
+    for (const f of this.flashes) { f.t += dt; if (f.t < 0.05) for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; this.smoke.emit(f.x + Math.cos(a) * 4, W.heightAt(f.x, f.z) + 0.5, f.z + Math.sin(a) * 4, Math.cos(a) * 1.5, 0.8, Math.sin(a) * 1.5, 2.5, 1.6); } }
+    this.flashes = this.flashes.filter(f => f.t < 1);
+    // seçim
+    let followPos = null; this.ring.visible = this.marker.visible = this.bbox.visible = false;
+    const sel = this.selection;
+    if (sel && sel.type === 'sim') {
+      const s = e.simById(sel.id), rp = s && this.chars.renderPos(s.id);
+      if (s && rp) {
+        const y = W.groundAt(rp.x, rp.z);
+        this.ring.visible = true; this.ring.position.set(rp.x, y + 0.06, rp.z);
+        this.marker.visible = !s.hidden; this.marker.position.set(rp.x, y + 2.5 + Math.sin(t * 3) * 0.12, rp.z); this.marker.rotation.y = t * 2;
+        if (this.camCtl.follow === s.id) followPos = rp;
+        if (s.hidden) { const h = e.buildingById.get(s.homeId); if (h) { this.ring.position.set(h.door.x, W.groundAt(h.door.x, h.door.z) + 0.06, h.door.z); if (this.camCtl.follow === s.id) followPos = { x: h.door.x, z: h.door.z }; } }
+      }
+    } else if (sel && sel.type === 'building') {
+      const b = e.buildingById.get(sel.id);
+      if (b) { const sz = b.size * CELL + 0.6; this.bbox.visible = true; this.bbox.position.set(b.cx, W.heightAt(b.cx, b.cz) + 3, b.cz); this.bbox.scale.set(sz, 6.5, sz); this.bbox.rotation.y = b.rot * Math.PI / 2; }
+    }
+    this.camCtl.update(dt, followPos);
+    if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
+  }
+  worldToScreen(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(this.camera), el = this.renderer.domElement;
+    return { x: (v.x * 0.5 + 0.5) * el.clientWidth, y: (-v.y * 0.5 + 0.5) * el.clientHeight, visible: v.z < 1 && v.z > -1 };
+  }
+  dispose() {
+    window.removeEventListener('resize', this.onResize);
+    this.renderer.dispose(); this.renderer.domElement.remove();
+  }
+}

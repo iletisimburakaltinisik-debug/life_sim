@@ -1,0 +1,48 @@
+// =====================================================================
+// BAŞLATMA & ANA DÖNGÜ (sabit simülasyon adımı, kare hızından bağımsız)
+// =====================================================================
+import { SimulationEngine } from './sim/engine.js';
+import { Renderer3D } from './render/renderer.js';
+import { UIManager } from './ui/hud.js';
+import { showSetup } from './ui/setup.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TICKS_PER_SEC = 4; // 1× hızda: 0,25 sn'de 1 sim-dakika → 1 sim-saati = 15 sn
+
+function start(cfg) {
+  $('#loading').classList.remove('gone');
+  // yükleme ekranının çizilmesine izin ver, sonra ağır kurulumu yap
+  requestAnimationFrame(() => setTimeout(() => {
+    let engine, r3;
+    try { engine = new SimulationEngine(cfg); }
+    catch (err) { $('#loading').innerHTML = `<div class="err">Simülasyon başlatılamadı: ${esc(err.message)}</div>`; throw err; }
+    try { r3 = new Renderer3D(engine, $('#view'), cfg.gfx); }
+    catch (err) { $('#loading').innerHTML = `<div class="err">WebGL başlatılamadı: ${esc(err.message)}</div>`; throw err; }
+    const app = { speed: 1 };
+    const ui = new UIManager(engine, r3, app);
+    window.LIVING_WORLD = { engine, r3, ui };
+    $('#seed').textContent = 'Dünya tohumu ' + engine.seed;
+    let acc = 0, last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (app.speed > 0) {
+        acc += dt * TICKS_PER_SEC * app.speed; let n = 0;
+        while (acc >= 1 && n < 90) { engine.tick(); acc -= 1; n++; }
+        if (acc > 3) acc = 3;
+      }
+      r3.frame(dt, app.speed > 0 ? Math.min(1, acc) : 1, app.speed > 0);
+      ui.frame(now, dt);
+      requestAnimationFrame(loop);
+    }
+    $('#loading').classList.add('gone');
+    requestAnimationFrame(loop);
+  }, 30));
+}
+
+const params = new URLSearchParams(location.search);
+if (params.has('quick')) { // ?quick → ayar ekranını atla (test/sunum için)
+  document.getElementById('setup').style.display = 'none';
+  const q = params.get('quality');
+  start({ seed: +(params.get('seed') || 12345), gfx: { quality: q || 'high' } });
+} else showSetup(start);
