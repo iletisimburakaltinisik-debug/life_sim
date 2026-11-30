@@ -4,7 +4,7 @@
 import { DAY, SEASONS, SKILLS, SKILL_TR, PERS_TR, GOODS, RECIPES, BTYPES, KIND_DEF, HOUSE, MORAL_TRAITS, InventorySystem, clamp, fmtMoney, fmtTime, pad3, gname, roleTr, cap1, alignOf } from '../core/constants.js';
 import { WEATHER_TR, WEATHER_ICON } from '../sim/engine.js';
 import { DIPLO_TR } from '../sim/war.js';
-import { FACTION } from '../core/constants.js';
+import { FACTION, lifeStage } from '../core/constants.js';
 import { ORC_SKIN } from '../render/characters.js';
 import { SHIRT } from '../render/characters.js';
 import { Monitor, actionTr } from './monitor.js';
@@ -132,7 +132,7 @@ export class UIManager {
   }
   renderTop() {
     const e = this.e, c = e.counts(), m = e.economy.breakdown(), ms = e.morality.snapshot();
-    $('#tPop').textContent = c.pop; $('#tPopSub').textContent = c.jailed ? `${c.jailed} prangada` : 'otonom Sim';
+    $('#tPop').textContent = c.pop; $('#tPopSub').textContent = `${c.children} çocuk · ${c.elders} yaşlı${c.jailed ? ` · ${c.jailed} prangada` : ''}`;
     $('#tTime').textContent = `${e.day}. gün · ${fmtTime(e.time)}`;
     $('#tSeason').textContent = `${WEATHER_ICON[e.weather.kind]} ${SEASONS[e.season]} ${e.dayOfSeason}/${e.seasonDays} · ${e.year}. yıl`;
     $('#tMoney').textContent = fmtMoney(m.total);
@@ -149,7 +149,7 @@ export class UIManager {
     const e = this.e, c = e.counts();
     const avg = k => e.sims.length ? Math.round(e.sims.reduce((a, s) => a + s[k], 0) / e.sims.length) : 0;
     const wealth = e.sims.map(s => s.money).sort((a, b) => a - b); const med = wealth.length ? wealth[Math.floor(wealth.length / 2)] : 0;
-    const rows = [['İnsan / Ork', `${c.humans} / ${c.orcs}`], ['Diplomasi', `${DIPLO_TR[e.diplo.state]} (${Math.round(e.diplo.rel)})`], ['Ölüm / gömülen', `${e.health.totalDeaths} / ${e.health.buried}`], ['Hava', `${WEATHER_ICON[e.weather.kind]} ${WEATHER_TR[e.weather.kind]}`], ['Ev', c.houses], ['Evsiz', c.homeless], ['Ort. tokluk', avg('hunger')], ['Ort. enerji', avg('energy')], ['Medyan birikim', fmtMoney(med)],
+    const rows = [['İnsan / Ork', `${c.humans} / ${c.orcs}`], ['Çocuk / yaşlı', `${c.children} / ${c.elders}`], ['Doğum / evlilik', `${e.family.births} / ${e.family.marriages}`], ['Ortalama yaş', c.avgAge.toFixed(1)], ['Diplomasi', `${DIPLO_TR[e.diplo.state]} (${Math.round(e.diplo.rel)})`], ['Ölüm / gömülen', `${e.health.totalDeaths} / ${e.health.buried}`], ['Hava', `${WEATHER_ICON[e.weather.kind]} ${WEATHER_TR[e.weather.kind]}`], ['Ev', c.houses], ['Evsiz', c.homeless], ['Ort. tokluk', avg('hunger')], ['Ort. enerji', avg('energy')], ['Medyan birikim', fmtMoney(med)],
       ['Gini', e.gini().toFixed(2)], ['Bugünkü işlem', e.economy.txToday], ['İşlem hacmi', fmtMoney(e.economy.volumeToday)], ['Dünkü ücretler', fmtMoney(e.economy.wagesYesterday)],
       ['Dün üretilen ekmek', e.economy.producedYesterday.bread || 0], ['Vergi toplamı', fmtMoney(e.economy.taxTotal + (e.economy.levyTotal || 0))], ['Ayakta ağaç', e.world.nodes.filter(n => n.type === 'tree' && n.amount > 0).length],
       ['Toplam suç', e.morality.totals.crime], ['Toplam iyilik', e.morality.totals.good]];
@@ -186,10 +186,15 @@ export class UIManager {
     const skills = SKILLS.map(k => `<div class="skill"><span>${SKILL_TR[k]}</span><div><i style="width:${s.skills[k] / 5 * 100}%"></i></div><b>${s.skills[k].toFixed(1)}</b></div>`).join('');
     const al = s.align, tr = MORAL_TRAITS[s.moralTrait];
     const relLabel = v => v > 40 ? 'yakın dost' : v > 15 ? 'arkadaş' : v > 0 ? 'tanıdık' : v < -40 ? 'ezeli düşman' : v < -15 ? 'düşman' : 'soğuk';
-    return `<div class="head"><div class="avatar" style="background:#${(s.faction === 'orc' ? ORC_SKIN[s.look.skin] : SHIRT[s.look.shirt]).toString(16).padStart(6, '0')};border-color:${al.color}">${esc(s.first[0])}</div><div><h2>${esc(s.name)}</h2><div class="muted">Sim #${pad3(s.id)} · ${esc(s.profession)}</div><div><span class="tag">${PERS_TR[s.primary]}</span><span class="tag dim">${PERS_TR[s.secondary]}</span><span class="tag al" style="background:${al.color}">${al.name}</span><span class="tag ${s.faction === 'orc' ? 'orc' : 'dim'}">${FACTION[s.faction].icon} ${FACTION[s.faction].short}</span></div></div></div>
+    return `<div class="head"><div class="avatar" style="background:#${(s.faction === 'orc' ? ORC_SKIN[s.look.skin] : SHIRT[s.look.shirt]).toString(16).padStart(6, '0')};border-color:${al.color}">${esc(s.first[0])}</div><div><h2>${esc(s.name)}</h2><div class="muted">${esc(s.label.split(' #')[0])} #${pad3(s.id)} · ${s.sex === 'f' ? '♀' : '♂'} ${Math.floor(s.age)} yaş (${lifeStage(s.age)}) · ${esc(s.profession)}</div><div><span class="tag">${PERS_TR[s.primary]}</span><span class="tag dim">${PERS_TR[s.secondary]}</span><span class="tag al" style="background:${al.color}">${al.name}</span><span class="tag ${s.faction === 'orc' ? 'orc' : 'dim'}">${FACTION[s.faction].icon} ${FACTION[s.faction].short}</span></div></div></div>
     <div class="btns"><button data-act="follow" class="${following ? 'on' : ''}">${following ? '◉ Takipte' : '◎ Takip et'}</button><button data-act="focus">⌖ Odakla</button><button data-act="close">✕</button></div>
     <div class="objective"><div class="lbl">Şu anki hedef · ${esc(actionTr(s.action))}</div><div class="obj">${esc(s.objective)}</div><div class="why">${esc(s.label)} — ${esc(s.reason)}</div>
     ${s.aspiration ? `<div class="asp">💭 ${esc(s.aspiration)}</div>` : ''}${s.aspiration2 && s.employerId == null ? `<div class="asp">💭 ${esc(s.aspiration2)}</div>` : ''}${s.jailed ? `<div class="asp">⛓️ Prangada — ${Math.ceil((s.jailUntil - e.time) / 60)} saat kaldı</div>` : ''}</div>
+    <h3>Aile</h3>
+    <div class="kv"><span>Eş</span><b>${s.spouseId != null ? this.simLink(s.spouseId) : 'bekâr'}</b></div>
+    ${s.parents.some(id => id != null) ? `<div class="kv"><span>Anne / baba</span><b>${s.parents.map(id => id == null ? '—' : this.e.simById(id) ? this.simLink(id) : '<i>rahmetli</i>').join(' · ')}</b></div>` : ''}
+    ${s.children.length ? `<div class="kv"><span>Çocuklar</span><b>${s.children.map(id => this.e.simById(id) ? this.simLink(id) : '<i>†</i>').join(', ')}</b></div>` : ''}
+    ${s.pregnant ? `<div class="asp">🤰 Bebek bekliyor — ${Math.max(1, Math.ceil((s.pregnantUntil - this.e.time) / 60))} saat içinde doğum</div>` : ''}
     <h3>Ahlak</h3>
     <div class="kv"><span>Ahlak puanı</span><b style="color:${al.color}">${Math.round(s.morality)} · ${al.name}</b></div>
     <div class="mbar"><i style="left:${(s.morality + 100) / 2}%"></i></div><div class="mscale"><span>Zalim −100</span><span>0</span><span>+100 Erdemli</span></div>

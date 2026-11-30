@@ -39,7 +39,7 @@ export class HealthSystem {
     free.sort((a, c) => (this.rot(c) - this.rot(a)) * 50 + dist2(a.x, a.z, b.cx, b.cz) / 400 - dist2(c.x, c.z, b.cx, b.cz) / 400);
     const c = free[0]; c.reservedBy = sim.id;
     const slot = GRAVE_SLOTS[b.graves.length % GRAVE_SLOTS.length], gp = b.toWorld(slot[0], slot[1]);
-    return { plan: [{ t: 'move', x: c.x + 0.6, z: c.z }, { t: 'pickCorpse', c: c.id, b: b.id }, { t: 'move', x: b.door.x, z: b.door.z, fx: gp.x, fz: gp.z }, { t: 'bury', c: c.id, b: b.id, dur: 45 }],
+    return { plan: [{ t: 'move', x: c.x + 0.6, z: c.z }, { t: 'pickCorpse', c: c.id, b: b.id }, { t: 'move', x: b.door.x, z: b.door.z, fx: gp.x, fz: gp.z }, { t: 'bury', c: c.id, b: b.id, dur: 28 }],
       obj: `${ek(c.label, 'gen')} cenazesini kaldırıyor`, reason: `${c.label} ${c.cause}; ${T.name} gömme başına ${fmtMoney(fee)} ödüyor.` };
   }
   runStep(s, st, RUN, DONE, FAIL) {
@@ -87,11 +87,12 @@ export class HealthSystem {
   hourly() {
     const e = this.e, D = this.cfg.disease, rng = e.rng;
     // dört günden uzun süre gömülmeyen cesetler kemiğe döner
-    for (const c of [...this.corpses]) if (c.carriedBy == null && e.time - c.t > 4 * 1440) { this.corpses = this.corpses.filter(k => k !== c); e.log.log('death', `🦴 ${ek(c.label, 'gen')} gömülmeyen cesedi kemiklere dönüştü.`); }
+    for (const c of [...this.corpses]) if (c.carriedBy == null && e.time - c.t > 2 * 1440) { this.corpses = this.corpses.filter(k => k !== c); e.log.log('death', `🦴 ${ek(c.label, 'gen')} gömülmeyen cesedi kemiklere dönüştü.`); }
     // çürüyen cesetler çevreye hastalık yayar
-    if (D > 0) for (const c of this.corpses) {
-      const r = this.rot(c); if (r <= 0 || c.carriedBy != null) continue;
-      for (const s of e.sims) if (!s.hidden && s.sick <= 0 && dist2(s.x, s.z, c.x, c.z) < 16 * 16 && rng.chance(0.035 * r * D)) this.infect(s, 12, 'çürüyen bir cesetten bulaştı');
+    if (D > 0 && this.corpses.length) for (const s of e.sims) { // her Sim için en kötü yakın ceset tek bir zar
+      if (s.hidden || s.sick > 0) continue; let worst = 0;
+      for (const c of this.corpses) if (c.carriedBy == null && dist2(s.x, s.z, c.x, c.z) < 14 * 14) worst = Math.max(worst, this.rot(c));
+      if (worst > 0 && rng.chance(0.04 * worst * D)) this.infect(s, 12, 'çürüyen bir cesetten bulaştı');
     }
     for (const s of [...e.sims]) {
       if (D > 0 && s.hunger <= 0 && s.sick <= 0 && rng.chance(0.012 * D)) this.infect(s, 8, 'açlıktan bağışıklığı zayıfladı');

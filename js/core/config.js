@@ -5,7 +5,7 @@ export function defaultConfig() {
   return {
     seed: Math.floor(Math.random() * 1e6),
     names: 'mixed', // 'medieval' | 'turkish' | 'mixed'
-    pop: { initial: 100, max: 300, wealthyPct: 16, wealthMin: 170, wealthMax: 440, meanWealth: 30, inequality: 0.65, skill: 1, immigration: true, startBerries: 2 },
+    pop: { initial: 100, max: 300, wealthyPct: 16, wealthMin: 170, wealthMax: 440, meanWealth: 30, inequality: 0.65, skill: 1, immigration: false, startBerries: 2 },
     world: { hills: 1, forest: 1, rocks: 150, iron: 4, berries: 170, river: 1 },
     time: { startSeason: 0, seasonDays: 6, startHour: 6 },
     policy: { treasury: 1200, taxRate: 0.04, levyRate: 0.03, levyThreshold: 200, poorRelief: true, reliefThreshold: 20, settlementGrant: 15 },
@@ -16,7 +16,8 @@ export function defaultConfig() {
       traitWeights: { generous: 1, honest: 1, compassionate: 1, pragmatic: 1, greedy: 1, deceitful: 1, cruel: 1 } },
     weather: { enabled: true, rain: 1 },
     orcs: { enabled: true, initial: 50, meanWealth: 24, treasury: 600, relation: -12, aggression: 1, humanAggression: 0.5 },
-    health: { disease: 1, burialFee: 8, starveHours: 30 },
+    life: { daysPerYear: 1, fertility: 1, elderAge: 60, maxAge: 85 },
+    health: { disease: 0.7, burialFee: 8, starveHours: 48 },
     audio: { enabled: true, master: 0.7, ambient: 0.6, sfx: 0.7 },
     alerts: { enabled: true, crime: true, good: true, econ: true, life: true, war: true, death: true, thresholds: true, sound: true },
     gfx: { quality: 'high', bloom: true, weatherFx: true, clouds: true },

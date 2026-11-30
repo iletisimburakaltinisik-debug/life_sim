@@ -3,7 +3,7 @@
 // =====================================================================
 import * as THREE from 'three';
 import { N, CELL, HALF, RNG, Noise, idx, lerp, smooth, clamp } from '../core/constants.js';
-import { _col, srgb, _m4, _q, _e, _v, _s, mergeParts, trs } from './materials.js';
+import { _col, srgb, _m4, _q, _e, _v, _s, mergeParts, trs, addGrain } from './materials.js';
 
 export class TerrainView {
   constructor(scene, world) {
@@ -13,7 +13,7 @@ export class TerrainView {
     const ind = new Uint32Array(N * N * 6); let p = 0;
     for (let vj = 0; vj < N; vj++) for (let vi = 0; vi < N; vi++) { const a = vj * W + vi, b = a + 1, c = a + W, d = c + 1; ind[p++] = a; ind[p++] = c; ind[p++] = b; ind[p++] = b; ind[p++] = c; ind[p++] = d; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(ind, 1)); g.computeVertexNormals();
-    this.geo = g; this.mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, flatShading: true }));
+    this.geo = g; this.mesh = new THREE.Mesh(g, addGrain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, flatShading: true }), 'ground', 0.9, 0.3));
     this.mesh.receiveShadow = true; this.mesh.name = 'terrain'; scene.add(this.mesh);
     this.noise = new Float32Array(n); const r = new RNG(42); for (let k = 0; k < n; k++) this.noise[k] = r.next();
     this.tv = -1; this.wv = -1; this.season = -1; this.lastColor = 0; this.recolor(0);
@@ -61,9 +61,9 @@ export class TerrainView {
 export class WaterView {
   constructor(scene, world) {
     const SEG = 128;
-    const g = new THREE.PlaneGeometry(N * CELL, N * CELL, SEG, SEG); g.rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(N * CELL * 3.5, N * CELL * 3.5, SEG * 2, SEG * 2); g.rotateX(-Math.PI / 2); // adayı çevreleyen açık deniz
     const pos = g.attributes.position, depth = new Float32Array(pos.count);
-    for (let k = 0; k < pos.count; k++) depth[k] = clamp((0.15 - world.heightAt(pos.getX(k), pos.getZ(k))) / 1.9, 0, 1);
+    for (let k = 0; k < pos.count; k++) { const x = pos.getX(k), z = pos.getZ(k), out = Math.max(Math.abs(x), Math.abs(z)) > N; depth[k] = out ? 1 : clamp((0.15 - world.heightAt(x, z)) / 1.9, 0, 1); }
     g.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d'); const img = cx.createImageData(128, 128);
     const nz = new Noise(new RNG(5));
@@ -73,7 +73,7 @@ export class WaterView {
       img.data[o] = 128 + dx * 600; img.data[o + 1] = 128 + dy * 600; img.data[o + 2] = 255; img.data[o + 3] = 255;
     }
     cx.putImageData(img, 0, 0);
-    const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(24, 24);
+    const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(84, 84);
     this.uniforms = { uTime: { value: 0 }, uShallow: { value: new THREE.Color(0x4fa3a8) }, uDeep: { value: new THREE.Color(0x1d4f78) }, uRain: { value: 0 } };
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.9, normalMap: tex, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.25 });
     m.onBeforeCompile = (sh) => {

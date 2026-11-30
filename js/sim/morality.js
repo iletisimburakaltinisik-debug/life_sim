@@ -38,7 +38,7 @@ export class MoralitySystem {
   // ---- karar adayları (AgentAI.decide içinden çağrılır) ----
   candidates(s, add, ctx) {
     const e = this.e, C = this.cfg, m = s.morality, t = e.minuteOfDay;
-    if (!C.enabled || s.jailed) return;
+    if (!C.enabled || s.jailed || s.isChild) return;
     const night = ctx.night, poor = s.money < 15, hungry = s.hunger < 40;
     const evil = Math.max(0, -m) / 100, good = Math.max(0, m) / 100;
     const T = s.moralTrait;

@@ -7,8 +7,8 @@ export const DAY = 1440;
 export const WORK_START = 7 * 60, WORK_END = 18 * 60;
 export const MAX_SIMS = 400; // render tarafındaki instance kapasitesi (mutlak üst sınır)
 export const SEASONS = ['İlkbahar', 'Yaz', 'Sonbahar', 'Kış'];
-export const SEASON_FARM = [1.0, 1.15, 1.3, 0.6];
-export const SEASON_BERRY = [1.0, 1.25, 0.55, 0.2];
+export const SEASON_FARM = [1.0, 1.15, 1.3, 0.8];
+export const SEASON_BERRY = [1.0, 1.25, 0.6, 0.4];
 export const WALK_SPEED = 1.25, RUN_SPEED = 2.1; // dünya birimi / sim-dakika
 
 export const GOODS = {
@@ -78,7 +78,7 @@ export const BTYPES = {
     roles: [{ role: 'builder', n: 4, wage: 2.6 }], recipes: [], contractor: true, sells: [], buys: [],
     targets: {}, cap: {}, skill: 'construction', color: '#7d8b3a', icon: '🔨' },
   undertaker: { name: 'Cenaze Evi', poss: 'Cenaze Evi', size: 5, cost: { wood: 12, stone: 8 }, labor: 420, capital: 110,
-    roles: [{ role: 'undertaker', n: 3, wage: 2.3 }], recipes: [], funeral: true, sells: [], buys: [],
+    roles: [{ role: 'undertaker', n: 4, wage: 2.3 }], recipes: [], funeral: true, sells: [], buys: [],
     targets: {}, cap: {}, skill: 'construction', color: '#55506a', icon: '⚰️' },
   warehouse: { name: 'Ambar', poss: 'Ambarı', size: 5, cost: { lumber: 16, stone: 10 }, labor: 640, capital: 220,
     roles: [{ role: 'porter', n: 2, wage: 2.3 }], recipes: [], trade: true, sells: ['wood', 'stone', 'wheat', 'lumber', 'ironOre'],
@@ -120,6 +120,11 @@ export const SURNAMES_TR = ['Demirci', 'Değirmenci', 'Ekmekçi', 'Oduncu', 'Ta�
 export const FIRST_NAMES_ORC = ['Grukk', 'Mazoga', 'Thrak', 'Urzog', 'Gorbag', 'Shagra', 'Bolg', 'Ugluk', 'Durza', 'Narzug', 'Ghorza', 'Krag', 'Yazga', 'Murbol',
   'Grisha', 'Lurtz', 'Azgul', 'Brakka', 'Snaga', 'Ograsha', 'Zugrim', 'Hruk', 'Mogra', 'Gashna', 'Rokhar', 'Vorza', 'Drakh', 'Ulgra', 'Burzum', 'Kharga', 'Torvak', 'Shelur'];
 export const SURNAMES_ORC = ['Kanlıdiş', 'Kemikkıran', 'Karapençe', 'Demirçene', 'Taşyumruk', 'Kurtbiçen', 'Kafatası', 'Kızılgöz', 'Yarıkkulak', 'Kara Balta', 'Küllüdağ', 'Sisgözcü'];
+export const FEMALE = new Set(['Bertha', 'Edith', 'Hilda', 'Isolde', 'Jocelyn', 'Matilda', 'Nesta', 'Philippa', 'Rowena', 'Sigrid', 'Ysolde', 'Agnes', 'Elinor', 'Gisela', 'Joan', 'Leoba', 'Mabel',
+  'Petronella', 'Sibyl', 'Alys', 'Cecily', 'Emma', 'Gunnora', 'Ida', 'Juliana', 'Margery', 'Rosamund', 'Ursula', 'Avice', 'Denise', 'Helewise', 'Lettice', 'Maud', 'Tiffany', 'Amice', 'Constance', 'Godiva',
+  'Aybike', 'Bilge', 'Cemre', 'Elif', 'Gökçe', 'Nilüfer', 'Pınar', 'Selin', 'Umay', 'Yağmur', 'Zeynep', 'Bengü', 'Defne', 'Ece', 'Feride', 'Gülay', 'Lale', 'Melis', 'Nazlı', 'Serra', 'Yaren', 'Aslı',
+  'Duru', 'Esra', 'Işıl', 'Nehir', 'Tülin', 'Yasemin', 'Damla', 'Mazoga', 'Shagra', 'Durza', 'Ghorza', 'Yazga', 'Ograsha', 'Mogra', 'Gashna', 'Vorza', 'Ulgra', 'Kharga', 'Shelur']);
+export const lifeStage = a => a < 3 ? 'Bebek' : a < 13 ? 'Çocuk' : a < 16 ? 'Genç' : a < 60 ? 'Yetişkin' : 'Yaşlı';
 export const FACTION = { human: { name: 'İnsanlar', short: 'İnsan', icon: '🛡️', label: 'Sim', treasury: 'Kasaba Hazinesi' }, orc: { name: 'Orklar', short: 'Ork', icon: '🪓', label: 'Ork', treasury: 'Klan Hazinesi' } };
 
 export class RNG {

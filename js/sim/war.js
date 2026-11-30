@@ -34,9 +34,10 @@ export class DiplomacySystem {
   strength(f) {
     const ss = this.e.sims.filter(s => s.faction === f); const n = ss.length; if (!n) return { n: 0, money: 0, hunger: 0, good: false, fighters: [] };
     const money = ss.reduce((a, s) => a + s.money, 0) / n, hunger = ss.reduce((a, s) => a + s.hunger, 0) / n;
-    const fighters = ss.filter(s => !s.hidden && !s.jailed && s.hp > 60 && s.energy > 35 && s.sick < 30 && s.carryCorpse == null);
+    const fighters = ss.filter(s => !s.isChild && s.age < 62 && !s.hidden && !s.jailed && s.hp > 60 && s.energy > 35 && s.sick < 30 && s.carryCorpse == null);
     const tr = this.e.economy.treasuryOf(f).money;
-    return { n, money, hunger, fighters, good: hunger > 50 && (money > 35 || tr > 600) && fighters.length >= 6 };
+    const biz = this.e.buildings.filter(b => b.faction === f && b.isBusiness && b.state === 'operational').length;
+    return { n, money, hunger, fighters, good: hunger > 55 && money > 40 && biz >= 5 && tr > 300 && fighters.length >= 6 };
   }
   hourly() {
     if (!this.enabled) return;
@@ -57,10 +58,11 @@ export class DiplomacySystem {
     this.shift((this.base - this.rel) * 0.12);
     // sınır olayları: iki halk birbirini sevmez; ekonomisi güçlü taraf daha kibirli olur
     const S = this.strength('orc'), H = this.strength('human');
-    if (S.good && e.rng.chance(0.3 * e.cfg.orcs.aggression)) { e.log.log('war', '🪓 Zenginleşen ork şefleri insanlardan haraç istedi; reddedilince küstah tehditler savurdular.', { alert: 'incident' }); this.shift(-e.rng.range(8, 16)); }
+    if (e.day < 5) return; // ilk günler sakin geçer
+    if (S.good && e.rng.chance(0.2 * e.cfg.orcs.aggression)) { e.log.log('war', '🪓 Zenginleşen ork şefleri insanlardan haraç istedi; reddedilince küstah tehditler savurdular.', { alert: 'incident' }); this.shift(-e.rng.range(8, 16)); }
     if (H.good && e.rng.chance(0.18 * e.cfg.orcs.humanAggression)) { e.log.log('war', '🛡️ Varlıklı kasaba lordları nehrin doğusundaki toprakları "hak ettiklerini" ilan etti.', { alert: 'incident' }); this.shift(-e.rng.range(6, 12)); }
-    if (e.rng.chance(0.45)) {
-      const d = -e.rng.range(6, 16) * (0.6 + e.cfg.orcs.aggression * 0.4) * ((S.good || H.good) ? 1.25 : 0.8);
+    if (e.rng.chance(0.35)) {
+      const d = -e.rng.range(5, 14) * (0.6 + e.cfg.orcs.aggression * 0.4) * ((S.good || H.good) ? 1.25 : 0.8);
       const txt = e.rng.pick(['Sınırda bir ork avcısı ile insan oduncular arasında kavga çıktı.', 'Bir insan çobanı orkların sürüsünden hayvan çaldığı iddiasıyla dövüldü.', 'Köprü başında iki halkın gençleri birbirine taş attı.', 'Orklar nehir kıyısına insanları aşağılayan bir totem dikti.', 'Kasaba meydanında orklar aleyhine kışkırtıcı bir vaaz verildi.']);
       e.log.log('war', `🔥 Sınır olayı: ${txt}`, { alert: 'incident' }); this.shift(d);
     }
@@ -98,7 +100,7 @@ export class DiplomacySystem {
     if (e.tickCount % 10 === 0) { // savunucuları topla: baskıncı başına en fazla ~1,3 savunucu (en yakın sağlıklı yetişkinler)
       const cap = Math.ceil(raiders.length * 1.3) - e.sims.filter(d => d.action === 'defend').length;
       if (cap > 0) {
-        const cands = e.sims.filter(d => d.faction === R.tgt && !d.hidden && !d.jailed && d.action !== 'defend' && d.hp > 50 && d.energy > 25 && d.sick < 40 && d.carryCorpse == null)
+        const cands = e.sims.filter(d => d.faction === R.tgt && !d.isChild && d.age < 65 && !d.hidden && !d.jailed && d.action !== 'defend' && d.hp > 50 && d.energy > 25 && d.sick < 40 && d.carryCorpse == null)
           .map(d => ({ d, dd: Math.min(...raiders.map(r => dist2(r.x, r.z, d.x, d.z))) })).filter(o => o.dd < 45 * 45).sort((a, c) => a.dd - c.dd).slice(0, cap);
         for (const { d } of cands) { e.ai.abort(d); d.plan = [{ t: 'defend' }]; d.action = 'defend'; d.objective = 'Yerleşimini savunuyor'; d.reason = 'Düşman baskını! Silahını kaptı.'; }
       }

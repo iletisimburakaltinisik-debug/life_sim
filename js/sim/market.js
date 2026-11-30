@@ -54,6 +54,7 @@ export class MarketSystem {
     for (const g of FOODS) {
       for (const b of this.e.buildings) {
         if (b.state !== 'operational' || !b.def.sells.includes(g) || !this.ok(b, sim.faction)) continue;
+        if (b.faction !== sim.faction && b.avail(g) < 12) continue; // kendi halkı için yiyecek ayrılır
         const a = b.avail(g); if (a < 1) continue;
         const p = b.sellPriceOf(g); if (p > sim.money) continue;
         const d = Math.sqrt(dist2(sim.x, sim.z, b.door.x, b.door.z));

@@ -12,12 +12,12 @@ export const GLOBAL_U = { uTime: { value: 0 }, uWind: { value: 0.4 } };
 export function initMaterials() {
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0.02, flatShading: true, ...o });
   Object.assign(MAT, {
-    wood: std(0x8b5a2b), darkWood: std(0x4e3320), plank: std(0xb5865a), stone: std(0x9a958c), darkStone: std(0x6c6862),
-    plaster: std(0xe9dcbf), plaster2: std(0xd8c49a), roofRed: std(0x9c4128), thatch: std(0xc4a157), slate: std(0x4b5560),
+    wood: std(0x8b5a2b), darkWood: std(0x4e3320), plank: std(0xb5865a), stone: std(0x877e70), darkStone: std(0x5f5a52),
+    plaster: std(0xd9c9a3), plaster2: std(0xc4a97c), roofRed: std(0x6a4431), thatch: std(0xab8a4c), slate: std(0x4a4b4f), thatch2: std(0x8c7044), whitewash: std(0xe6dcc6),
     window: std(0x2a2a33, { emissive: 0xffb357, emissiveIntensity: 0 }),
     glow: std(0x552200, { emissive: 0xff6a1a, emissiveIntensity: 0.4 }),
     metal: std(0x55595f, { metalness: 0.6, roughness: 0.4 }), dirt: std(0x7a5a3a), field: std(0x5e4127), furrow: std(0x4a3220),
-    awnRed: std(0xb8392e), awnBlue: std(0x2f5f9e), awnYellow: std(0xd9b13f), awnGreen: std(0x4a7a37),
+    awnRed: std(0x8e3a2c), awnBlue: std(0x3e5872), awnYellow: std(0xb8953c), awnGreen: std(0x4d6a36),
     hay: std(0xd9bb5c), scaffold: std(0xa98552), ore: std(0x8c4a36), black: std(0x151515), cloth: std(0xd8ccb0), ruin: std(0x4a4440),
     wheat: std(0xd8b850), bread: std(0xc98a3d), white: std(0xf0ece2),
     fire: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(5) }),
@@ -25,6 +25,42 @@ export function initMaterials() {
     pillory: std(0x6b4a2a),
     hideWall: std(0x5e4630), hideRoof: std(0x3b2c20), bone: std(0xe6dcc4), orcBanner: std(0x8a1c1c), orcStone: std(0x4e4a44), orcWood: std(0x3e2a1a),
   });
+  // prosedürel yüzey dokusu (UV gerektirmez; dünya konumundan gürültü)
+  const G = (m, mode, sc, amt) => addGrain(MAT[m], mode, sc, amt);
+  G('stone', 'stone', 1.6, 0.42); G('darkStone', 'stone', 1.6, 0.42); G('orcStone', 'stone', 1.6, 0.42);
+  for (const k of ['wood', 'darkWood', 'plank', 'scaffold', 'orcWood', 'pillory']) G(k, 'wood', 3.2, 0.32);
+  for (const k of ['thatch', 'thatch2', 'hay', 'hideRoof']) G(k, 'thatch', 5, 0.45);
+  for (const k of ['plaster', 'plaster2', 'whitewash', 'hideWall']) G(k, 'plaster', 1.2, 0.22);
+  G('roofRed', 'shingle', 3.5, 0.4); G('slate', 'shingle', 3.5, 0.35); G('field', 'stone', 2.5, 0.3); G('dirt', 'stone', 2.5, 0.3);
+}
+const NOISE_GLSL = `
+float gHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float gNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+  return mix(mix(mix(gHash(i), gHash(i+vec3(1,0,0)), f.x), mix(gHash(i+vec3(0,1,0)), gHash(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(gHash(i+vec3(0,0,1)), gHash(i+vec3(1,0,1)), f.x), mix(gHash(i+vec3(0,1,1)), gHash(i+vec3(1,1,1)), f.x), f.y), f.z); }`;
+const GRAIN = {
+  stone: 'float g = gNoise(p) * 0.6 + gNoise(p * 3.1) * 0.3 + gNoise(p * 9.0) * 0.1; g += smoothstep(0.04, 0.0, abs(gNoise(p * 1.3) - 0.5)) * -0.35;',
+  wood: 'float g = 0.5 + 0.5 * sin((p.x + p.z) * 0.6 + p.y * 9.0 + gNoise(p * vec3(1.0, 6.0, 1.0)) * 5.0) * 0.6 + (gNoise(p * 2.0) - 0.5) * 0.6;',
+  thatch: 'float g = gNoise(p * vec3(6.0, 0.5, 6.0)) * 0.7 + gNoise(p * vec3(14.0, 1.5, 14.0)) * 0.3;',
+  plaster: 'float g = gNoise(p * 0.7) * 0.6 + gNoise(p * 4.0) * 0.25 + gNoise(p * 12.0) * 0.15;',
+  shingle: 'float row = fract(p.y * 2.4); float g = gNoise(floor(vec3(p.x * 2.0 + floor(p.y * 2.4) * 0.5, p.y * 2.4, p.z * 2.0))) * 0.8 + smoothstep(0.15, 0.0, row) * -0.5 + 0.2;',
+  ground: 'float g = gNoise(p * 0.35) * 0.5 + gNoise(p * 1.7) * 0.3 + gNoise(p * 6.0) * 0.2;',
+};
+export function addGrain(mat, mode, sc, amt) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.vertexShader = 'varying vec3 vGW;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 gw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        gw = instanceMatrix * gw;
+      #endif
+      vGW = (modelMatrix * gw).xyz;`);
+    sh.fragmentShader = 'varying vec3 vGW;\n' + NOISE_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 p = vGW * ${sc.toFixed(2)}; ${GRAIN[mode]} diffuseColor.rgb *= 1.0 + (g - 0.5) * ${amt.toFixed(2)}; }`);
+  };
+  mat.customProgramCacheKey = () => 'grain-' + mode + sc + amt + (prev ? 'p' : '');
+  return mat;
 }
 export const GEO = {};
 export function initGeometries() {

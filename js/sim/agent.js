@@ -1,15 +1,16 @@
 // =====================================================================
 // SIM AJANI (tek bir otonom bireyin durumu)
 // =====================================================================
-import { FIRST_NAMES, FIRST_NAMES_TR, SURNAMES, SURNAMES_TR, FIRST_NAMES_ORC, SURNAMES_ORC, SKILLS, PERSONALITIES, MORAL_TRAITS, InventorySystem, r2, clamp, pad3, alignOf } from '../core/constants.js';
+import { FEMALE, FIRST_NAMES, FIRST_NAMES_TR, SURNAMES, SURNAMES_TR, FIRST_NAMES_ORC, SURNAMES_ORC, SKILLS, PERSONALITIES, MORAL_TRAITS, InventorySystem, r2, clamp, pad3, alignOf } from '../core/constants.js';
 
 export class SimAgent {
   constructor(engine, id, rng, x, z, faction = 'human') {
     this.e = engine; this.id = id; this.isSim = true; this.faction = faction;
     const nm = engine.cfg.names;
     const tr = nm === 'turkish' || (nm === 'mixed' && rng.chance(0.5));
-    if (faction === 'orc') { this.first = rng.pick(FIRST_NAMES_ORC); this.last = rng.pick(SURNAMES_ORC); }
-    else { this.first = rng.pick(tr ? FIRST_NAMES_TR : FIRST_NAMES); this.last = rng.pick(tr ? SURNAMES_TR : SURNAMES); }
+    this.sex = rng.chance(0.5) ? 'f' : 'm';
+    const pool = (faction === 'orc' ? FIRST_NAMES_ORC : tr ? FIRST_NAMES_TR : FIRST_NAMES).filter(n => FEMALE.has(n) === (this.sex === 'f'));
+    this.first = rng.pick(pool); this.last = rng.pick(faction === 'orc' ? SURNAMES_ORC : tr ? SURNAMES_TR : SURNAMES);
     this.name = `${this.first} ${this.last}`; this.label = `${faction === 'orc' ? 'Ork' : 'Sim'} #${pad3(id)} ${this.first}`;
     this.x = x; this.z = z; this.prevX = x; this.prevZ = z; this.heading = rng.next() * 6.28; this.lastCell = -1;
     this.money = 0; this.inv = {}; this.carry = { items: {}, owner: null };
@@ -32,6 +33,8 @@ export class SimAgent {
     this.morality = 0; this.moralTrait = 'pragmatic'; this.reputation = 50;
     this.crimes = 0; this.goodDeeds = 0; this.caught = 0; this.jailUntil = 0; this.victimOf = 0; this.helpedBy = 0;
     this.moralLog = []; this.arrivedAt = engine.time; this.unemployedMin = 0;
+    // --- yaşam ve aile ---
+    this.age = rng.range(17, 55); this.spouseId = null; this.parents = []; this.children = []; this.pregnantUntil = 0; this.fatherId = null; this.nextBirth = 0; this.born = null;
   }
   static traits(p, s) {
     const t = { found: 0.12, work: 0.7, save: 0.35, risk: 0.45, social: 0.35, ambition: 0.35, lazy: 0 };
@@ -69,5 +72,8 @@ export class SimAgent {
   releaseIncoming(bId, g) {
     for (let k = this.resv.length - 1; k >= 0; k--) { const r = this.resv[k]; if (r.b === bId && (!g || r.g === g)) { const b = this.e.buildingById.get(r.b); if (b) b.incoming[r.g] = Math.max(0, (b.incoming[r.g] || 0) - r.q); this.resv.splice(k, 1); } }
   }
+  get isChild() { return this.age < 16; }
+  get isElder() { return this.age >= 60; }
+  get pregnant() { return this.pregnantUntil > this.e.time; }
   get netWorth() { return this.money + InventorySystem.value(this.inv, this.e.market); }
 }

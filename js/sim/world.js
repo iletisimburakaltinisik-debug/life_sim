@@ -28,11 +28,14 @@ export class WorldManager {
     const n = this.noise, H = this.opts.hills;
     let h = (n.fbm(x * 0.011 + 10, z * 0.011 + 10, 5) - 0.45) * 16 * H + 3.2;
     h += Math.pow(Math.max(0, n.fbm(x * 0.022 + 77, z * 0.022 - 30, 3) - 0.55), 1.5) * 40 * H;
-    const e = Math.max(Math.abs(x), Math.abs(z)) / HALF;
-    h += smooth(0.72, 1.0, e) * 22;
+    // izole ada: kıyıya yakın tepeler, sonra kumsal ve açık deniz
+    const e = (Math.max(Math.abs(x), Math.abs(z)) * 0.55 + Math.hypot(x, z) * 0.45) / HALF + (n.n(x * 0.02 + 40, z * 0.02 - 9) - 0.5) * 0.12;
+    h += smooth(0.55, 0.72, e) * 6 * (1 - smooth(0.74, 0.86, e));
     const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) * 1.15 : 1e9);
     h = lerp(2.4 + n.fbm(x * 0.05, z * 0.05, 2) * 0.8, h, smooth(26, 62, td));
     h = Math.max(h, 0.9);
+    const coast = smooth(0.8, 0.95, e); // kumsal → deniz
+    if (coast > 0) h = lerp(h, -3.2, coast);
     const d = Math.abs(x - this.riverX(z)), w = (5.5 + this.noise2.n(z * 0.03, 3) * 2.5) * this.opts.river;
     if (d < w) h = lerp(-1.8, 0.2, Math.pow(d / w, 2));
     else h = lerp(0.35, h, smooth(0, 12, d - w));

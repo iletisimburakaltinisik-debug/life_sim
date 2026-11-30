@@ -59,7 +59,7 @@ export class EconomySystem {
     for (const f of ['human', 'orc']) this.reliefFor(f);
   }
   reliefFor(f) {
-    const e = this.e, T = this.treasuryOf(f), poor = e.sims.filter(s => s.faction === f && s.money < this.reliefThreshold);
+    const e = this.e, T = this.treasuryOf(f), poor = e.sims.filter(s => s.faction === f && !s.isChild && s.money < this.reliefThreshold);
     if (!poor.length || T.money < 300) return;
     const budget = (T.money - 300) * 0.3, each = r2(Math.min(14, budget / poor.length));
     if (each < 0.5) return;

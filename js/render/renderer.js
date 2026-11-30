@@ -66,7 +66,7 @@ export class Renderer3D {
     this.veg = new VegetationView(S, W, Q.grass);
     this.chars = new CharacterView(S);
     this.smoke = new Particles(S, 520, 0xb8b4ae, false, true); this.sparks = new Particles(S, 220, new THREE.Color(0xffa040).multiplyScalar(4), true, false);
-    this.goodFx = new Particles(S, 260, new THREE.Color(0xffd56a).multiplyScalar(3), true, true); this.crimeFx = new Particles(S, 260, new THREE.Color(0xff3030).multiplyScalar(2.5), true, false);
+    this.goodFx = new Particles(S, 260, new THREE.Color(0xffd56a).multiplyScalar(3), true, true); this.crimeFx = new Particles(S, 260, new THREE.Color(0xff3030).multiplyScalar(2.5), true, false); this.loveFx = new Particles(S, 200, new THREE.Color(0xff6fa8).multiplyScalar(2.5), true, true);
     this.weatherFx = gfx.weatherFx !== false ? new WeatherFX(S, Q.fx) : null;
     this.views = new Map();
     this.dead = new DeadView(S); this.flies = new Particles(S, 300, 0x141210, false, false);
@@ -258,12 +258,13 @@ export class Renderer3D {
     // ahlak olay efektleri (iyilik: altın kıvılcımlar, suç: kırmızı patlama)
     const fx = e.morality.fx; while (fx.length) {
       const f = fx.shift(), y = W.groundAt(f.x, f.z) + 1.4;
-      if (f.type === 'good') for (let k = 0; k < 22; k++) this.goodFx.emit(f.x + (Math.random() - 0.5) * 0.8, y + Math.random() * 0.6, f.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.6, 1.4 + Math.random(), 0.22);
+      if (f.type === 'love') for (let k = 0; k < 16; k++) this.loveFx.emit(f.x + (Math.random() - 0.5) * 0.6, y + 0.4, f.z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.5, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.5, 2 + Math.random(), 0.3);
+      else if (f.type === 'good') for (let k = 0; k < 22; k++) this.goodFx.emit(f.x + (Math.random() - 0.5) * 0.8, y + Math.random() * 0.6, f.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.6, 1.4 + Math.random(), 0.22);
       else for (let k = 0; k < 26; k++) { const a = Math.random() * 6.28; this.crimeFx.emit(f.x, y, f.z, Math.cos(a) * 2.5, 2 + Math.random() * 2.5, Math.sin(a) * 2.5, 0.7 + Math.random() * 0.4, 0.2); }
     }
     const nightK = this.night || 0;
     this.smoke.points.material.uniforms.color.value.setRGB(lerp(0.48, 0.07, nightK), lerp(0.46, 0.07, nightK), lerp(0.43, 0.08, nightK));
-    this.smoke.update(dt, 0.6 + wx.wind * 1.5); this.sparks.update(dt, 0); this.goodFx.update(dt, 0); this.crimeFx.update(dt, 0);
+    this.smoke.update(dt, 0.6 + wx.wind * 1.5); this.sparks.update(dt, 0); this.goodFx.update(dt, 0); this.crimeFx.update(dt, 0); this.loveFx.update(dt, 0);
     const fl = 0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07;
     for (const F of this.fires) { F.fire.scale.set(0.9 * fl, 1.1 * fl + 0.1, 0.9 * fl); F.light.intensity = (3 + nightK * 32) * fl * (1 - clamp(wx.rain, 0, 1) * 0.4); }
     for (const f of this.flashes) { f.t += dt; if (f.t < 0.05) for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; this.smoke.emit(f.x + Math.cos(a) * 4, W.heightAt(f.x, f.z) + 0.5, f.z + Math.sin(a) * 4, Math.cos(a) * 1.5, 0.8, Math.sin(a) * 1.5, 2.5, 1.6); } }

@@ -15,6 +15,7 @@ import { AgentAI } from './ai.js';
 import { MoralitySystem } from './morality.js';
 import { HealthSystem } from './health.js';
 import { DiplomacySystem } from './war.js';
+import { FamilySystem } from './family.js';
 
 export const WEATHER_TR = { clear: 'Açık', cloudy: 'Bulutlu', rain: 'Yağmurlu', storm: 'Fırtına', snow: 'Karlı', fog: 'Sisli' };
 export const WEATHER_ICON = { clear: '☀️', cloudy: '⛅', rain: '🌧️', storm: '⛈️', snow: '🌨️', fog: '🌫️' };
@@ -61,10 +62,12 @@ export class SimulationEngine {
     this.weather = new WeatherSystem(this);
     this.health = new HealthSystem(this);
     this.diplo = new DiplomacySystem(this);
+    this.family = new FamilySystem(this);
     this.sims = []; this.simMap = new Map(); this.buildings = []; this.buildingById = new Map();
     this.nextSimId = 1; this.nextBuildingId = 1;
     this.stats = []; this.lastSeason = this.season;
     this.spawnInitial(C.pop.initial);
+    this.family.initCouples('human'); if (C.orcs.enabled) this.family.initCouples('orc');
     this.business.computeOpportunities();
     this.recordStats(this.market.hourly());
   }
@@ -138,6 +141,7 @@ export class SimulationEngine {
     for (const c of this.health.corpses) if (c.reservedBy === s.id) c.reservedBy = null;
     if (s.employerId != null) this.jobs.release(s, opt.death ? 'hayatını kaybetti' : 'vadiden ayrıldı', false, true);
     if (s.homeId != null) this.housing.leave(s);
+    const heirs = opt.death ? this.family.inherit(s) : 0;
     for (const b of this.buildings) {
       if (b.ownerId !== s.id) continue;
       if (b.kind === 'house' && b.state === 'construction') { this.construction.abandon(b, 'inşaatçı vadiden ayrıldı'); continue; }
@@ -150,8 +154,8 @@ export class SimulationEngine {
     const T = this.economy.treasuryOf(s.faction);
     if (s.money > 0) this.economy.transfer(s, T, s.money);
     this.sims = this.sims.filter(x => x !== s); this.simMap.delete(s.id);
-    if (opt.death) this.log.log('death', `💀 ${s.label} ${reason}. Kalan parası ${T.name} kasasına geçti.`, { x: s.x, z: s.z, alert: reason.includes('savaş') ? 'killed' : 'death' });
-    else this.log.log('life', `🚶 ${s.label} vadiden ayrıldı (${reason}). Kalan parası ${T.name} kasasına geçti.`, { alert: reason.includes('sürgün') ? 'exile' : 'leave' });
+    if (opt.death) this.log.log('death', `💀 ${s.label} ${reason}.${heirs ? ` Mirası ${heirs} yakınına kaldı.` : ` Kalan parası ${T.name} kasasına geçti.`}`, { x: s.x, z: s.z, alert: reason.includes('savaş') ? 'killed' : 'death' });
+    else this.log.log('life', `⛵ ${s.label} adadan ayrıldı (${reason}). Kalan parası ${T.name} kasasına geçti.`, { alert: reason.includes('sürgün') ? 'exile' : 'leave' });
   }
   tick() {
     this.time++; this.tickCount++; this.nav.resetBudget(14);
@@ -181,11 +185,11 @@ export class SimulationEngine {
   }
   hourly() {
     this.business.hourly();
-    this.construction.hourlyContracts(); this.health.hourly(); this.diplo.hourly();
+    this.construction.hourlyContracts(); this.health.hourly(); this.diplo.hourly(); this.family.hourly();
     this.recordStats(this.market.hourly());
   }
   daily() {
-    this.business.daily(); this.economy.daily(); this.world.decayWear(); this.morality.daily(); this.health.daily(); this.diplo.daily();
+    this.business.daily(); this.economy.daily(); this.world.decayWear(); this.morality.daily(); this.health.daily(); this.diplo.daily(); this.family.daily();
     for (const s of this.sims) s.earnedToday = 0;
     if (this.season !== this.lastSeason) {
       this.lastSeason = this.season;
@@ -199,8 +203,8 @@ export class SimulationEngine {
     // uzun süre aç kalanlar artık göç etmez: ölür ve cenazecileri bekler
     for (const s of [...this.sims]) if (s.starveMin > this.cfg.health.starveHours * 60) this.health.kill(s, 'açlıktan öldü');
     // itibarı yerle bir olmuş suçlular sürgün edilebilir
-    { const worst = this.sims.filter(s => s.reputation < 2 && s.caught >= 6 && !s.jailed).sort((a, b) => a.reputation - b.reputation)[0]; if (worst && this.day > 4 && this.rng.chance(0.5)) this.removeSim(worst, 'kasaba halkı tarafından sürgün edildi'); }
-    for (const f of this.cfg.orcs.enabled ? ['human', 'orc'] : ['human']) this.immigrate(f);
+    { const worst = this.sims.filter(s => s.reputation < 2 && s.caught >= 6 && !s.jailed).sort((a, b) => a.reputation - b.reputation)[0]; if (worst && this.day > 4 && this.rng.chance(0.5)) this.removeSim(worst, 'halk tarafından bir sandala bindirilip adadan sürgün edildi'); }
+    // ada izole: göç yok, nüfus yalnızca doğumla artar
   }
   immigrate(f) {
     const all = this.sims.length, mine = this.sims.filter(s => s.faction === f), pop = mine.length;
@@ -222,10 +226,11 @@ export class SimulationEngine {
   }
   counts() {
     let employed = 0, owners = 0, unemployed = 0, homeless = 0, jailed = 0, humans = 0, orcs = 0, sick = 0;
-    for (const s of this.sims) { if (s.faction === 'orc') orcs++; else humans++; if (s.sick > 0) sick++; if (s.employerId != null) employed++; else if (s.owned.some(id => { const b = this.buildingById.get(id); return b && (b.state === 'operational' || b.state === 'construction'); })) owners++; else unemployed++; if (s.homeId == null) homeless++; if (s.jailed) jailed++; }
+    let children = 0, elders = 0, ageSum = 0;
+    for (const s of this.sims) { if (s.faction === 'orc') orcs++; else humans++; if (s.sick > 0) sick++; ageSum += s.age; if (s.isElder) elders++; if (s.isChild) { children++; continue; } if (s.employerId != null) employed++; else if (s.owned.some(id => { const b = this.buildingById.get(id); return b && (b.state === 'operational' || b.state === 'construction'); })) owners++; else unemployed++; if (s.homeId == null) homeless++; if (s.jailed) jailed++; }
     let businesses = 0, sites = 0, houses = 0;
     for (const b of this.buildings) { if (b.isBusiness && b.state === 'operational') businesses++; if (b.state === 'construction') sites++; if (b.kind === 'house' && b.state === 'operational') houses++; }
-    return { pop: this.sims.length, employed, owners, unemployed, homeless, jailed, businesses, sites, houses, humans, orcs, sick, corpses: this.health.corpses.length };
+    return { pop: this.sims.length, employed, owners, unemployed, homeless, jailed, businesses, sites, houses, humans, orcs, sick, corpses: this.health.corpses.length, children, elders, avgAge: this.sims.length ? ageSum / this.sims.length : 0 };
   }
   gini() {
     const w = this.sims.map(s => Math.max(0, s.money)).sort((a, b) => a - b), n = w.length; if (n < 2) return 0;
@@ -238,7 +243,7 @@ export class SimulationEngine {
     const n = Math.max(1, this.sims.length);
     this.stats.push({ t: this.time, ...c, money: m, prices, avgHunger: hunger / n, avgEnergy: energy / n, produced: { ...this.economy.producedTotal },
       gini: this.gini(), moral: ms.avg, rep: ms.rep, align: ms.counts, crimeToday: this.morality.today.crime, goodToday: this.morality.today.good,
-      weather: this.weather.kind, volume: this.economy.volumeToday, rel: this.diplo.rel, deaths: this.health.totalDeaths });
+      weather: this.weather.kind, volume: this.economy.volumeToday, rel: this.diplo.rel, deaths: this.health.totalDeaths, births: this.family.births });
     if (this.stats.length > 24 * 40) this.stats.shift();
   }
 }

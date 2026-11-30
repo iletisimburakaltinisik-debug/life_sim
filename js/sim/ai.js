@@ -13,6 +13,7 @@ export class AgentAI {
   // ---------------- karar verme ----------------
   decide(s) {
     const e = this.e, t = e.minuteOfDay, tr = s.tr, W = e.world;
+    if (s.isChild) return e.family.decideChild(s);
     if (s.jailed) { s.plan = [{ t: 'jailed' }]; s.action = 'jailed'; s.objective = 'Prangada cezasını çekiyor'; return; }
     const night = t >= 22 * 60 || t < 5 * 60 + 30;
     const workHours = t >= WORK_START && t < WORK_END;
@@ -27,13 +28,13 @@ export class AgentAI {
     if (night) add(8 + tr.lazy, 'sleep', `Gece oldu (${fmtTime(t)}); uyku vakti.`);
     else if (s.energy < 12) add(9, 'sleep', `Bitkin (enerji ${Math.round(s.energy)}).`);
     else if (s.energy < 28) add(3.5 + tr.lazy * 2, 'rest', `Yorgun (enerji ${Math.round(s.energy)}); dinleniyor.`);
-    const food = s.foodCount();
+    const food = s.foodCount(), kids = e.family.minorsOf(s).length;
     if (food > 0 && s.hunger < 62) add(4 + 8 * (1 - s.hunger / 62), 'eat', `Aç (${Math.round(s.hunger)}) ve yanında yiyecek var.`);
-    if ((food < 1 && s.hunger < 72 || (e.season >= 2 && food < 3 && s.money > 25 && s.hunger < 85)) && s.money >= 1 && !night) add(3 + 7 * (1 - s.hunger / 72) - tr.save * 0.8, 'buyFood', `Aç (${Math.round(s.hunger)}), yiyeceğe harcayacak ${fmtMoney(s.money)} var.`);
+    if ((food < 1 + kids && s.hunger < 85 && s.money > 6 + kids * 4 || food < 1 && s.hunger < 72 || (e.season >= 2 && food < 3 && s.money > 25 && s.hunger < 85)) && s.money >= 1 && !night) add(3 + 7 * (1 - s.hunger / 72) - tr.save * 0.8, 'buyFood', `Aç (${Math.round(s.hunger)}), yiyeceğe harcayacak ${fmtMoney(s.money)} var.`);
     const foodShops = s.money >= 12 && e.buildings.some(b => b.state === 'operational' && (b.avail('bread') > 0 || (b.def.trade && b.avail('berries') > 0)));
     if (food < 2 && s.hunger < 75 && !night) add((!foodShops ? 2.4 + 6 * (1 - s.hunger / 75) + (s.money < 12 ? 2 : 0) : tr.save > 0.6 ? 1.2 + 3.5 * (1 - s.hunger / 75) : 0.2 + 2 * (1 - s.hunger / 75)) + tr.save * 0.6, 'forage', s.money < 8 ? `Aç ve neredeyse beş parasız — yabani böğürtlen topluyor.` : `Para biriktirmek için böğürtlen topluyor.`);
     if (workHours && !night) {
-      if (employed) add(6 + tr.work * 2 - tr.lazy * 1.5, 'work', `${e.buildingById.get(s.employerId)?.name} için mesai saati.`);
+      if (employed && s.age < 68) add(6 + tr.work * 2 - tr.lazy * 1.5 - (s.isElder ? 1 : 0), 'work', `${e.buildingById.get(s.employerId)?.name} için mesai saati.`);
       if (site && !employed) add(6.5, 'manageSite', `Kendi ${lc(site.def.name)} inşaatını yönetiyor.`);
       else if (opBiz && !employed) add(5.2 + tr.work * 1.5, 'ownerWork', `Kendi işletmesi ${bek(opBiz.name, 'loc')} çalışıyor.`);
     }
@@ -99,7 +100,7 @@ export class AgentAI {
       case 'eat': return { plan: [{ t: 'eat' }], obj: 'Yemek yiyor', reason: `Açlık ${Math.round(s.hunger)}.` };
       case 'buyFood': {
         const f = e.market.findFoodSeller(s); if (!f) return null;
-        const stock = e.season >= 2 ? (e.season === 3 ? 5 : 4) + Math.round(tr.save * 2) : (tr.save > 0.6 ? 2 : 3);
+        const stock = (e.season >= 2 ? (e.season === 3 ? 5 : 4) + Math.round(tr.save * 2) : (tr.save > 0.6 ? 2 : 3)) + e.family.minorsOf(s).length * 2;
         const qty = Math.max(1, Math.min(f.avail, Math.floor(s.money / f.price), f.good === 'bread' ? stock : 5));
         return { plan: [{ t: 'move', x: f.b.door.x, z: f.b.door.z, run: s.hunger < 15 }, { t: 'buy', b: f.b.id, good: f.good, qty, payer: 'self' }, { t: 'eat', opt: true }],
           obj: `${bek(f.b.name, 'abl')} ${qty} ${gname(f.good)} alıyor`, reason: `Aç (${Math.round(s.hunger)}); ${f.b.name} ${gname(f.good)} satıyor: ${fmtMoney(f.price)}.` };
@@ -500,6 +501,7 @@ export class AgentAI {
       }
     }
     if (st.t === 'raid' || st.t === 'defend') return e.diplo.runStep(s, st, RUN, DONE, FAIL);
+    if (st.t === 'follow') return e.family.runStep(s, st, RUN, DONE, FAIL);
     if (st.t === 'pickCorpse' || st.t === 'bury') return e.health.runStep(s, st, RUN, DONE, FAIL);
     return e.morality.runStep(s, st, RUN, DONE, FAIL);
   }

@@ -11,7 +11,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const num = v => Math.round(v).toLocaleString('tr-TR');
 const dayLabel = s => `G${Math.floor(s.t / DAY) + 1} ${fmtTime(s.t)}`;
 const ACTION_TR = { sleep: 'Uyuyor', rest: 'Dinleniyor', eat: 'Yiyor', buyFood: 'Yiyecek alıyor', forage: 'Topluyor', work: 'Çalışıyor', manageSite: 'Şantiye yönetiyor', ownerWork: 'İşletmesinde', buildHouse: 'Ev yapıyor',
-  findJob: 'İş arıyor', raid: '📯 Baskında', defend: '🛡️ Savunmada', sickRest: '🤒 Hasta yatağında', gather: 'Hammadde topluyor', sell: 'Satıyor', found: 'İşletme kuruyor', invest: 'Yatırım yapıyor', firewood: 'Odun getiriyor', inject: 'Sermaye aktarıyor', rent: 'Kiralıyor', rental: 'Kiralık ev yapıyor',
+  findJob: 'İş arıyor', play: '🧸 Oynuyor', follow: '👣 Ailesinin yanında', raid: '📯 Baskında', defend: '🛡️ Savunmada', sickRest: '🤒 Hasta yatağında', gather: 'Hammadde topluyor', sell: 'Satıyor', found: 'İşletme kuruyor', invest: 'Yatırım yapıyor', firewood: 'Odun getiriyor', inject: 'Sermaye aktarıyor', rent: 'Kiralıyor', rental: 'Kiralık ev yapıyor',
   foundHouse: 'Arsa alıyor', socialize: 'Sohbet ediyor', learn: 'Çıraklık', idle: 'Boşta', steal: '🗝️ Çalıyor', rob: '🌙 Soyuyor', assault: '👊 Saldırıyor', charity: '🤲 Sadaka', feed: '🍞 Doyuruyor', volunteer: '🔨 Gönüllü', donate: '🏛️ Bağış', jailed: '⛓️ Prangada' };
 export const actionTr = a => ACTION_TR[a] || a;
 const STATE_TR = { construction: 'İnşaatta', operational: 'Faal', abandoned: 'Kapalı' };
@@ -28,7 +28,7 @@ export class Monitor {
     const sel = $('#priceSel'); sel.innerHTML = GOOD_KEYS.map(g => `<option value="${g}">${GOODS[g].name}</option>`).join(''); sel.value = 'bread';
     sel.addEventListener('change', () => { this.priceGood = sel.value; this.draw(); });
     $('#alignLegend').innerHTML = ALIGN.map(a => `<span><i style="background:${a.color}"></i>${a.name}</span>`).join('');
-    $('#simFilter').innerHTML = [['all', 'Tümü'], ['human', '🛡️ İnsan'], ['orc', '🪓 Ork'], ['sick', '🤒 Hasta'], ...ALIGN.map(a => [a.key, a.name]), ['jailed', '⛓️ Prangada'], ['homeless', 'Evsiz'], ['unemployed', 'İşsiz']].map(([k, n]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
+    $('#simFilter').innerHTML = [['all', 'Tümü'], ['human', '🛡️ İnsan'], ['orc', '🪓 Ork'], ['child', '🧒 Çocuk'], ['elder', '👴 Yaşlı'], ['sick', '🤒 Hasta'], ...ALIGN.map(a => [a.key, a.name]), ['jailed', '⛓️ Prangada'], ['homeless', 'Evsiz'], ['unemployed', 'İşsiz']].map(([k, n]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
     $('#simFilter').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; this.simAlign = b.dataset.f; $('#simFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); this.renderSims(); });
     $('#evFilter').innerHTML = [['all', 'Tümü'], ['good', 'İyilik'], ['crime', 'Suç'], ['econ', 'Ekonomi'], ['build', 'İnşaat'], ['work', 'İş'], ['life', 'Yaşam'], ['war', '⚔️ Savaş'], ['death', '💀 Ölüm'], ['trade', 'Ticaret']].map(([k, n]) => `<button data-c="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
     $('#evFilter').addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; this.evCat = b.dataset.c; $('#evFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); this.renderEvents(); });
@@ -62,6 +62,8 @@ export class Monitor {
     if (this.tab === 'overview') {
       this.kpis();
       L('chPop', [{ name: 'İnsanlar', v: s => s.humans ?? s.pop, col: VIZ.s1 }, { name: 'Orklar', v: s => s.orcs ?? 0, col: VIZ.s2 }], n0);
+      L('chBirth', [{ name: 'Doğum', v: s => s.births ?? 0, col: VIZ.s1 }, { name: 'Ölüm', v: s => s.deaths ?? 0, col: VIZ.s2 }], n0);
+      H('chAge', c => { const bands = [[0, 3, 'Bebek'], [3, 13, 'Çocuk'], [13, 16, 'Genç'], [16, 30, '16–29'], [30, 45, '30–44'], [45, 60, '45–59'], [60, 70, '60–69'], [70, 200, '70+']]; ck.columns(c, bands.map(([a, b, l]) => ({ label: `${l} yaş`, short: l, v: e.sims.filter(s => s.age >= a && s.age < b).length, col: a >= 60 ? VIZ.s2 : a < 16 ? VIZ.s3 : VIZ.s1 })), n0, { what: 'Kişi' }); });
       L('chRel', [{ name: 'İlişki', v: s => s.rel ?? 0, col: VIZ.s1 }], v => v.toFixed(0), { min: -100, max: 100, zero: true });
       L('chHealth', [{ name: 'Hasta', v: s => s.sick ?? 0, col: VIZ.s1 }, { name: 'Ceset', v: s => s.corpses ?? 0, col: VIZ.s2 }, { name: 'Ölüm', v: s => s.deaths ?? 0, col: VIZ.s3 }], n0);
       L('chEmp', [{ name: 'Ücretli', v: s => s.employed, col: VIZ.s1 }, { name: 'Sahip', v: s => s.owners, col: VIZ.s2 }, { name: 'İşsiz', v: s => s.unemployed, col: VIZ.s3 }], n0);
@@ -139,9 +141,9 @@ export class Monitor {
   renderSims() {
     const e = this.e, q = this.$('#simSearch').value.trim().toLocaleLowerCase('tr'), F = this.simAlign;
     let rows = e.sims.map(s => ({ s, id: s.id, name: s.label, prof: s.profession, money: s.money, hunger: s.hunger, energy: s.energy, moral: s.morality, rep: s.reputation, trait: s.moralTrait,
-      crimes: s.crimes, good: s.goodDeeds, race: s.faction === 'orc' ? 'Ork' : 'İnsan', hp: s.hp, sick: s.sick, act: actionTr(s.action), home: s.homeId != null ? 1 : 0, pers: PERS_TR[s.primary] }));
+      crimes: s.crimes, good: s.goodDeeds, race: s.faction === 'orc' ? 'Ork' : 'İnsan', age: s.age, hp: s.hp, sick: s.sick, act: actionTr(s.action), home: s.homeId != null ? 1 : 0, pers: PERS_TR[s.primary] }));
     rows = rows.filter(r => {
-      if (F === 'jailed' && !r.s.jailed) return false; if ((F === 'human' || F === 'orc') && r.s.faction !== F) return false; if (F === 'sick' && r.s.sick <= 0) return false; if (F === 'homeless' && r.home) return false;
+      if (F === 'jailed' && !r.s.jailed) return false; if ((F === 'human' || F === 'orc') && r.s.faction !== F) return false; if (F === 'sick' && r.s.sick <= 0) return false; if (F === 'child' && !r.s.isChild) return false; if (F === 'elder' && !r.s.isElder) return false; if (F === 'homeless' && r.home) return false;
       if (F === 'unemployed' && (r.s.employerId != null || r.s.owned.length)) return false;
       if (ALIGN.some(a => a.key === F) && r.s.align.key !== F) return false;
       if (q && !(`${r.name} ${r.s.name} ${r.prof} ${r.act} ${r.s.objective}`).toLocaleLowerCase('tr').includes(q)) return false; return true;
@@ -151,7 +153,7 @@ export class Monitor {
     this.$('#simCount').textContent = `${rows.length} / ${e.sims.length} Sim`;
     const bar = (v, col) => `<span style="display:inline-block;width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:6px"><i style="display:block;height:100%;width:${Math.max(0, Math.min(100, v))}%;background:${col};border-radius:3px"></i></span>${Math.round(v)}`;
     this.table(this.$('#simTable'), [
-      { k: 'id', n: '#', num: true, f: r => pad3(r.id) }, { k: 'name', n: 'Ad', f: r => esc(r.s.name) }, { k: 'race', n: 'Irk', f: r => r.s.faction === 'orc' ? '🪓 Ork' : '🛡️ İnsan' }, { k: 'prof', n: 'Meslek' }, { k: 'pers', n: 'Kişilik' },
+      { k: 'id', n: '#', num: true, f: r => pad3(r.id) }, { k: 'name', n: 'Ad', f: r => esc(r.s.name) }, { k: 'race', n: 'Irk', f: r => r.s.faction === 'orc' ? '🪓 Ork' : '🛡️ İnsan' }, { k: 'age', n: 'Yaş', num: true, f: r => `${r.s.sex === 'f' ? '♀' : '♂'} ${Math.floor(r.age)}` }, { k: 'prof', n: 'Meslek' }, { k: 'pers', n: 'Kişilik' },
       { k: 'money', n: 'Para', num: true, f: r => fmtMoney(r.money) }, { k: 'hunger', n: 'Tokluk', f: r => bar(r.hunger, r.hunger < 25 ? '#dc3c3d' : VIZ.s1) }, { k: 'energy', n: 'Enerji', f: r => bar(r.energy, VIZ.s3) }, { k: 'hp', n: 'Can', f: r => bar(r.hp, r.hp < 40 ? '#dc3c3d' : '#0aac23') }, { k: 'sick', n: 'Hastalık', num: true, f: r => r.sick > 0 ? `<span style="color:#f18a59">${Math.round(r.sick)}</span>` : '—' },
       { k: 'moral', n: 'Ahlak', num: true, f: r => `<span class="pill" style="background:${r.s.align.color}">${Math.round(r.moral)}</span>` }, { k: 'trait', n: 'Özellik', f: r => `${MORAL_TRAITS[r.trait].icon} ${MORAL_TRAITS[r.trait].name}` },
       { k: 'rep', n: 'İtibar', num: true, f: r => Math.round(r.rep) }, { k: 'crimes', n: 'Suç', num: true }, { k: 'good', n: 'İyilik', num: true }, { k: 'home', n: 'Ev', f: r => r.home ? '🏠' : '—' },

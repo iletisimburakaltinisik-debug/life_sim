@@ -116,7 +116,7 @@ export class BusinessManager {
     const dS = (cnt.mine > 0 || toolUsers >= 4) ? 1 + Math.floor(pop / 140) : 0;
     s.blacksmith = want(dS, cnt.blacksmith) + bonus(dS, cnt.blacksmith, price('tools') > 1.4 ? 0.3 : 0);
     const dead = e.health.corpses.filter(c => c.side === f).length + (e.health.deathsBy[f] || 0);
-    s.undertaker = want(dead > 0 ? 1 + Math.floor(pop / 160) : 0, cnt.undertaker) + (dead > 2 && cnt.undertaker === 0 ? 0.4 : 0);
+    s.undertaker = want(dead > 0 ? 1 + Math.floor(pop / 90) + (dead > 8 ? 1 : 0) : 0, cnt.undertaker) + (dead > 2 && cnt.undertaker === 0 ? 0.6 : 0);
     s.warehouse = want((op.farm + op.lumberMill + op.mine + op.bakery + op.blacksmith) >= 7 ? 1 : 0, cnt.warehouse);
     for (const k in s) {
       if (profit[k].length) { const avg = profit[k].reduce((a, c) => a + c, 0) / profit[k].length; s[k] += avg > 15 ? 0.25 : avg < -10 ? -0.3 : 0; }
@@ -152,7 +152,7 @@ export class NeedsSystem {
   update(s) {
     const winter = this.e.season === 3, rain = this.e.weather.wet;
     const working = s.action === 'work' || s.action === 'ownerWork' || s.action === 'manageSite' || s.action === 'buildHouse';
-    s.hunger -= 0.062 * (working ? 1.25 : 1) * (s.sleeping ? 0.55 : 1) * this.e.cfg.needs.hunger;
+    s.hunger -= 0.062 * (working ? 1.25 : 1) * (s.sleeping ? 0.55 : 1) * this.e.cfg.needs.hunger * (s.age < 12 ? 0.5 : s.age < 16 ? 0.75 : 1);
     if (s.hunger <= 0) { s.hunger = 0; s.starveMin++; } else if (s.starveMin > 0) s.starveMin = Math.max(0, s.starveMin - 0.5);
     const home = s.hidden && s.homeId != null ? this.e.buildingById.get(s.homeId) : null;
     const warm = home && (home.warm !== false || !winter);

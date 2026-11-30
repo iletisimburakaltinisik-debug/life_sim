@@ -8,19 +8,46 @@ import { MAT, GEO, C_SRGB, _m4, _q, _e, _v, _s, mergeParts, trs, swayMaterial, k
 export function buildingParts(b) {
   const P = []; const B = GEO.box, PR = GEO.prism, CY = GEO.cyl, M = MAT, PI = Math.PI;
   const add = (geo, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, o = {}) => { P.push({ geo, mat, x, y, z, sx, sy, sz, rx, ry, rz, ...o }); };
-  const roofM = [M.roofRed, M.thatch, M.slate][b.id % 3], wallM = b.id % 2 ? M.plaster : M.plaster2;
+  const roofM = [M.thatch, M.thatch2, M.roofRed, M.thatch, M.slate][b.id % 5], wallM = [M.plaster, M.plaster2, M.whitewash][b.id % 3];
   const half = b.size * CELL / 2;
   switch (b.kind) {
-    case 'house': {
-      add(B, M.stone, 0, 0.25, 0, 4.6, 0.5, 3.8);
-      add(B, wallM, 0, 1.6, 0, 4.2, 2.2, 3.4);
-      for (const x of [-2.05, 2.05]) for (const z of [-1.65, 1.65]) add(B, M.darkWood, x, 1.6, z, 0.22, 2.3, 0.22);
-      add(B, M.darkWood, 0, 2.65, 1.72, 4.3, 0.18, 0.1); add(B, M.darkWood, 0, 2.65, -1.72, 4.3, 0.18, 0.1); add(B, M.darkWood, 0, 1.55, 1.72, 4.3, 0.12, 0.08);
-      add(B, M.darkWood, 0, 1.25, 1.74, 0.9, 1.5, 0.1);
-      add(B, M.window, -1.3, 1.95, 1.74, 0.6, 0.5, 0.08); add(B, M.window, 1.3, 1.95, 1.74, 0.6, 0.5, 0.08);
-      add(B, M.window, 2.13, 1.9, 0, 0.08, 0.5, 0.6); add(B, M.window, -2.13, 1.9, 0, 0.08, 0.5, 0.6);
-      add(PR, roofM, 0, 3.6, 0, 4.9, 1.8, 4.2);
-      add(B, M.stone, 1.4, 3.75, -0.8, 0.5, 1.9, 0.5, 0, 0, 0, { emit: 'chimney', ey: 4.8 });
+    case 'house': { // yarı ahşap (fachwerk) ortaçağ evi: taş temel, kirişli sıva, dik saman çatı
+      const two = b.id % 3 !== 0, tall = two ? 1.55 : 2.0, w = 4.3, d = 3.5;
+      add(B, M.stone, 0, 0.3, 0, w + 0.5, 0.6, d + 0.5);
+      add(B, wallM, 0, 0.6 + tall / 2, 0, w, tall, d);
+      let top = 0.6 + tall;
+      const frame = (y0, h, ww, dd) => { // köşe dikmeleri, ara dikmeler, çaprazlar ve kuşaklar
+        for (const x of [-ww / 2, ww / 2]) for (const z of [-dd / 2, dd / 2]) add(B, M.darkWood, x, y0 + h / 2, z, 0.2, h + 0.05, 0.2);
+        for (const z of [-dd / 2 - 0.02, dd / 2 + 0.02]) {
+          add(B, M.darkWood, 0, y0 + 0.06, z, ww + 0.1, 0.14, 0.12); add(B, M.darkWood, 0, y0 + h - 0.06, z, ww + 0.1, 0.16, 0.12);
+          for (const x of [-ww / 4.5, ww / 4.5]) add(B, M.darkWood, x, y0 + h / 2, z, 0.14, h, 0.1);
+          for (const sx of [-1, 1]) add(B, M.darkWood, sx * ww * 0.36, y0 + h / 2, z, 0.12, h * 1.05, 0.09, 0, 0, sx * 0.62);
+        }
+        for (const x of [-ww / 2 - 0.02, ww / 2 + 0.02]) { add(B, M.darkWood, x, y0 + h - 0.06, 0, 0.12, 0.16, dd + 0.1); add(B, M.darkWood, x, y0 + h / 2, 0, 0.09, h * 1.05, 0.12, 0.6, 0, 0); }
+      };
+      frame(0.6, tall, w, d);
+      if (two) { // çıkmalı üst kat
+        add(B, M.darkWood, 0, top + 0.08, 0, w + 0.7, 0.16, d + 0.7);
+        add(B, wallM, 0, top + 0.16 + 0.65, 0, w + 0.5, 1.3, d + 0.5); frame(top + 0.16, 1.3, w + 0.5, d + 0.5);
+        add(B, M.window, -1.1, top + 0.85, d / 2 + 0.27, 0.42, 0.42, 0.06); add(B, M.window, 1.1, top + 0.85, d / 2 + 0.27, 0.42, 0.42, 0.06);
+        top += 1.46;
+      }
+      const rw = (two ? w + 0.5 : w) + 0.9, rd = (two ? d + 0.5 : d) + 0.9, rh = 2.5 + (b.id % 2) * 0.4;
+      add(PR, roofM, 0, top + rh / 2 - 0.05, 0, rw, rh, rd);
+      add(B, M.darkWood, 0, top + rh - 0.02, 0, rw + 0.1, 0.18, 0.18);
+      // kapı, kapı kasası, saçak ve küçük pencereler + kepenkler
+      add(B, M.darkWood, -0.3, 1.45, d / 2 + 0.06, 0.85, 1.6, 0.08); add(B, M.wood, -0.3, 2.3, d / 2 + 0.08, 1.1, 0.12, 0.12);
+      add(B, M.metal, -0.05, 1.4, d / 2 + 0.12, 0.06, 0.06, 0.06);
+      for (const x of [1.25]) {
+        add(B, M.window, x, 1.75, d / 2 + 0.04, 0.48, 0.48, 0.06); add(B, M.darkWood, x, 1.75, d / 2 + 0.08, 0.05, 0.5, 0.03); add(B, M.darkWood, x, 1.75, d / 2 + 0.08, 0.5, 0.05, 0.03);
+        add(B, M.plank, x - 0.42, 1.75, d / 2 + 0.16, 0.24, 0.52, 0.04, 0, 0.7, 0); add(B, M.plank, x + 0.42, 1.75, d / 2 + 0.16, 0.24, 0.52, 0.04, 0, -0.7, 0);
+      }
+      add(B, M.window, w / 2 + 0.03, 1.75, 0, 0.06, 0.42, 0.42); add(B, M.window, -w / 2 - 0.03, 1.75, 0, 0.06, 0.42, 0.42);
+      add(B, M.stone, 1.5, top + rh * 0.55, -0.7, 0.55, rh * 1.25 + (top - 2.2), 0.55, 0, 0, 0, { emit: 'chimney', ey: top + rh + 0.4 });
+      add(B, M.darkStone, 1.5, top + rh + 0.12, -0.7, 0.7, 0.12, 0.7);
+      // odun yığını, fıçı
+      for (let k = 0; k < 5; k++) add(CY, M.wood, -w / 2 - 0.35, 0.18 + Math.floor(k / 3) * 0.3, -0.9 + (k % 3) * 0.32 + (k >= 3 ? 0.16 : 0), 0.28, 1.2, 0.28, PI / 2, 0, 0, { t0: 0.93 });
+      add(CY, M.plank, 1.6, 0.4, d / 2 + 0.55, 0.55, 0.8, 0.55, 0, 0, 0, { t0: 0.94 }); add(CY, M.metal, 1.6, 0.6, d / 2 + 0.55, 0.58, 0.05, 0.58, 0, 0, 0, { t0: 0.95 });
       break;
     }
     case 'farm': {
@@ -140,7 +167,7 @@ export function buildingParts(b) {
     }
   }
   // kapı feneri (gece yanar, bloom ile parlar)
-  { const lx = b.kind === 'house' ? -0.9 : -1.6, lz = half + (b.kind === 'house' ? -0.1 : 0.4);
+  { const lx = b.kind === 'house' ? -1.75 : -1.6, lz = half + (b.kind === 'house' ? -0.1 : 0.4);
     add(B, M.darkWood, lx, 1.1, lz, 0.1, 2.2, 0.1, 0, 0, 0, { t0: 0.97 });
     add(B, M.darkWood, lx, 2.2, lz + 0.18, 0.08, 0.08, 0.4, 0, 0, 0, { t0: 0.97 });
     add(B, M.lamp, lx, 2.0, lz + 0.36, 0.2, 0.26, 0.2, 0, 0, 0, { t0: 0.98, light: true }); }
@@ -149,7 +176,7 @@ export function buildingParts(b) {
     add(B, kindMat(b.kind), 1.9, 2.4, half + 0.5, 0.06, 0.7, 0.9, 0, 0, 0, { t0: 0.96 });
   }
   if (b.faction === 'orc') { // ork mimarisi: deri duvarlar, koyu çatılar, sivri kazıklar ve kafatası direkleri
-    const map = new Map([[M.plaster, M.hideWall], [M.plaster2, M.hideWall], [M.roofRed, M.hideRoof], [M.thatch, M.hideRoof], [M.slate, M.hideRoof], [M.stone, M.orcStone], [M.wood, M.orcWood], [M.plank, M.orcWood]]);
+    const map = new Map([[M.plaster, M.hideWall], [M.plaster2, M.hideWall], [M.roofRed, M.hideRoof], [M.thatch, M.hideRoof], [M.slate, M.hideRoof], [M.thatch2, M.hideRoof], [M.whitewash, M.hideWall], [M.stone, M.orcStone], [M.wood, M.orcWood], [M.plank, M.orcWood]]);
     for (const p of P) if (map.has(p.mat)) p.mat = map.get(p.mat);
     for (const [x, z] of [[-half + 0.3, half - 0.3], [half - 0.3, half - 0.3]]) {
       add(B, M.orcWood, x, 1.2, z, 0.14, 2.4, 0.14, 0, 0, 0, { t0: 0.95 }); add(GEO.sphere, M.bone, x, 2.55, z, 0.32, 0.36, 0.34, 0, 0, 0, { t0: 0.96 });
