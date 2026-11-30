@@ -112,6 +112,20 @@ export function buildingParts(b) {
       add(B, M.darkWood, 3.4, 3.3, -3.1, 0.3, 6.6, 0.3); add(B, M.darkWood, 2.0, 6.4, -3.1, 3.2, 0.22, 0.22); add(B, M.black, 0.7, 5.4, -3.1, 0.04, 2.0, 0.04); add(B, M.stone, 0.7, 4.3, -3.1, 0.4, 0.4, 0.4);
       break;
     }
+    case 'undertaker': { // şapel + çitle çevrili mezarlık (mezarlar ayrı instanced çizilir)
+      add(B, M.stone, -2.6, 0.2, -2.4, 3.6, 0.4, 3.2);
+      add(B, M.darkStone, -2.6, 1.55, -2.4, 3.2, 2.3, 2.8);
+      add(PR, M.slate, -2.6, 3.4, -2.4, 3.6, 1.5, 3.2, 0, PI / 2, 0);
+      add(B, M.darkStone, -2.6, 3.6, -0.9, 0.9, 2.2, 0.9); add(GEO.cone, M.slate, -2.6, 5.15, -0.9, 1.2, 0.9, 1.2);
+      add(B, M.darkWood, -2.6, 1.2, -0.95, 0.8, 1.5, 0.1); add(B, M.window, -1.0, 1.9, -2.4, 0.08, 0.6, 0.4); add(B, M.window, -4.2, 1.9, -2.4, 0.08, 0.6, 0.4);
+      add(B, M.darkWood, -2.6, 6.0, -0.9, 0.08, 0.6, 0.08); add(B, M.darkWood, -2.6, 6.1, -0.9, 0.4, 0.08, 0.08);
+      for (let k = -4.6; k <= 4.6; k += 1.15) { add(B, M.darkWood, k, 0.35, -4.7, 0.1, 0.7, 0.1, 0, 0, 0, { t0: 0.9 }); add(B, M.darkWood, 4.7, 0.35, k, 0.1, 0.7, 0.1, 0, 0, 0, { t0: 0.9 }); }
+      add(B, M.darkWood, 0, 0.55, -4.7, 9.4, 0.06, 0.05, 0, 0, 0, { t0: 0.9 }); add(B, M.darkWood, 4.7, 0.55, 0, 0.05, 0.06, 9.4, 0, 0, 0, { t0: 0.9 });
+      add(B, M.dirt, 2.2, 0.03, -1.6, 4.6, 0.06, 6.0, 0, 0, 0, { t0: 0 });
+      for (let k = 0; k < 3; k++) add(B, M.darkWood, -3.4 + k * 0.05, 0.18 + k * 0.3, 2.6, 0.55, 0.28, 1.6, 0, 0.1 * k, 0);
+      add(GEO.rock, M.dirt, 0.6, 0.15, 3.6, 0.9, 0.5, 0.9);
+      break;
+    }
     case 'warehouse': {
       const rm = b.id % 2 ? M.roofRed : M.slate;
       add(B, M.stone, 0, 0.25, 0, 8.6, 0.5, 6.6);
@@ -133,6 +147,15 @@ export function buildingParts(b) {
   if (b.kind !== 'house') { // zanaat renginde tabela
     add(B, M.darkWood, 1.9, 1.4, half + 0.5, 0.14, 2.8, 0.14, 0, 0, 0, { t0: 0.95 });
     add(B, kindMat(b.kind), 1.9, 2.4, half + 0.5, 0.06, 0.7, 0.9, 0, 0, 0, { t0: 0.96 });
+  }
+  if (b.faction === 'orc') { // ork mimarisi: deri duvarlar, koyu çatılar, sivri kazıklar ve kafatası direkleri
+    const map = new Map([[M.plaster, M.hideWall], [M.plaster2, M.hideWall], [M.roofRed, M.hideRoof], [M.thatch, M.hideRoof], [M.slate, M.hideRoof], [M.stone, M.orcStone], [M.wood, M.orcWood], [M.plank, M.orcWood]]);
+    for (const p of P) if (map.has(p.mat)) p.mat = map.get(p.mat);
+    for (const [x, z] of [[-half + 0.3, half - 0.3], [half - 0.3, half - 0.3]]) {
+      add(B, M.orcWood, x, 1.2, z, 0.14, 2.4, 0.14, 0, 0, 0, { t0: 0.95 }); add(GEO.sphere, M.bone, x, 2.55, z, 0.32, 0.36, 0.34, 0, 0, 0, { t0: 0.96 });
+      add(GEO.cone, M.orcWood, x + 0.25, 0.5, z + 0.2, 0.12, 1.0, 0.12, 0.4, 0, -0.5, { t0: 0.95 });
+    }
+    add(B, M.orcBanner, half - 0.3, 1.9, half - 0.05, 0.04, 0.9, 0.5, 0, 0, 0, { t0: 0.97 });
   }
   const n = P.length; P.forEach((p, k) => { if (p.t0 == null) p.t0 = Math.min(0.92, (k / n) * 0.92); });
   return P;

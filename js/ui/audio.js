@@ -69,6 +69,11 @@ export class AudioManager {
       case 'exile': T(110, 0.5, { vol: 0.2, slide: -40 }); this.burst(0.4, { f: 200, vol: 0.15, type: 'lowpass' }); break;
       case 'warn': T(659.3, 0.18, { type: 'square', vol: 0.05 }); T(523.3, 0.25, { type: 'square', vol: 0.05, at: 0.15 }); break;
       case 'alert': T(880, 0.12, { vol: 0.06 }); break;
+      case 'warhorn': T(110, 2.2, { type: 'sawtooth', vol: 0.09, attack: 0.25, slide: -8 }); T(165, 2.0, { type: 'sawtooth', vol: 0.05, attack: 0.3, at: 0.05 }); this.burst(2, { f: 300, vol: 0.05, type: 'lowpass', decay: false }); break;
+      case 'clash': T(2400 + Math.random() * 900, 0.18, { type: 'square', vol: 0.03 }); T(3300 + Math.random() * 600, 0.12, { vol: 0.03 }); this.burst(0.05, { f: 5000, q: 2, vol: 0.08 }); break;
+      case 'death': T(196, 2.4, { vol: 0.12 }); T(293.7, 2.0, { vol: 0.05, at: 0.02 }); break;
+      case 'burial': this.burst(0.25, { f: 280, vol: 0.18, type: 'lowpass' }); T(392, 1.4, { vol: 0.04, at: 0.2 }); break;
+      case 'peace': [392, 493.9, 587.3, 784].forEach((f, k) => T(f, 1.2, { type: 'triangle', vol: 0.07, at: k * 0.14 })); break;
       case 'thunder': this.burst(3.2, { f: 140, vol: 0.55, type: 'lowpass', bus: this.amb }); this.burst(1.2, { f: 400, vol: 0.25, type: 'lowpass', at: 0.05, bus: this.amb }); break;
     }
   }
@@ -94,6 +99,11 @@ export class AudioManager {
     const W = engine.world, fd = Math.hypot(tgt.x - W.tc.x, tgt.z - W.tc.z);
     const fireK = clamp(1 - fd / 35, 0, 1) * near * (0.4 + night);
     if (fireK > 0.02 && Math.random() < dt * 9 * fireK) this.burst(0.03 + Math.random() * 0.05, { f: 2500 + Math.random() * 2500, q: 3, vol: 0.05 * fireK, bus: this.amb });
+    // çarpışma sesleri: kameraya yakın dövüşenler
+    if (r3.running && engine.diplo.raid) {
+      let fighters = 0; for (const s of engine.sims) if (s.anim === 'attack' && Math.hypot(s.x - tgt.x, s.z - tgt.z) < 40) fighters++;
+      if (fighters && Math.random() < dt * Math.min(6, fighters * 0.8) * near) { this.last.clash = 0; this.play('clash'); }
+    }
     // yakın atölyeler (simülasyon çalışıyorsa)
     this.srcT -= dt;
     if (this.srcT <= 0 && r3.running) {

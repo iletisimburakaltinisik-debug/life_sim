@@ -10,7 +10,8 @@ export class Building {
     this.i = plot.i; this.j = plot.j; this.size = def.size; this.rot = plot.rot;
     this.cx = (this.i + this.size / 2) * CELL - HALF; this.cz = (this.j + this.size / 2) * CELL - HALF;
     this.door = plot.door;
-    this.ownerId = owner ? owner.id : null;
+    this.ownerId = owner ? owner.id : null; this.faction = plot.faction || (owner ? owner.faction : 'human');
+    this.graves = [];
     this.state = 'construction';
     this.money = 0; this.inv = {}; this.required = { ...def.cost }; this.delivered = {}; this.incoming = {};
     this.laborDone = 0; this.progress = 0; this.lastProgress = 0; this.stalledHours = 0; this.priceBoost = 1;
@@ -24,7 +25,7 @@ export class Building {
     this.reserve = 0; this.fundingGoal = 0; this.shareholders = new Map();
     this.soldHour = {}; this.lastSale = {}; this.activity = 0; this.workingNow = 0; this.avgCost = {};
     this.history = []; this.robbedTimes = 0;
-    this.name = owner ? `${ek(owner.first, 'gen')} ${def.poss}` : `Kasaba ${def.poss}`;
+    this.name = owner ? `${ek(owner.first, 'gen')} ${def.poss}` : `${this.faction === 'orc' ? 'Klan' : 'Kasaba'} ${def.poss}`;
   }
   get isBusiness() { return this.kind !== 'house'; }
   get owner() { return this.e.simById(this.ownerId); }

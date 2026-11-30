@@ -67,7 +67,7 @@ export class MoralitySystem {
   }
   enemyNear(s, r) {
     let best = null, bv = -20;
-    for (const o of this.e.sims) { if (o === s || o.hidden || o.sleeping || o.jailed) continue; const a = s.affinity(o.id); if (a < bv && dist2(s.x, s.z, o.x, o.z) < r * r) { bv = a; best = o; } }
+    for (const o of this.e.sims) { if (o === s || o.hidden || o.sleeping || o.jailed || o.faction !== s.faction) continue; const a = s.affinity(o.id); if (a < bv && dist2(s.x, s.z, o.x, o.z) < r * r) { bv = a; best = o; } }
     if (!best && s.moralTrait === 'cruel') { // zayıf hedef
       for (const o of this.e.sims) { if (o === s || o.hidden || o.sleeping || o.jailed) continue; if (o.energy < 30 && dist2(s.x, s.z, o.x, o.z) < r * r) return o; }
     }
@@ -75,23 +75,23 @@ export class MoralitySystem {
   }
   needyNear(s, r) {
     let best = null, bs = Infinity;
-    for (const o of this.e.sims) { if (o === s || o.hidden || o.jailed || o.money > 12) continue; const d = dist2(s.x, s.z, o.x, o.z); if (d < r * r && d + o.money * 20 - s.affinity(o.id) * 10 < bs) { bs = d + o.money * 20 - s.affinity(o.id) * 10; best = o; } }
+    for (const o of this.e.sims) { if (o === s || o.hidden || o.jailed || o.money > 12 || o.faction !== s.faction) continue; const d = dist2(s.x, s.z, o.x, o.z); if (d < r * r && d + o.money * 20 - s.affinity(o.id) * 10 < bs) { bs = d + o.money * 20 - s.affinity(o.id) * 10; best = o; } }
     return best;
   }
   hungryNear(s, r) {
     let best = null, bs = Infinity;
-    for (const o of this.e.sims) { if (o === s || o.hidden || o.jailed || o.hunger > 25 || o.foodCount() > 0) continue; const d = dist2(s.x, s.z, o.x, o.z); if (d < r * r && d < bs) { bs = d; best = o; } }
+    for (const o of this.e.sims) { if (o === s || o.hidden || o.jailed || o.hunger > 25 || o.foodCount() > 0 || o.faction !== s.faction) continue; const d = dist2(s.x, s.z, o.x, o.z); if (d < r * r && d < bs) { bs = d; best = o; } }
     return best;
   }
   houseSiteNear(s) {
     let best = null, bs = Infinity;
-    for (const b of this.e.buildings) { if (b.kind !== 'house' || b.state !== 'construction' || b.ownerId === s.id || b.matFrac() <= b.progress + 0.01) continue; const d = dist2(s.x, s.z, b.cx, b.cz); if (d < 70 * 70 && d < bs) { bs = d; best = b; } }
+    for (const b of this.e.buildings) { if (b.kind !== 'house' || b.faction !== s.faction || b.state !== 'construction' || b.ownerId === s.id || b.matFrac() <= b.progress + 0.01) continue; const d = dist2(s.x, s.z, b.cx, b.cz); if (d < 70 * 70 && d < bs) { bs = d; best = b; } }
     return best;
   }
   victim(s) {
     let best = null, bs = -Infinity;
     for (const o of this.e.sims) {
-      if (o === s || o.hidden || o.jailed || o.money < 8) continue;
+      if (o === s || o.hidden || o.jailed || o.money < 8 || o.faction !== s.faction) continue;
       const d = Math.sqrt(dist2(s.x, s.z, o.x, o.z)); if (d > 55) continue;
       const sc = o.money / 10 - d / 6 - s.affinity(o.id) / 10 + (o.sleeping ? 3 : 0) + this.e.rng.next() * 2;
       if (sc > bs) { bs = sc; best = o; }
@@ -101,7 +101,7 @@ export class MoralitySystem {
   shopTarget(s) {
     let best = null, bs = -Infinity;
     for (const b of this.e.buildings) {
-      if (b.state !== 'operational' || !b.isBusiness) continue;
+      if (b.state !== 'operational' || !b.isBusiness || b.faction !== s.faction) continue;
       const val = b.stockValue() + b.money * 0.5; if (val < 15) continue;
       const d = Math.sqrt(dist2(s.x, s.z, b.door.x, b.door.z));
       const sc = val / 20 - d / 8 + (b.ownerId != null ? -s.affinity(b.ownerId) / 15 : 0) + this.e.rng.next() * 2;
@@ -148,8 +148,8 @@ export class MoralitySystem {
       case 'donate': {
         s.cooldown.good = e.time + DAY;
         const amt = r2(Math.min(s.money * 0.12, 60));
-        const W = e.world;
-        return { plan: [{ t: 'move', x: W.tc.x + 2, z: W.tc.z + 2 }, { t: 'donate', amt }], obj: 'Hazineye bağış yapıyor', reason: `${fmtMoney(amt)} bağışla yoksul yardımını destekleyecek.` };
+        const C0 = e.centerOf(s);
+        return { plan: [{ t: 'move', x: C0.x + 2, z: C0.z + 2 }, { t: 'donate', amt }], obj: 'Hazineye bağış yapıyor', reason: `${fmtMoney(amt)} bağışla yoksul yardımını destekleyecek.` };
       }
     }
     return null;
@@ -174,8 +174,8 @@ export class MoralitySystem {
     // yakalandı: ceza + pranga
     s.caught++; this.count('caught');
     const fine = r2(Math.min(s.money, 15 + loot * 1.5));
-    if (fine > 0) { e.economy.transfer(s, e.economy.treasury, fine); e.economy.finesTotal += fine; }
-    if (victimSim && loot > 0 && e.economy.treasury.money > loot) { e.economy.transfer(e.economy.treasury, victimSim, Math.min(loot, fine || loot)); }
+    if (fine > 0) { e.economy.transfer(s, e.economy.treasuryOf(s.faction), fine); e.economy.finesTotal += fine; }
+    if (victimSim && loot > 0 && e.economy.treasuryOf(s.faction).money > loot) { e.economy.transfer(e.economy.treasuryOf(s.faction), victimSim, Math.min(loot, fine || loot)); }
     s.repute(-22);
     const hrs = Math.round(C.jailHours * (1 + s.caught * 0.3));
     s.jailUntil = e.time + hrs * 60;
@@ -289,14 +289,14 @@ export class MoralitySystem {
       }
       case 'donate': {
         const amt = r2(Math.min(st.amt, s.money - 40)); if (amt < 5) return FAIL;
-        e.economy.transfer(s, e.economy.treasury, amt); e.economy.charityTotal += amt; this.count('given', amt); this.count('good'); s.goodDeeds++;
+        e.economy.transfer(s, e.economy.treasuryOf(s.faction), amt); e.economy.charityTotal += amt; this.count('given', amt); this.count('good'); s.goodDeeds++;
         s.moralEvent(0.5); s.repute(5);
         const txt = `🏛️ ${s.label} hazineye ${fmtMoney(amt)} bağışladı.`;
         this.record('good', s, txt, s.x, s.z);
         st.t = 'idle'; st.dur = 8; st.anim = 'give'; st.k = 0; return RUN;
       }
       case 'jailed': {
-        const W = e.world, px = W.tc.x + 4.5, pz = W.tc.z - 3.5;
+        const W = { tc: e.centerOf(s) }, px = W.tc.x + 4.5, pz = W.tc.z - 3.5;
         if (Math.hypot(s.x - px, s.z - pz) > 0.3) { s.x = px + (s.id % 3) * 0.9 - 0.9; s.z = pz; }
         s.anim = 'jailed'; s.face = { x: W.tc.x, z: W.tc.z }; s.heading = Math.atan2(W.tc.x - s.x, W.tc.z - s.z);
         s.social = Math.max(0, s.social - 0.02);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yaşayan Dünya — Otonom Ortaçağ Medeniyeti</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -32,46 +32,62 @@
 
 <!-- ============ SİMÜLASYON HUD ============ -->
 <div id="topbar" class="panel" style="display:none">
-  <div class="brand"><h1>⚜ Yaşayan Dünya</h1><small id="seed"></small></div>
-  <div class="stat"><label>Nüfus</label><b id="tPop">–</b><small id="tPopSub">otonom Sim</small></div>
-  <div class="stat"><label>Zaman</label><b id="tTime">–</b><small id="tSeason"></small></div>
-  <div class="stat"><label>Para arzı</label><b id="tMoney">–</b><small id="tMoneySub"></small></div>
-  <div class="stat"><label>İşletmeler</label><b id="tBiz">–</b><small id="tBizSub"></small></div>
-  <div class="stat"><label>İstihdam</label><b id="tEmp">–</b><small id="tEmpSub"></small></div>
-  <div class="stat"><label>İşsiz</label><b id="tUnemp">–</b><small id="tUnempSub"></small></div>
-  <div class="stat"><label>Ahlak</label><b id="tMoral">–</b><small id="tMoralSub"></small></div>
-  <div class="stat"><label>Ekmek fiyatı</label><b id="tBread">–</b><small>son saat ort. işlem</small></div>
+  <div class="brand"><h1>⚜ Yaşayan Dünya</h1><small id="seed"></small></div><button id="btnUi" class="uiBtn" title="Arayüzü düzenle: gereksiz bölümleri gizle">⚙</button>
+  <div class="stat" data-hide="Üst çubuk: Nüfus"><label>Nüfus</label><b id="tPop">–</b><small id="tPopSub">otonom Sim</small></div>
+  <div class="stat" data-hide="Üst çubuk: Zaman"><label>Zaman</label><b id="tTime">–</b><small id="tSeason"></small></div>
+  <div class="stat" data-hide="Üst çubuk: Para arzı"><label>Para arzı</label><b id="tMoney">–</b><small id="tMoneySub"></small></div>
+  <div class="stat" data-hide="Üst çubuk: İşletmeler"><label>İşletmeler</label><b id="tBiz">–</b><small id="tBizSub"></small></div>
+  <div class="stat" data-hide="Üst çubuk: İstihdam"><label>İstihdam</label><b id="tEmp">–</b><small id="tEmpSub"></small></div>
+  <div class="stat" data-hide="Üst çubuk: İşsiz"><label>İşsiz</label><b id="tUnemp">–</b><small id="tUnempSub"></small></div>
+  <div class="stat" data-hide="Üst çubuk: Ahlak"><label>Ahlak</label><b id="tMoral">–</b><small id="tMoralSub"></small></div>
+  <div class="stat" data-hide="Üst çubuk: Orklar & diplomasi"><label>Orklar</label><b id="tOrc">–</b><small id="tOrcSub"></small></div>
+  <div class="stat" data-hide="Üst çubuk: Ölüm & sağlık"><label>Ölüm & Sağlık</label><b id="tDead">–</b><small id="tDeadSub"></small></div>
+  <div class="stat" data-hide="Üst çubuk: Ekmek fiyatı"><label>Ekmek fiyatı</label><b id="tBread">–</b><small>son saat ort. işlem</small></div>
 </div>
 
 <div id="left" class="panel" style="display:none">
-  <h3 style="margin-top:0">Simülasyon</h3>
+  <section data-hide="Sol panel: Simülasyon">
+  <h3 class="sech">Simülasyon</h3>
   <div class="row"><button data-speed="0" title="Duraklat (Boşluk)">❚❚</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="5">5×</button><button data-speed="10">10×</button></div>
   <div class="help">1× = her 15 saniyede bir sim-saati. Sabit zaman adımı, kare hızından bağımsız.</div>
-  <h3>Kamera</h3>
-  <div class="row"><button data-cam="orbit" class="on">Yörünge</button><button data-cam="free">Serbest</button><button id="btnTown">Kasaba</button></div>
+  </section>
+  <section data-hide="Sol panel: Kamera">
+  <h3 class="sech">Kamera</h3>
+  <div class="row"><button data-cam="orbit" class="on">Yörünge</button><button data-cam="free">Serbest</button><button id="btnTown">Kasaba</button><button id="btnOrc">Oba</button></div>
   <div class="row" style="margin-top:4px"><button id="btnCine" title="Kamera kendiliğinden döner ve ilginç Sim'leri takip eder">🎬 Sinematik</button></div>
   <div class="help" id="camHelp">Sürükle: döndür · Sağ tık: kaydır · Tekerlek: yakınlaş · WASD: hareket · Q/E: çevir</div>
-  <h3>Keşfet</h3>
+  </section>
+  <section data-hide="Sol panel: Keşfet">
+  <h3 class="sech">Keşfet</h3>
   <div class="row"><button id="btnMon" title="Tab / G">📊 İzleme Merkezi</button></div>
   <div class="row" style="margin-top:4px"><button id="btnAura" title="M">😇 Ahlak görünümü</button></div>
   <div class="row" style="margin-top:4px"><button id="btnRandom">Rastgele</button><button id="btnRich">En zengin</button><button id="btnPoor">En aç</button></div>
   <div class="row" style="margin-top:4px"><button id="btnSaint">En erdemli</button><button id="btnVillain">En zalim</button></div>
-  <h3>Dünya özeti</h3>
+  </section>
+  <section data-hide="Sol panel: Dünya özeti">
+  <h3 class="sech">Dünya özeti</h3>
   <div id="overview"></div>
-  <h3>Binalar</h3>
+  </section>
+  <section data-hide="Sol panel: Binalar">
+  <h3 class="sech">Binalar</h3>
   <div id="cats"></div>
-  <h3>Ses ve uyarılar</h3>
+  </section>
+  <section data-hide="Sol panel: Ses ve uyarılar">
+  <h3 class="sech">Ses ve uyarılar</h3>
   <div class="row"><button id="btnMute" title="N">🔊 Ses</button><button id="btnAlerts" class="on" title="B">🔔 Uyarılar</button></div>
-  <h3>Oturum</h3>
+  </section>
+  <section data-hide="Sol panel: Oturum">
+  <h3 class="sech">Oturum</h3>
   <div class="row"><button id="btnNew" title="Başlangıç ayarlarına dön">↺ Yeni simülasyon</button></div>
+  </section>
 </div>
 
-<div id="right" class="panel" style="display:none">
+<div id="right" class="panel" style="display:none" data-hide="Denetçi paneli">
   <div class="ph"><h1 id="inspTitle">Denetçi</h1></div>
   <div id="inspector" class="empty"><div id="inspBody"></div></div>
 </div>
 
-<div id="bottom" class="panel" style="display:none">
+<div id="bottom" class="panel" style="display:none" data-hide="Olay günlüğü paneli">
   <div class="tabs"><button data-tab="all" class="on">Canlı olaylar</button><button data-tab="moral">İyilik & Suç</button><button data-tab="tx">İşlemler</button><button data-tab="econ">Ekonomik olaylar</button></div>
   <div id="log"></div>
 </div>
@@ -92,7 +108,9 @@
     <div class="mpane on" data-p="overview">
       <div class="kpis" id="kpis"></div>
       <div class="cgrid">
-        <div class="card"><h4>Nüfus</h4><p>Vadide yaşayan Sim'ler (göç ve ayrılış dahil)</p><canvas id="chPop"></canvas></div>
+        <div class="card"><h4>Nüfus</h4><div class="legend"><span><i style="background:#338ced"></i>İnsanlar</span><span><i style="background:#e76624"></i>Orklar</span></div><canvas id="chPop"></canvas></div>
+        <div class="card"><h4>İnsan–Ork ilişkisi</h4><p>−100 savaş · −30 altı gerginlik · üstü barış (ticaret açık)</p><canvas id="chRel"></canvas></div>
+        <div class="card"><h4>Sağlık ve ölüm</h4><div class="legend"><span><i style="background:#338ced"></i>Hasta</span><span><i style="background:#e76624"></i>Gömülmemiş ceset</span><span><i style="background:#00a888"></i>Toplam ölüm</span></div><canvas id="chHealth"></canvas></div>
         <div class="card"><h4>İstihdam</h4><div class="legend"><span><i style="background:#338ced"></i>Ücretli</span><span><i style="background:#e76624"></i>Sahip</span><span><i style="background:#00a888"></i>İşsiz</span></div><canvas id="chEmp"></canvas></div>
         <div class="card"><h4>Ortalama ahlak ve itibar</h4><div class="legend"><span><i style="background:#338ced"></i>Ahlak (−100…100)</span><span><i style="background:#e76624"></i>İtibar (0…100)</span></div><canvas id="chMoralAvg"></canvas></div>
         <div class="card"><h4>Ortalama ihtiyaçlar</h4><div class="legend"><span><i style="background:#338ced"></i>Tokluk</span><span><i style="background:#e76624"></i>Enerji</span></div><canvas id="chNeeds"></canvas></div>
@@ -136,7 +154,8 @@
     </div></div>
   </div>
 </div>
-<div id="toasts"></div>
+<div id="toasts" data-hide="Uyarı bildirimleri"></div>
+<div id="uiMenu" class="panel"></div>
 <div id="vizTip"></div>
 
 <script type="importmap">

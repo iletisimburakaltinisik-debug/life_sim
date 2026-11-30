@@ -8,7 +8,7 @@ const pct = v => '%' + Math.round(v * 100);
 const x = v => '×' + (+v).toFixed(2).replace(/\.?0+$/, '');
 const TABS = [
   { id: 'general', name: '🏘️ Genel' }, { id: 'economy', name: '💰 Ekonomi & Politika' }, { id: 'world', name: '🌲 Dünya & Zaman' },
-  { id: 'moral', name: '⚖️ Ahlak & Toplum' }, { id: 'people', name: '🧠 Kişilik' }, { id: 'audio', name: '🔊 Ses & Uyarılar' }, { id: 'gfx', name: '🎨 Grafik' },
+  { id: 'moral', name: '⚖️ Ahlak & Toplum' }, { id: 'people', name: '🧠 Kişilik' }, { id: 'orcs', name: '🪓 Orklar & Sağlık' }, { id: 'audio', name: '🔊 Ses & Uyarılar' }, { id: 'gfx', name: '🎨 Grafik' },
 ];
 const F = [
   { tab: 'general', h: 'Nüfus' },
@@ -70,6 +70,18 @@ const F = [
   { tab: 'people', h: 'Birincil kişilik ağırlıkları' },
   ...Object.keys(PERS_TR).map(k => ({ tab: 'people', p: 'personality.' + k, l: PERS_TR[k], d: { Entrepreneurial: 'İşletme kurmaya meyilli', Ambitious: 'Çok çalışır, yükselmek ister', Lazy: 'Az çalışır, çok dinlenir', Frugal: 'Tasarruf eder, harcamaz', 'Risk-averse': 'Güvenli işleri tercih eder', Social: 'Sohbet ve arkadaşlık arar' }[k], min: 0, max: 3, step: 0.1, f: x })),
 
+  { tab: 'orcs', h: 'Nehrin doğusundaki Orklar' },
+  { tab: 'orcs', p: 'orcs.enabled', l: 'Ork obası', d: 'Nehrin karşı yakasında kendi ekonomisiyle yaşayan ork klanı', type: 'check' },
+  { tab: 'orcs', p: 'orcs.initial', l: 'Başlangıç ork nüfusu', min: 10, max: 150, step: 5 },
+  { tab: 'orcs', p: 'orcs.meanWealth', l: 'Orkların ortalama birikimi', min: 5, max: 150, step: 1 },
+  { tab: 'orcs', p: 'orcs.treasury', l: 'Klan hazinesi', min: 0, max: 5000, step: 100 },
+  { tab: 'orcs', p: 'orcs.relation', l: 'Başlangıç ilişkisi', d: '−100 kan davası … +100 dostluk (−30 altı: gerginlik, ticaret kapalı)', min: -90, max: 60, step: 1 },
+  { tab: 'orcs', p: 'orcs.aggression', l: 'Ork saldırganlığı', d: 'Ekonomileri iyiyken baskın düzenleme ve haraç isteme eğilimi', min: 0, max: 3, step: 0.05, f: x },
+  { tab: 'orcs', p: 'orcs.humanAggression', l: 'İnsan saldırganlığı', d: 'Kasaba lordlarının ork topraklarına göz dikme eğilimi', min: 0, max: 3, step: 0.05, f: x },
+  { tab: 'orcs', h: 'Sağlık ve ölüm' },
+  { tab: 'orcs', p: 'health.starveHours', l: 'Açlıktan ölüm süresi (saat)', d: 'Tokluğu sıfırda bu kadar saat kalan ölür', min: 12, max: 96, step: 2 },
+  { tab: 'orcs', p: 'health.disease', l: 'Salgın şiddeti', d: 'Çürüyen cesetlerden, açlıktan ve temastan hastalık yayılımı', min: 0, max: 3, step: 0.05, f: x },
+  { tab: 'orcs', p: 'health.burialFee', l: 'Cenaze ücreti', d: 'Her gömme için hazinenin Cenaze Evi\'ne ödediği akçe', min: 0, max: 40, step: 1 },
   { tab: 'audio', h: 'Ses' },
   { tab: 'audio', p: 'audio.enabled', l: 'Ses açık', d: 'Tüm sesler tarayıcıda sentezlenir (N tuşu: sessiz)', type: 'check' },
   { tab: 'audio', p: 'audio.master', l: 'Ana ses düzeyi', min: 0, max: 1, step: 0.05, f: pct },
@@ -82,6 +94,8 @@ const F = [
   { tab: 'audio', p: 'alerts.good', l: '🤲 İyilik ve karakter değişimi', type: 'check' },
   { tab: 'audio', p: 'alerts.econ', l: '💼 İşletme açılış ve iflasları', type: 'check' },
   { tab: 'audio', p: 'alerts.life', l: '🧳 Göç, mevsim ve hava', type: 'check' },
+  { tab: 'audio', p: 'alerts.war', l: '⚔️ Savaş, baskın ve diplomasi', type: 'check' },
+  { tab: 'audio', p: 'alerts.death', l: '💀 Ölüm, cenaze ve salgın', type: 'check' },
   { tab: 'audio', p: 'alerts.thresholds', l: '⚠️ Eşik uyarıları', d: 'Açlık, konut krizi, hazine, suç dalgası, nüfus eşikleri', type: 'check' },
   { tab: 'gfx', h: 'Görüntü kalitesi' },
   { tab: 'gfx', p: 'gfx.quality', l: 'Kalite ön ayarı', d: 'Gölge çözünürlüğü, çimen yoğunluğu, ışık sayısı', type: 'select', opts: { low: 'Düşük', medium: 'Orta', high: 'Yüksek', ultra: 'Ultra' } },
@@ -129,6 +143,7 @@ export function showSetup(onStart) {
       <div class="kv"><span>Varlıklı azınlık</span><b>%${p.wealthyPct} · ${p.wealthMin}–${p.wealthMax}</b></div>
       <div class="kv"><span>Hazine</span><b>${cfg.policy.treasury} akçe</b></div>
       <div class="kv"><span>Başlangıç</span><b>${SEASONS[cfg.time.startSeason]}, ${String(cfg.time.startHour).padStart(2, '0')}:00</b></div>
+      <div class="kv"><span>Orklar</span><b>${cfg.orcs.enabled ? `${cfg.orcs.initial} ork · ilişki ${cfg.orcs.relation}` : 'yok'}</b></div>
       <div class="kv"><span>Ahlak</span><b>${cfg.moral.enabled ? `ort. ${cfg.moral.mean} ± ${cfg.moral.spread}` : 'kapalı'}</b></div>
       <div class="muted small">Beklenen ahlak dağılımı</div><div class="mhist">${hist}</div>
       <div class="mscale"><span>Zalim</span><span>Nötr</span><span>Erdemli</span></div>

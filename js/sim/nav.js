@@ -32,6 +32,7 @@ export class NavigationSystem {
     if (start === goal) return pre ? [pre, { x: tx, z: tz }] : [{ x: tx, z: tz }];
     const key = start * 20000 + goal;
     const cached = this.cache.get(key);
+    if (cached === 0) { this.stats.cacheHits++; return null; } // bilinen ulaşılamaz hedef
     if (cached) { this.stats.cacheHits++; const r = cached.map(p => ({ x: p.x, z: p.z })); r[r.length - 1] = { x: tx, z: tz }; if (pre) r.unshift(pre); return r; }
     if (this.budget <= 0) return undefined;
     this.budget--; this.stats.searches++;
@@ -58,7 +59,7 @@ export class NavigationSystem {
         if (open[nc] !== gen || ng < g[nc]) { g[nc] = ng; came[nc] = c; open[nc] = gen; push(nc, ng + H(nc)); }
       }
     }
-    if (!found) return null;
+    if (!found) { if (this.cache.size > 600) this.cache.clear(); this.cache.set(key, 0); return null; }
     const cells = []; for (let c = goal; c !== -1; c = came[c]) cells.push(c); cells.reverse();
     // LOS smoothing
     const pts = []; let anchor = 0;

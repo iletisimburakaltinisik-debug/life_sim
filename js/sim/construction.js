@@ -6,11 +6,11 @@ import { Building } from './building.js';
 
 export class ConstructionSystem {
   constructor(engine) { this.e = engine; }
-  preferredCenter(kind) {
-    const W = this.e.world, tc = W.tcCell;
+  preferredCenter(kind, f = 'human') {
+    const W = this.e.world, tc = W.centerCells[f];
     if (kind === 'mine') {
       const mines = this.e.buildings.filter(b => b.kind === 'mine' && b.state !== 'demolished');
-      const free = W.ironCenters.filter(c => mines.every(m => Math.hypot(m.i - c.i, m.j - c.j) > 12));
+      const free = W.ironCenters.filter(c => W.sideOf((c.i + 0.5) * CELL - HALF, (c.j + 0.5) * CELL - HALF) === f && mines.every(m => Math.hypot(m.i - c.i, m.j - c.j) > 12));
       free.sort((a, b) => Math.hypot(a.i - tc.i, a.j - tc.j) - Math.hypot(b.i - tc.i, b.j - tc.j));
       return free.length ? { i: free[0].i, j: free[0].j, r: 12 } : null;
     }
@@ -27,15 +27,15 @@ export class ConstructionSystem {
     if (kind === 'farm') return { i: tc.i + Math.round((this.e.rng.next() - 0.5) * 30), j: tc.j + Math.round((this.e.rng.next() - 0.5) * 34), r: 26 };
     return { i: tc.i, j: tc.j, r: 30 };
   }
-  findPlot(kind) {
-    const W = this.e.world, def = KIND_DEF(kind), s = def.size, pc = this.preferredCenter(kind);
+  findPlot(kind, f = 'human') {
+    const W = this.e.world, def = KIND_DEF(kind), s = def.size, pc = this.preferredCenter(kind, f);
     if (!pc) return null;
-    const tc = W.tcCell; let best = null, bs = Infinity, found = 0;
+    const tc = W.centerCells[f]; let best = null, bs = Infinity, found = 0;
     for (let r = 0; r <= pc.r + 14 && found < 40; r++) {
       for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
         const i = pc.i + di - (s >> 1), j = pc.j + dj - (s >> 1);
-        if (!W.isFree(i, j, s, 1)) continue;
+        if (!W.isFree(i, j, s, 1, f)) continue;
         const ci = i + s / 2, cj = j + s / 2;
         const dTc = Math.hypot(ci - tc.i, cj - tc.j);
         let sc = Math.hypot(di, dj) * 1.0 + dTc * (kind === 'mine' || kind === 'lumberMill' ? 0.15 : 0.5) + this.e.rng.next() * 3;
@@ -54,7 +54,7 @@ export class ConstructionSystem {
       const a = rot * Math.PI / 2, off = s * CELL / 2 + CELL * 0.6;
       const wx = (best.i + s / 2) * CELL - HALF + Math.sin(a) * off, wz = (best.j + s / 2) * CELL - HALF + Math.cos(a) * off;
       const c = idx(toCell(wx), toCell(wz));
-      if (!W.water[c] && !W.steep[c] && W.occ[c] === -1) return { i: best.i, j: best.j, rot, door: { x: wx, z: wz }, kind };
+      if (!W.water[c] && !W.steep[c] && W.occ[c] === -1) return { i: best.i, j: best.j, rot, door: { x: wx, z: wz }, kind, faction: f };
     }
     return null;
   }
@@ -64,7 +64,7 @@ export class ConstructionSystem {
     const e = this.e, W = e.world, kind = plot.kind, def = KIND_DEF(kind);
     const fee = kind === 'house' ? HOUSE.landFee : r2(def.size * def.size * 2.2);
     if (sim.money < fee + 5) { this.releasePlot(plot); return null; }
-    e.economy.transfer(sim, e.economy.treasury, fee);
+    e.economy.transfer(sim, e.economy.treasuryOf(sim.faction), fee);
     const b = new Building(e, e.nextBuildingId++, kind, plot, sim);
     e.addBuilding(b);
     W.reserve(plot.i, plot.j, def.size, b.id);
@@ -138,7 +138,7 @@ export class ConstructionSystem {
     let totalSh = 0; for (const v of b.shareholders.values()) totalSh += v;
     if (b.money > 0) {
       for (const [id, v] of b.shareholders) { const s = e.simById(id); const amt = r2(b.money * v / Math.max(1e-6, totalSh)); if (s && amt > 0) e.economy.transfer(b, s, Math.min(amt, b.money)); }
-      if (b.money > 0) e.economy.transfer(b, e.economy.treasury, b.money);
+      if (b.money > 0) e.economy.transfer(b, e.economy.treasuryOf(b.faction), b.money);
     }
     const lost = InventorySystem.count(b.inv);
     b.inv = {};
@@ -156,10 +156,11 @@ export class ConstructionSystem {
   }
   hourlyContracts() {
     const e = this.e;
-    const shops = e.buildings.filter(b => b.kind === 'constructionWorkshop' && b.state === 'operational' && (b.filled() > 0));
-    if (!shops.length) return;
+    const allShops = e.buildings.filter(b => b.kind === 'constructionWorkshop' && b.state === 'operational' && (b.filled() > 0));
+    if (!allShops.length) return;
     for (const site of e.buildings) {
       if (site.state !== 'construction' || site.contractor != null) continue;
+      const shops = allShops.filter(w => w.faction === site.faction); if (!shops.length) continue;
       const laborLeft = site.def.labor - site.laborDone; if (laborLeft < 60) continue;
       const fee = r2(laborLeft / 60 * 3.0);
       const matCost = Object.keys(site.required).reduce((a, g) => a + site.remaining(g) * e.market.refPrice(g), 0);
@@ -177,8 +178,8 @@ export class ConstructionSystem {
 
 export class HousingSystem {
   constructor(engine) { this.e = engine; }
-  vacancy(maxRent) {
-    return this.e.buildings.filter(b => b.kind === 'house' && b.state === 'operational' && b.residents.length < HOUSE.capacity && b.rent <= maxRent);
+  vacancy(maxRent, f = 'human') {
+    return this.e.buildings.filter(b => b.kind === 'house' && b.faction === f && b.state === 'operational' && b.residents.length < HOUSE.capacity && b.rent <= maxRent);
   }
   join(sim, b) { if (b.residents.length >= HOUSE.capacity) return false; if (sim.homeId != null) this.leave(sim); b.residents.push(sim.id); sim.homeId = b.id; return true; }
   leave(sim) { const b = this.e.buildingById.get(sim.homeId); if (b) b.residents = b.residents.filter(id => id !== sim.id); sim.homeId = null; }
@@ -197,7 +198,7 @@ export class HousingSystem {
       for (const id of [...b.residents]) {
         if (id === b.ownerId) continue;
         const s = e.simById(id); if (!s) continue;
-        const landlord = b.owner || e.economy.treasury;
+        const landlord = b.owner || e.economy.treasuryOf(b.faction);
         if (s.money >= b.rent) { e.economy.transfer(s, landlord, b.rent); }
         else {
           // merhametli ev sahipleri borcu affedebilir

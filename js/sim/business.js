@@ -77,7 +77,7 @@ export class BusinessManager {
       if (b.money > reserve + 25) {
         const payout = r2((b.money - reserve) * 0.25); let tot = 0; for (const v of b.shareholders.values()) tot += v;
         let paid = 0;
-        const tax = r2(payout * 0.12); e.economy.transfer(b, e.economy.treasury, tax); e.economy.taxTotal += tax;
+        const tax = r2(payout * 0.12); e.economy.transfer(b, e.economy.treasuryOf(b.faction), tax); e.economy.taxTotal += tax;
         for (const [id, v] of b.shareholders) { const s = e.simById(id); if (!s) continue; const amt = r2((payout - tax) * v / Math.max(1e-6, tot)); if (amt > 0 && e.economy.transfer(b, s, amt)) paid += amt; }
         if (paid > 0) { e.log.log('econ', `💵 ${b.name}, ${b.shareholders.size} hissedara ${fmtMoney(paid)} temettü dağıttı (hazineye ${fmtMoney(tax)} öşür).`); b.note(`Temettü ${fmtMoney(paid)}`); }
       }
@@ -88,13 +88,19 @@ export class BusinessManager {
     }
   }
   computeOpportunities() {
-    const e = this.e, pop = e.sims.length, cnt = {}, op = {}, profit = {};
+    this.oppBy = {}; this.countsBy = {};
+    for (const f of ['human', 'orc']) { this.computeFor(f); this.oppBy[f] = this.opp; this.countsBy[f] = this.counts; }
+    this.opp = this.oppBy.human; this.counts = this.countsBy.human;
+  }
+  computeFor(f) {
+    const e = this.e, pop = e.sims.filter(s => s.faction === f).length, cnt = {}, op = {}, profit = {};
     for (const k in BTYPES) { cnt[k] = 0; op[k] = 0; profit[k] = []; }
-    for (const b of e.buildings) if (b.isBusiness && (b.state === 'construction' || b.state === 'operational')) { cnt[b.kind]++; if (b.state === 'operational') { op[b.kind]++; if (b.profitHistory.length) profit[b.kind].push(b.profitYesterday); } }
+    for (const b of e.buildings) if (b.faction === f && b.isBusiness && (b.state === 'construction' || b.state === 'operational')) { cnt[b.kind]++; if (b.state === 'operational') { op[b.kind]++; if (b.profitHistory.length) profit[b.kind].push(b.profitYesterday); } }
     const price = g => e.market.refPrice(g) / GOODS[g].base;
-    let breadAvail = 0; for (const b of e.buildings) breadAvail += b.avail('bread');
-    const sites = e.buildings.filter(b => b.state === 'construction').length;
-    const lumberNeed = e.buildings.reduce((a, b) => a + (b.state === 'construction' ? b.remaining('lumber') : 0), 0);
+    const mine = e.buildings.filter(b => b.faction === f);
+    let breadAvail = 0; for (const b of mine) breadAvail += b.avail('bread');
+    const sites = mine.filter(b => b.state === 'construction').length;
+    const lumberNeed = mine.reduce((a, b) => a + (b.state === 'construction' ? b.remaining('lumber') : 0), 0);
     const toolUsers = cnt.farm + cnt.mine + cnt.lumberMill;
     const s = {};
     const want = (desired, have) => desired <= 0 ? -1 : (desired - have) / desired;
@@ -106,9 +112,11 @@ export class BusinessManager {
     s.lumberMill = want(dL, cnt.lumberMill) + bonus(dL, cnt.lumberMill, price('lumber') > 1.4 ? 0.3 : 0);
     s.constructionWorkshop = want(sites >= 3 ? 1 + Math.floor(sites / 7) : 0, cnt.constructionWorkshop);
     s.market = want(op.bakery > 0 ? 1 + Math.floor(pop / 110) : 0, cnt.market);
-    s.mine = e.construction.preferredCenter('mine') ? want((cnt.blacksmith > 0 || toolUsers >= 3) ? 1 + Math.floor(pop / 130) : 0, cnt.mine) : -1;
+    s.mine = e.construction.preferredCenter('mine', f) ? want((cnt.blacksmith > 0 || toolUsers >= 3) ? 1 + Math.floor(pop / 130) : 0, cnt.mine) : -1;
     const dS = (cnt.mine > 0 || toolUsers >= 4) ? 1 + Math.floor(pop / 140) : 0;
     s.blacksmith = want(dS, cnt.blacksmith) + bonus(dS, cnt.blacksmith, price('tools') > 1.4 ? 0.3 : 0);
+    const dead = e.health.corpses.filter(c => c.side === f).length + (e.health.deathsBy[f] || 0);
+    s.undertaker = want(dead > 0 ? 1 + Math.floor(pop / 160) : 0, cnt.undertaker) + (dead > 2 && cnt.undertaker === 0 ? 0.4 : 0);
     s.warehouse = want((op.farm + op.lumberMill + op.mine + op.bakery + op.blacksmith) >= 7 ? 1 : 0, cnt.warehouse);
     for (const k in s) {
       if (profit[k].length) { const avg = profit[k].reduce((a, c) => a + c, 0) / profit[k].length; s[k] += avg > 15 ? 0.25 : avg < -10 ? -0.3 : 0; }
@@ -117,9 +125,10 @@ export class BusinessManager {
   }
   bestOpportunity(sim) {
     let best = null, bs = 0.3;
-    for (const k in this.opp) {
-      if (this.opp[k] <= 0.05) continue;
-      const v = this.opp[k] + (sim.skills[BTYPES[k].skill] || 0) * 0.08 + this.e.rng.next() * 0.15;
+    const opp = this.oppBy[sim.faction] || this.opp;
+    for (const k in opp) {
+      if (opp[k] <= 0.05) continue;
+      const v = opp[k] + (sim.skills[BTYPES[k].skill] || 0) * 0.08 + this.e.rng.next() * 0.15;
       if (v > bs) { bs = v; best = { type: k, score: v }; }
     }
     return best;
@@ -127,7 +136,7 @@ export class BusinessManager {
   investmentTarget(sim) {
     let best = null, bs = 0;
     for (const b of this.e.buildings) {
-      if (!b.isBusiness || b.fundingGoal < 5 || b.ownerId === sim.id) continue;
+      if (!b.isBusiness || b.fundingGoal < 5 || b.ownerId === sim.id || b.faction !== sim.faction) continue;
       if (b.state !== 'construction' && b.state !== 'operational') continue;
       const aff = sim.affinity(b.ownerId);
       if (aff < -20) continue; // düşmanına yatırım yapmaz
@@ -152,6 +161,8 @@ export class NeedsSystem {
     if (s.sleeping) s.shelter += home ? (warm ? 0.25 : 0.06) : -0.06 * (winter ? 2.2 : 1) * (rain ? 1.5 : 1);
     else s.shelter -= 0.003;
     s.social -= s.action === 'socialize' ? 0 : 0.028;
+    if (s.sick > 0) s.energy -= 0.03 * s.sick / 50;
+    if (s.hp < 100) s.hp = Math.min(100, s.hp + (s.sleeping ? 0.08 : 0.03) * (s.hunger > 30 ? 1 : 0.3));
     s.hunger = Math.min(100, Math.max(0, s.hunger)); s.energy = Math.min(100, Math.max(0, s.energy)); s.shelter = Math.min(100, Math.max(0, s.shelter)); s.social = Math.min(100, Math.max(0, s.social));
   }
 }

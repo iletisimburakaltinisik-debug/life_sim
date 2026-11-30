@@ -3,6 +3,9 @@
 // =====================================================================
 import { DAY, SEASONS, SKILLS, SKILL_TR, PERS_TR, GOODS, RECIPES, BTYPES, KIND_DEF, HOUSE, MORAL_TRAITS, InventorySystem, clamp, fmtMoney, fmtTime, pad3, gname, roleTr, cap1, alignOf } from '../core/constants.js';
 import { WEATHER_TR, WEATHER_ICON } from '../sim/engine.js';
+import { DIPLO_TR } from '../sim/war.js';
+import { FACTION } from '../core/constants.js';
+import { ORC_SKIN } from '../render/characters.js';
 import { SHIRT } from '../render/characters.js';
 import { Monitor, actionTr } from './monitor.js';
 import { VIZ } from './charts.js';
@@ -36,6 +39,9 @@ export class UIManager {
     $('#btnSaint').addEventListener('click', pickSim(a => a.sort((x, y) => y.morality - x.morality)[0]));
     $('#btnVillain').addEventListener('click', pickSim(a => a.sort((x, y) => x.morality - y.morality)[0]));
     $('#btnTown').addEventListener('click', () => { this.r.camCtl.follow = null; this.r.camCtl.flyTo(this.e.world.tc.x, this.e.world.tc.z, 80); });
+    $('#btnOrc').addEventListener('click', () => { this.r.camCtl.follow = null; this.r.camCtl.flyTo(this.e.world.oc.x, this.e.world.oc.z, 80); });
+    if (!engine.cfg.orcs.enabled) $('#btnOrc').style.display = 'none';
+    this.initUiMenu();
     document.body.addEventListener('click', ev => {
       const a = ev.target.closest('[data-sim],[data-bld]'); if (!a) return;
       if (a.dataset.sim) this.select({ type: 'sim', id: +a.dataset.sim }); else this.select({ type: 'building', id: +a.dataset.bld });
@@ -62,6 +68,35 @@ export class UIManager {
       if (ev.code === 'Escape') { this.select(null); this.mon.setOpen(false); }
     });
     this.setSpeed(1); this.renderCategories();
+  }
+  // ---- arayüz düzenleme: istenmeyen bölümleri gizle / bölümleri daralt (tarayıcıda hatırlanır) ----
+  initUiMenu() {
+    let st = {}; try { st = JSON.parse(localStorage.getItem('lw-ui') || '{}'); } catch (e) { /* depolama yok */ }
+    this.uiState = Object.assign({ hidden: [], collapsed: [] }, st);
+    const save = () => { try { localStorage.setItem('lw-ui', JSON.stringify(this.uiState)); } catch (e) { /* depolama yok */ } };
+    const items = [...document.querySelectorAll('[data-hide]')];
+    const apply = () => {
+      for (const el of items) el.classList.toggle('uiHidden', this.uiState.hidden.includes(el.dataset.hide));
+      for (const sec of document.querySelectorAll('#left section')) sec.classList.toggle('collapsed', this.uiState.collapsed.includes(sec.dataset.hide));
+    };
+    const menu = $('#uiMenu');
+    const render = () => {
+      const groups = {}; for (const el of items) { const [g, n] = el.dataset.hide.includes(':') ? el.dataset.hide.split(': ') : ['Paneller', el.dataset.hide]; (groups[g] = groups[g] || []).push({ key: el.dataset.hide, n }); }
+      menu.innerHTML = `<div class="umh"><b>⚙ Arayüzü düzenle</b><button data-ui="close">✕</button></div><p class="muted small">İşaretini kaldırdığınız bölümler gizlenir. Sol paneldeki başlıklara tıklayarak bölümleri daraltabilirsiniz. Seçimler hatırlanır.</p>` +
+        Object.entries(groups).map(([g, list]) => `<h3>${g}</h3>` + list.map(o => `<label class="uchk"><input type="checkbox" data-key="${esc(o.key)}" ${this.uiState.hidden.includes(o.key) ? '' : 'checked'}> ${esc(o.n)}</label>`).join('')).join('') +
+        `<div class="btns"><button data-ui="all">Tümünü göster</button><button data-ui="min">Sade görünüm</button></div>`;
+    };
+    menu.addEventListener('change', ev => { const k = ev.target.dataset.key; if (!k) return; const h = this.uiState.hidden; if (ev.target.checked) this.uiState.hidden = h.filter(x => x !== k); else h.push(k); save(); apply(); });
+    menu.addEventListener('click', ev => {
+      const a = ev.target.closest('[data-ui]')?.dataset.ui; if (!a) return;
+      if (a === 'close') menu.classList.remove('show');
+      if (a === 'all') { this.uiState.hidden = []; this.uiState.collapsed = []; }
+      if (a === 'min') this.uiState.hidden = items.map(e => e.dataset.hide).filter(k => !/Zaman|Nüfus|Simülasyon|Denetçi|Uyarı|Orklar/.test(k));
+      if (a !== 'close') { save(); apply(); render(); }
+    });
+    $('#btnUi').addEventListener('click', () => { render(); menu.classList.toggle('show'); });
+    for (const h of document.querySelectorAll('#left .sech')) h.addEventListener('click', () => { const k = h.parentElement.dataset.hide, c = this.uiState.collapsed; this.uiState.collapsed = c.includes(k) ? c.filter(x => x !== k) : [...c, k]; save(); apply(); });
+    apply();
   }
   toggleMute() { this.audio.setMuted(!this.audio.muted); this.syncAudioButtons(); }
   toggleAlerts() { const c = this.alerts.cfg; c.enabled = !c.enabled; if (!c.enabled) { for (const it of [...this.alerts.items]) this.alerts.remove(it); this.alerts.queue = []; } this.syncAudioButtons(); }
@@ -107,12 +142,14 @@ export class UIManager {
     $('#tUnemp').textContent = c.unemployed; $('#tUnempSub').textContent = `${c.homeless} evsiz`;
     const al = alignOf(ms.avg); $('#tMoral').innerHTML = `<span style="color:${al.color}">${Math.round(ms.avg) || 0}</span>`; $('#tMoralSub').textContent = `${al.name} · bugün ${e.morality.today.good}🤲 ${e.morality.today.crime}🗝️`;
     const st = e.stats[e.stats.length - 1]; $('#tBread').textContent = st ? fmtMoney(st.prices.bread) : '–';
+    if (e.cfg.orcs.enabled) { $('#tOrc').textContent = c.orcs; $('#tOrcSub').textContent = `${DIPLO_TR[e.diplo.state]} · ilişki ${Math.round(e.diplo.rel)}${e.diplo.raid ? ' · BASKIN!' : ''}`; } else { $('#tOrc').textContent = '—'; $('#tOrcSub').textContent = 'kapalı'; }
+    $('#tDead').textContent = e.health.totalDeaths; $('#tDeadSub').textContent = `${c.corpses} gömülmemiş · ${c.sick} hasta`;
   }
   renderOverview() {
     const e = this.e, c = e.counts();
     const avg = k => e.sims.length ? Math.round(e.sims.reduce((a, s) => a + s[k], 0) / e.sims.length) : 0;
     const wealth = e.sims.map(s => s.money).sort((a, b) => a - b); const med = wealth.length ? wealth[Math.floor(wealth.length / 2)] : 0;
-    const rows = [['Hava', `${WEATHER_ICON[e.weather.kind]} ${WEATHER_TR[e.weather.kind]}`], ['Ev', c.houses], ['Evsiz', c.homeless], ['Ort. tokluk', avg('hunger')], ['Ort. enerji', avg('energy')], ['Medyan birikim', fmtMoney(med)],
+    const rows = [['İnsan / Ork', `${c.humans} / ${c.orcs}`], ['Diplomasi', `${DIPLO_TR[e.diplo.state]} (${Math.round(e.diplo.rel)})`], ['Ölüm / gömülen', `${e.health.totalDeaths} / ${e.health.buried}`], ['Hava', `${WEATHER_ICON[e.weather.kind]} ${WEATHER_TR[e.weather.kind]}`], ['Ev', c.houses], ['Evsiz', c.homeless], ['Ort. tokluk', avg('hunger')], ['Ort. enerji', avg('energy')], ['Medyan birikim', fmtMoney(med)],
       ['Gini', e.gini().toFixed(2)], ['Bugünkü işlem', e.economy.txToday], ['İşlem hacmi', fmtMoney(e.economy.volumeToday)], ['Dünkü ücretler', fmtMoney(e.economy.wagesYesterday)],
       ['Dün üretilen ekmek', e.economy.producedYesterday.bread || 0], ['Vergi toplamı', fmtMoney(e.economy.taxTotal + (e.economy.levyTotal || 0))], ['Ayakta ağaç', e.world.nodes.filter(n => n.type === 'tree' && n.amount > 0).length],
       ['Toplam suç', e.morality.totals.crime], ['Toplam iyilik', e.morality.totals.good]];
@@ -149,7 +186,7 @@ export class UIManager {
     const skills = SKILLS.map(k => `<div class="skill"><span>${SKILL_TR[k]}</span><div><i style="width:${s.skills[k] / 5 * 100}%"></i></div><b>${s.skills[k].toFixed(1)}</b></div>`).join('');
     const al = s.align, tr = MORAL_TRAITS[s.moralTrait];
     const relLabel = v => v > 40 ? 'yakın dost' : v > 15 ? 'arkadaş' : v > 0 ? 'tanıdık' : v < -40 ? 'ezeli düşman' : v < -15 ? 'düşman' : 'soğuk';
-    return `<div class="head"><div class="avatar" style="background:#${SHIRT[s.look.shirt].toString(16).padStart(6, '0')};border-color:${al.color}">${esc(s.first[0])}</div><div><h2>${esc(s.name)}</h2><div class="muted">Sim #${pad3(s.id)} · ${esc(s.profession)}</div><div><span class="tag">${PERS_TR[s.primary]}</span><span class="tag dim">${PERS_TR[s.secondary]}</span><span class="tag al" style="background:${al.color}">${al.name}</span></div></div></div>
+    return `<div class="head"><div class="avatar" style="background:#${(s.faction === 'orc' ? ORC_SKIN[s.look.skin] : SHIRT[s.look.shirt]).toString(16).padStart(6, '0')};border-color:${al.color}">${esc(s.first[0])}</div><div><h2>${esc(s.name)}</h2><div class="muted">Sim #${pad3(s.id)} · ${esc(s.profession)}</div><div><span class="tag">${PERS_TR[s.primary]}</span><span class="tag dim">${PERS_TR[s.secondary]}</span><span class="tag al" style="background:${al.color}">${al.name}</span><span class="tag ${s.faction === 'orc' ? 'orc' : 'dim'}">${FACTION[s.faction].icon} ${FACTION[s.faction].short}</span></div></div></div>
     <div class="btns"><button data-act="follow" class="${following ? 'on' : ''}">${following ? '◉ Takipte' : '◎ Takip et'}</button><button data-act="focus">⌖ Odakla</button><button data-act="close">✕</button></div>
     <div class="objective"><div class="lbl">Şu anki hedef · ${esc(actionTr(s.action))}</div><div class="obj">${esc(s.objective)}</div><div class="why">${esc(s.label)} — ${esc(s.reason)}</div>
     ${s.aspiration ? `<div class="asp">💭 ${esc(s.aspiration)}</div>` : ''}${s.aspiration2 && s.employerId == null ? `<div class="asp">💭 ${esc(s.aspiration2)}</div>` : ''}${s.jailed ? `<div class="asp">⛓️ Prangada — ${Math.ceil((s.jailUntil - e.time) / 60)} saat kaldı</div>` : ''}</div>
@@ -161,7 +198,7 @@ export class UIManager {
     <div class="kv"><span>İyilikler / Suçlar</span><b>${s.goodDeeds} / ${s.crimes}${s.caught ? ` <small>(${s.caught} kez yakalandı)</small>` : ''}</b></div>
     <div class="kv"><span>Mağduriyet / Yardım görme</span><b>${s.victimOf} / ${s.helpedBy}</b></div>
     ${s.moralLog.length ? `<div class="thoughts" style="margin-top:4px">${[...s.moralLog].reverse().slice(0, 5).map(m => `<div><time style="color:${m.d >= 0 ? '#6aabf1' : '#f07474'}">${m.d >= 0 ? '+' : ''}${m.d.toFixed(1)}</time>${esc(m.text)}</div>`).join('')}</div>` : ''}
-    <h3>İhtiyaçlar</h3>${this.bar('Tokluk', s.hunger, s.hunger < 25 ? 'warn' : '')}${this.bar('Enerji', s.energy, s.energy < 20 ? 'warn' : '')}${this.bar('Barınma', s.shelter, s.shelter < 25 ? 'warn' : '')}${this.bar('Sosyal', s.social)}
+    <h3>İhtiyaçlar</h3>${this.bar('Can', s.hp, s.hp < 40 ? 'warn' : '')}${s.sick > 0 ? this.bar('Hastalık', s.sick, 'warn') : ''}${this.bar('Tokluk', s.hunger, s.hunger < 25 ? 'warn' : '')}${this.bar('Enerji', s.energy, s.energy < 20 ? 'warn' : '')}${this.bar('Barınma', s.shelter, s.shelter < 25 ? 'warn' : '')}${this.bar('Sosyal', s.social)}
     <h3>Finans</h3><div class="kv"><span>Para</span><b>${fmtMoney(s.money)}</b></div><div class="kv"><span>Net servet</span><b>${fmtMoney(s.netWorth)}</b></div><div class="kv"><span>Bugünkü kazanç</span><b>${fmtMoney(s.earnedToday)}</b></div>
     <div class="kv"><span>İşveren</span><b>${emp ? this.bldLink(emp.id) : 'yok'}</b></div>${job ? `<div class="kv"><span>Ücret</span><b>${fmtMoney(job.wage)}/sa · ${roleTr(job.role)}</b></div><div class="kv"><span>Bugün biriken</span><b>${fmtMoney(s.accruedMin / 60 * job.wage)}</b></div>` : ''}
     <div class="kv"><span>Ev</span><b>${home ? this.bldLink(home.id) + (home.ownerId === s.id ? ' (sahibi)' : ' (kiracı)') : s.houseProject ? 'inşa ediyor: ' + this.bldLink(s.houseProject) : 'evsiz — kampta uyuyor'}</b></div>
@@ -200,6 +237,7 @@ export class UIManager {
       }
       h += `<h3>Personel</h3>`;
       h += b.jobs.length ? b.jobs.map(j => `<div class="kv"><span>${roleTr(j.role)}${j.open ? '' : ' <small>(kapalı)</small>'}</span><b>${j.simId != null ? this.simLink(j.simId) : j.open ? '<span class="vac">açık pozisyon</span>' : '—'} · ${fmtMoney(j.wage)}/sa</b></div>`).join('') : '<i class="muted">Pozisyon yok.</i>';
+      if (b.kind === 'undertaker') { const T = this.e.economy.treasuryOf(b.faction); h += `<h3>Mezarlık</h3><div class="kv"><span>Gömülü</span><b>${b.graves.length}</b></div><div class="kv"><span>Bekleyen ceset</span><b>${this.e.health.corpses.filter(c => c.side === b.faction).length}</b></div><div class="kv"><span>Ücret (${esc(T.name)})</span><b>${fmtMoney(this.e.cfg.health.burialFee)} ${T.money < this.e.cfg.health.burialFee ? '<span class="vac">hazine boş!</span>' : ''}</b></div>` + [...b.graves].reverse().slice(0, 8).map(g => `<div class="kv"><span>🪦 ${esc(g.name)}</span><b><small>${esc(g.cause)} · G${Math.floor(g.t / DAY) + 1}</small></b></div>`).join(''); }
       if (b.shareholders.size) { let tot = 0; for (const v of b.shareholders.values()) tot += v; h += `<h3>Hissedarlar</h3>` + [...b.shareholders].map(([id, v]) => `<div class="kv"><span>${this.simLink(id)}</span><b>%${Math.round(v / tot * 100)} · ${fmtMoney(v)} yatırım</b></div>`).join(''); }
     } else {
       h += `<h3>Hane</h3><div class="kv"><span>Kira</span><b>${fmtMoney(b.rent)}/gün</b></div><div class="kv"><span>Odun</span><b>${b.inv.wood || 0} ${b.warm === false ? '<span class="vac">soğuk!</span>' : ''}</b></div><div class="kv"><span>Sakinler</span><b>${b.residents.length} / ${HOUSE.capacity}</b></div>` + b.residents.map(id => `<div class="kv"><span></span><b>${this.simLink(id)}${id === b.ownerId ? ' (sahibi)' : ''}</b></div>`).join('');

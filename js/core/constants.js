@@ -30,7 +30,7 @@ export const SKILLS = ['farming', 'woodcutting', 'mining', 'smithing', 'baking',
 export const SKILL_TR = { farming: 'Tarım', woodcutting: 'Odunculuk', mining: 'Madencilik', smithing: 'Demircilik', baking: 'Fırıncılık', construction: 'İnşaat', trade: 'Ticaret' };
 export const PERSONALITIES = ['Entrepreneurial', 'Ambitious', 'Lazy', 'Frugal', 'Risk-averse', 'Social'];
 export const PERS_TR = { Entrepreneurial: 'Girişimci', Ambitious: 'Hırslı', Lazy: 'Tembel', Frugal: 'Tutumlu', 'Risk-averse': 'Temkinli', Social: 'Sosyal' };
-export const ROLE_TR = { farmer: 'çiftçi', lumberjack: 'oduncu', sawyer: 'bıçkıcı', miner: 'madenci', smith: 'demirci', baker: 'fırıncı', merchant: 'tüccar', builder: 'inşaatçı', porter: 'hamal', watchman: 'bekçi' };
+export const ROLE_TR = { farmer: 'çiftçi', lumberjack: 'oduncu', sawyer: 'bıçkıcı', miner: 'madenci', smith: 'demirci', baker: 'fırıncı', merchant: 'tüccar', builder: 'inşaatçı', porter: 'hamal', watchman: 'bekçi', undertaker: 'cenazeci' };
 export const roleTr = r => ROLE_TR[r] || r;
 export const cap1 = s => s ? s[0].toLocaleUpperCase('tr') + s.slice(1) : s;
 
@@ -77,6 +77,9 @@ export const BTYPES = {
   constructionWorkshop: { name: 'İnşaat Atölyesi', poss: 'İnşaat Atölyesi', size: 4, cost: { wood: 16, stone: 4 }, labor: 460, capital: 140,
     roles: [{ role: 'builder', n: 4, wage: 2.6 }], recipes: [], contractor: true, sells: [], buys: [],
     targets: {}, cap: {}, skill: 'construction', color: '#7d8b3a', icon: '🔨' },
+  undertaker: { name: 'Cenaze Evi', poss: 'Cenaze Evi', size: 5, cost: { wood: 12, stone: 8 }, labor: 420, capital: 110,
+    roles: [{ role: 'undertaker', n: 3, wage: 2.3 }], recipes: [], funeral: true, sells: [], buys: [],
+    targets: {}, cap: {}, skill: 'construction', color: '#55506a', icon: '⚰️' },
   warehouse: { name: 'Ambar', poss: 'Ambarı', size: 5, cost: { lumber: 16, stone: 10 }, labor: 640, capital: 220,
     roles: [{ role: 'porter', n: 2, wage: 2.3 }], recipes: [], trade: true, sells: ['wood', 'stone', 'wheat', 'lumber', 'ironOre'],
     buys: ['wood', 'stone', 'wheat', 'lumber', 'ironOre'], targets: { wood: 35, stone: 35, wheat: 90, lumber: 25, ironOre: 25 },
@@ -96,6 +99,7 @@ export const STATIONS = {
   market: [[-3, -2.8], [3, -2.8], [-3, 2.4], [3, 2.4]],
   constructionWorkshop: [[-1.5, 1], [1.5, 1], [0, -1]],
   warehouse: [[-2.5, 2], [2.5, 2], [0, 2.5]],
+  undertaker: [[0.8, 2.6], [2.4, 2.6], [-1, 2.8]],
 };
 
 export const FIRST_NAMES = ['Aldric', 'Bertha', 'Cedric', 'Dunstan', 'Edith', 'Godric', 'Hilda', 'Isolde', 'Jocelyn', 'Kenric', 'Leofric', 'Matilda',
@@ -112,6 +116,11 @@ export const SURNAMES = ['Miller', 'Smith', 'Thatcher', 'Fletcher', 'Cooper', 'M
   'Hayward', 'Shepherd', 'Brewer', 'Archer', 'Woodman', 'Fisher', 'Chandler', 'Turner', 'Webb', 'Reeve', 'Stone', 'Ash', 'Brook', 'Hill'];
 export const SURNAMES_TR = ['Demirci', 'Değirmenci', 'Ekmekçi', 'Oduncu', 'Taşçı', 'Çiftçi', 'Kılıç', 'Arslan', 'Yılmaz', 'Kaya', 'Çelik', 'Ormancı',
   'Balcı', 'Bakırcı', 'Dülger', 'Çoban', 'Avcı', 'Bozkurt', 'Yıldız', 'Toprak', 'Kurt', 'Şahin', 'Akın', 'Tekin', 'Ateş', 'Pınarlı'];
+
+export const FIRST_NAMES_ORC = ['Grukk', 'Mazoga', 'Thrak', 'Urzog', 'Gorbag', 'Shagra', 'Bolg', 'Ugluk', 'Durza', 'Narzug', 'Ghorza', 'Krag', 'Yazga', 'Murbol',
+  'Grisha', 'Lurtz', 'Azgul', 'Brakka', 'Snaga', 'Ograsha', 'Zugrim', 'Hruk', 'Mogra', 'Gashna', 'Rokhar', 'Vorza', 'Drakh', 'Ulgra', 'Burzum', 'Kharga', 'Torvak', 'Shelur'];
+export const SURNAMES_ORC = ['Kanlıdiş', 'Kemikkıran', 'Karapençe', 'Demirçene', 'Taşyumruk', 'Kurtbiçen', 'Kafatası', 'Kızılgöz', 'Yarıkkulak', 'Kara Balta', 'Küllüdağ', 'Sisgözcü'];
+export const FACTION = { human: { name: 'İnsanlar', short: 'İnsan', icon: '🛡️', label: 'Sim', treasury: 'Kasaba Hazinesi' }, orc: { name: 'Orklar', short: 'Ork', icon: '🪓', label: 'Ork', treasury: 'Klan Hazinesi' } };
 
 export class RNG {
   constructor(seed) { this.s = (seed >>> 0) || 1; }

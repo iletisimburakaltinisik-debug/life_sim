@@ -9,8 +9,11 @@ export const SKIN = [0xf1c9a5, 0xe0ac84, 0xc68c62, 0x9a6440, 0x6e4528];
 export const SHIRT = [0x7a2e2e, 0x2e4a7a, 0x4a6a2e, 0x8a6a2a, 0x5a3a6a, 0x6a6a6a, 0xa05a2a, 0x2e6a6a, 0x8a2e5a, 0x3e3a2a, 0xb08a4a, 0x4a2e1e];
 const PANTS = [0x3a2e22, 0x2e2e36, 0x4a3a28, 0x22303a, 0x504030, 0x303022];
 const HAIR = [0x2a1a10, 0x5a3a1a, 0x8a6a3a, 0xc0a060, 0x7a7a7a];
-const TOOL_OF = { mine: 'pick', chop: 'axe', farm: 'hoe', hammer: 'hammer', build: 'hammer' };
-const TOOL_HEAD = { pick: [0.62, 0.07, 0.07], axe: [0.05, 0.24, 0.2], hoe: [0.05, 0.05, 0.28], hammer: [0.2, 0.12, 0.12] };
+const TOOL_OF = { mine: 'pick', chop: 'axe', farm: 'hoe', hammer: 'hammer', build: 'hammer', dig: 'shovel' };
+const TOOL_HEAD = { pick: [0.62, 0.07, 0.07], axe: [0.05, 0.24, 0.2], hoe: [0.05, 0.05, 0.28], hammer: [0.2, 0.12, 0.12], shovel: [0.26, 0.32, 0.04], sword: [0.05, 1.0, 0.13], cleaver: [0.07, 0.42, 0.46] };
+const TOOL_COL = { sword: 0xc8ccd4, cleaver: 0x3a3632, shovel: 0x6a6460 };
+export const ORC_SKIN = [0x5f7d3a, 0x4f6b30, 0x6e8a45, 0x3f5a2a, 0x7a8f4a];
+const ORC_SHIRT = [0x3a2a1e, 0x4a3020, 0x2e2a26, 0x5a2a1e, 0x3e3a2a, 0x4a4030, 0x2a2420, 0x50301a, 0x3a3020, 0x2e261e, 0x5a4026, 0x402818];
 export const AnimationManager = {
   keys: ['aL', 'aR', 'aLz', 'aRz', 'lL', 'lR', 'tor', 'head', 'headYaw', 'bob', 'lie', 'sit', 'yaw'],
   pose(anim, ph, t, seed = 0) {
@@ -37,6 +40,11 @@ export const AnimationManager = {
       case 'hurt': p.aL = p.aR = -2.1; p.aLz = 0.6; p.aRz = -0.6; p.tor = -0.22 + S(t * 11) * 0.05; p.head = -0.25; p.lL = 0.2; p.lR = -0.2; p.headYaw = 0; break;
       case 'jailed': p.aL = p.aR = -1.45; p.aLz = 0.55; p.aRz = -0.55; p.tor = 0.75 + S(t * 0.8) * 0.04; p.head = -0.35 + S(t * 0.6) * 0.1; p.lL = -0.25; p.lR = 0.2; p.bob = -0.18; p.headYaw = 0; break;
       case 'sleep': p.lie = 1; p.aL = 0; p.aR = 0; p.aLz = 0.15; p.aRz = -0.15; p.tor = breath * 2; p.headYaw = 0; break;
+      case 'attack': { const c = (t * 2.2) % 1, sw = c < 0.35 ? c / 0.35 : 1 - (c - 0.35) / 0.65, hit = Math.pow(sw, 3); p.aR = -2.8 + hit * 2.6; p.aRz = -0.25 + hit * 0.2; p.aL = -1.2; p.aLz = 0.5; p.tor = 0.05 + hit * 0.35; p.yaw = 0.35 - hit * 0.6; p.lL = -0.45; p.lR = 0.4; p.bob = -0.06; p.headYaw = 0; p.head = -0.08; break; }
+      case 'dig': { const c = S(t * 3.2) * 0.5 + 0.5; p.aR = -0.9 - c * 0.9; p.aL = -1.1 - c * 0.7; p.aLz = 0.2; p.tor = 0.25 + c * 0.35; p.lL = -0.3; p.lR = 0.35; p.bob = -0.04 - c * 0.05; p.head = -0.2; p.headYaw = 0; break; }
+      case 'cheer': { const c = Math.abs(S(t * 5)); p.aL = -2.9 + c * 0.3; p.aR = -2.9 + c * 0.3; p.aLz = 0.35; p.aRz = -0.35; p.bob = c * 0.12; p.head = 0.25; p.headYaw = 0; break; }
+      case 'sick': p.tor = 0.35 + S(t * 0.9) * 0.05; p.head = -0.35; p.aL = -0.55; p.aR = -0.6 + Math.max(0, S(t * 1.7)) * 0.9; p.aLz = 0.2; p.aRz = -0.3; p.bob = -0.08 + Math.max(0, S(t * 3.4)) * 0.03; p.headYaw = 0; break;
+      case 'limp': { const a = S(ph); p.lL = a * 0.5; p.lR = -a * 0.25; p.aL = -p.lL * 0.4; p.aR = 0.1; p.bob = Math.max(0, a) * 0.09 - 0.03; p.tor = 0.18; p.yaw = a * 0.12; p.headYaw = 0; break; }
       case 'rest': p.sit = 1; p.lL = -1.45; p.lR = -1.45; p.aL = -0.5; p.aR = -0.5; p.tor = -0.08 + breath; break;
     }
     return p;
@@ -56,9 +64,12 @@ export class CharacterView {
     const handle = new THREE.CylinderGeometry(0.025, 0.025, 0.85, 5); handle.translate(0, 0.38, 0);
     const toolHead = new THREE.BoxGeometry(1, 1, 1);
     const crate = new THREE.BoxGeometry(0.46, 0.38, 0.38);
+    const body = mergeParts([[new THREE.BoxGeometry(0.42, 0.32, 1.25), trs(0, 0, 0)], [new THREE.IcosahedronGeometry(0.17, 0), trs(0, 0.05, 0.7)]]);
+    const tusk = mergeParts([[new THREE.ConeGeometry(0.025, 0.11, 4), trs(0.07, -0.06, 0.14, -0.4, 0, 0.2)], [new THREE.ConeGeometry(0.025, 0.11, 4), trs(-0.07, -0.06, 0.14, -0.4, 0, -0.2)]]);
+    const shield = new THREE.CylinderGeometry(0.3, 0.3, 0.05, 10); shield.rotateZ(Math.PI / 2); shield.translate(-0.08, -0.38, 0.05);
     const mat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, flatShading: true });
     const mk = (g, count = MAX_SIMS) => { const m = new THREE.InstancedMesh(g, mat(), count); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); return m; };
-    this.M = { torso: mk(torso), head: mk(head), armL: mk(arm), armR: mk(arm), handL: mk(hand), handR: mk(hand), legL: mk(leg), legR: mk(leg), footL: mk(foot), footR: mk(foot), hat: mk(hat), hair: mk(hair), handle: mk(handle), toolHead: mk(toolHead), crate: mk(crate) };
+    this.M = { torso: mk(torso), head: mk(head), armL: mk(arm), armR: mk(arm), handL: mk(hand), handR: mk(hand), legL: mk(leg), legR: mk(leg), footL: mk(foot), footR: mk(foot), hat: mk(hat), hair: mk(hair), handle: mk(handle), toolHead: mk(toolHead), crate: mk(crate), body: mk(body), tusk: mk(tusk), shield: mk(shield) };
     this.M.handle.material.color.set(0x6b4a2a); this.M.toolHead.material.color.set(0x5a5f66); this.M.toolHead.material.metalness = 0.5;
     for (const k in this.M) { const m = this.M[k]; m.count = MAX_SIMS; for (let i = 0; i < MAX_SIMS; i++) m.setMatrixAt(i, ZERO_M); }
     // ahlak halkası: her Sim'in altında hizalamasına göre renklenen halka (M tuşu)
@@ -73,13 +84,13 @@ export class CharacterView {
   assign(s) {
     const slot = this.free.pop(); this.slots.set(s.id, slot); this.slotSim[slot] = s.id;
     const L = s.look, M = this.M;
-    const skin = C_SRGB(SKIN[L.skin]), shirt = C_SRGB(SHIRT[L.shirt]), pants = C_SRGB(PANTS[L.pants]), hairC = C_SRGB(HAIR[L.hair]);
+    const skin = C_SRGB(L.orc ? ORC_SKIN[L.skin] : SKIN[L.skin]), shirt = C_SRGB(L.orc ? ORC_SHIRT[L.shirt] : SHIRT[L.shirt]), pants = C_SRGB(PANTS[L.pants]), hairC = C_SRGB(HAIR[L.hair]);
     M.torso.setColorAt(slot, shirt); M.armL.setColorAt(slot, shirt); M.armR.setColorAt(slot, shirt);
     M.head.setColorAt(slot, skin); M.handL.setColorAt(slot, skin); M.handR.setColorAt(slot, skin);
     M.legL.setColorAt(slot, pants); M.legR.setColorAt(slot, pants); M.footL.setColorAt(slot, C_SRGB(0x3a2616)); M.footR.setColorAt(slot, C_SRGB(0x3a2616));
     M.hat.setColorAt(slot, C_SRGB(L.hat === 3 ? 0xd6b46a : [0x6a4a2a, 0x3a4a5a, 0x7a2e2e][L.shirt % 3]));
     M.hair.setColorAt(slot, L.hat === 2 ? C_SRGB(SHIRT[(L.shirt + 3) % 12]) : hairC);
-    M.handle.setColorAt(slot, C_SRGB(0x6b4a2a)); M.toolHead.setColorAt(slot, C_SRGB(0x5a5f66)); M.crate.setColorAt(slot, C_SRGB(0xa07040));
+    M.handle.setColorAt(slot, C_SRGB(0x6b4a2a)); M.toolHead.setColorAt(slot, C_SRGB(0x5a5f66)); M.crate.setColorAt(slot, C_SRGB(0xa07040)); M.body.setColorAt(slot, C_SRGB(0xcfc6b0)); M.tusk.setColorAt(slot, C_SRGB(0xf0e8d0)); M.shield.setColorAt(slot, C_SRGB(L.orc ? 0x4a2e1e : [0x2e4a7a, 0x7a2e2e, 0xb08a4a][s.id % 3]));
     for (const k in M) if (M[k].instanceColor) M[k].instanceColor.needsUpdate = true;
     const p = AnimationManager.pose('idle', 0, 0);
     this.rs.set(s.id, { x: s.x, z: s.z, heading: s.heading, pose: p, ph: 0, t: s.id * 1.7, crateCol: -1 });
@@ -100,11 +111,17 @@ export class CharacterView {
       let want = s.face ? Math.atan2(s.face.x - x, s.face.z - z) : s.heading;
       let dh = ((want - st.heading + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
       st.heading += dh * Math.min(1, dt * 10);
-      let anim = s.anim; const carrying = s.carrying();
-      if ((anim === 'walk') && carrying) anim = 'carry';
-      if (!running && (anim === 'walk' || anim === 'run' || anim === 'carry' || anim === 'sneak')) anim = 'idle';
+      let anim = s.anim; const body = s.carryCorpse != null, carrying = !body && s.carrying();
+      if ((anim === 'walk' || anim === 'run') && (carrying || body)) anim = 'carry';
+      if (anim === 'walk' && (s.hp < 45 || s.sick > 50)) anim = 'limp';
+      if (anim === 'idle' && s.sick > 55) anim = 'sick';
+      const combat = s.action === 'raid' || s.action === 'defend';
+      if (!running && (anim === 'walk' || anim === 'run' || anim === 'carry' || anim === 'sneak' || anim === 'limp')) anim = 'idle';
       const tp = AnimationManager.pose(anim, st.ph, st.t, s.id * 0.77), p = st.pose, k = 1 - Math.exp(-dt * 9);
       for (const key of AnimationManager.keys) p[key] += (tp[key] - p[key]) * k;
+      const hurt = engine.time - (s.hurtT ?? -99) <= 1 ? 1 : 0; // darbe alınca geriye sarsılma
+      // hastalık rengi
+      const sb = s.sick > 40 ? 1 : 0; if (st.sickB !== sb) { st.sickB = sb; const c = C_SRGB(s.look.orc ? ORC_SKIN[s.look.skin] : SKIN[s.look.skin]); if (sb) c.lerp(C_SRGB(0xa8b890), 0.55); M.head.setColorAt(slot, c); M.handL.setColorAt(slot, c); M.handR.setColorAt(slot, c); M.head.instanceColor.needsUpdate = M.handL.instanceColor.needsUpdate = M.handR.instanceColor.needsUpdate = true; }
       const L = s.look, hgt = L.height, gir = L.girth, y = W.groundAt(x, z);
       if (this.showAura) {
         const al = alignOf(s.morality); if (st.alignKey !== al.key) { st.alignKey = al.key; this.aura.setColorAt(slot, C_SRGB(al.color)); this.aura.instanceColor.needsUpdate = true; }
@@ -115,21 +132,24 @@ export class CharacterView {
       _e.set(-p.lie * Math.PI / 2, st.heading, 0, 'YXZ'); _q.setFromEuler(_e);
       T.root.compose(_v.set(x, y + p.bob + p.lie * 0.18 - p.sit * 0.5 * hgt, z), _q, _s.set(gir, hgt, gir));
       // torso at hip
-      T.tor.copy(T.root).multiply(T.a.compose(_v.set(0, this.H, 0), _q.setFromEuler(_e.set(p.tor, p.yaw, 0, 'XYZ')), _s.set(1, 1, 1)));
+      T.tor.copy(T.root).multiply(T.a.compose(_v.set(0, this.H, 0), _q.setFromEuler(_e.set(p.tor - hurt * 0.35, p.yaw + hurt * 0.2, 0, 'XYZ')), _s.set(1, 1, 1)));
       M.torso.setMatrixAt(slot, T.tor);
       T.b.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.84, 0), _q.setFromEuler(_e.set(p.head, p.headYaw, 0, 'YXZ')), _s.set(1 / gir * 0.95 + 0.05, 1 / hgt * 0.9 + 0.1, 1 / gir * 0.95 + 0.05)));
       M.head.setMatrixAt(slot, T.b);
-      const hatOn = L.hat === 1 || L.hat === 3;
+      M.tusk.setMatrixAt(slot, L.orc ? T.b : ZERO_M);
+      const hatOn = !L.orc && (L.hat === 1 || L.hat === 3);
       M.hat.setMatrixAt(slot, hatOn ? T.c.copy(T.b).multiply(T.a.compose(_v.set(0, 0.06, 0), _q.identity(), _s.set(L.hat === 3 ? 1.25 : 0.85, 1, L.hat === 3 ? 1.25 : 0.85))) : ZERO_M);
-      M.hair.setMatrixAt(slot, T.c.copy(T.b).multiply(T.a.compose(_v.set(0, 0, 0), _q.identity(), _s.setScalar(L.hat === 2 ? 1.12 : 1.0))));
+      M.hair.setMatrixAt(slot, T.c.copy(T.b).multiply(T.a.compose(_v.set(0, L.orc ? 0.05 : 0, L.orc ? -0.03 : 0), _q.identity(), L.orc ? _s.set(0.55, 0.7, 0.75) : _s.setScalar(L.hat === 2 ? 1.12 : 1.0))));
       // arms
       for (const side of [-1, 1]) {
         const ax = side < 0 ? p.aL : p.aR, az = side < 0 ? p.aLz : p.aRz;
         T.a.compose(_v.set(side * 0.31, 0.6, 0), _q.setFromEuler(_e.set(ax, 0, az, 'XYZ')), _s.set(1, 1, 1));
         T.b.copy(T.tor).multiply(T.a);
         (side < 0 ? M.armL : M.armR).setMatrixAt(slot, T.b); (side < 0 ? M.handL : M.handR).setMatrixAt(slot, T.b);
+        if (side < 0) M.shield.setMatrixAt(slot, combat && !L.orc ? T.b : ZERO_M);
         if (side > 0) {
-          const tool = TOOL_OF[anim];
+          const tool = combat || anim === 'attack' ? (L.orc ? 'cleaver' : 'sword') : TOOL_OF[anim];
+          const tc = TOOL_COL[tool] || 0x5a5f66; if (tool && st.toolCol !== tc) { st.toolCol = tc; M.toolHead.setColorAt(slot, C_SRGB(tc)); M.toolHead.instanceColor.needsUpdate = true; }
           if (tool) {
             T.c.copy(T.b).multiply(T.a.compose(_v.set(0, -0.6, 0), _q.setFromEuler(_e.set(Math.PI / 2, 0, 0)), _s.set(1, 1, 1)));
             M.handle.setMatrixAt(slot, T.c);
@@ -151,6 +171,7 @@ export class CharacterView {
         const ci = GOODS[g] ? GOODS[g].color : 0xa07040;
         if (st.crateCol !== ci) { st.crateCol = ci; M.crate.setColorAt(slot, C_SRGB(ci)); M.crate.instanceColor.needsUpdate = true; }
       } else M.crate.setMatrixAt(slot, ZERO_M);
+      M.body.setMatrixAt(slot, body ? T.b.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.25, 0.42), _q.setFromEuler(_e.set(0, Math.PI / 2, 0)), _s.set(1, 1, 1))) : ZERO_M);
     }
     for (const id of [...this.slots.keys()]) if (!alive.has(id)) this.release(id);
     for (const k in M) M[k].instanceMatrix.needsUpdate = true;

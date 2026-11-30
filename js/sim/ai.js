@@ -38,7 +38,7 @@ export class AgentAI {
       else if (opBiz && !employed) add(5.2 + tr.work * 1.5, 'ownerWork', `Kendi işletmesi ${bek(opBiz.name, 'loc')} çalışıyor.`);
     }
     if (houseSite && houseSite.state === 'construction' && !night && t >= 6 * 60 && t < 21 * 60) add((employed && workHours) ? 1 : 4 + (100 - s.shelter) / 40 + tr.save, 'buildHouse', `Kendi evini inşa ediyor (%${Math.round(houseSite.progress * 100)}).`);
-    const vac = (!employed && !opBiz && !site && t >= 6 * 60 && t < 17 * 60) ? e.jobs.vacancies(true) : null;
+    const vac = (!employed && !opBiz && !site && t >= 6 * 60 && t < 17 * 60) ? e.jobs.vacancies(true, s.faction) : null;
     if (vac) {
       if (vac.length) add(4.6 + (s.money < 40 ? 2.5 : 0.8) + (1 - tr.risk) * 1.2 - tr.lazy, 'findJob', s.money < 40 ? `Birikimi (${fmtMoney(s.money)}) istediği seviyenin altında olduğu için iş arıyor.` : 'Düzenli bir iş arıyor.');
       else s.aspiration2 = 'Uygun açık pozisyon olmadığı için işsiz.';
@@ -56,7 +56,7 @@ export class AgentAI {
     }
     if (!night && s.money > 80 + tr.save * 60 && tr.risk > 0.25 && !(e.time < (s.cooldown.invest || 0))) { const tb = e.business.investmentTarget(s); if (tb) add(2 + tr.ambition * 2 + tr.risk, 'invest', `${fmtMoney(s.money)} birikimi var; ${tb.name} sermaye arıyor.`), s._inv = tb.id; }
     if (s.homeId == null && !houseSite && !night && t >= 6 * 60 && t < 21 * 60 && !(e.time < (s.cooldown.house || 0))) {
-      const v = e.housing.vacancy(s.money / 4);
+      const v = e.housing.vacancy(s.money / 4, s.faction);
       if (v.length) add(2.5 + (100 - s.shelter) / 35 - tr.save * 0.5, 'rent', `Evsiz (barınma ${Math.round(s.shelter)}); kiralık oda mevcut.`);
       else if (s.money >= 45 && (s.shelter < 45 || e.day > 1) && (tr.save > 0.3 || employed || s.money > 70)) add(2 + (100 - s.shelter) / 40 + tr.save, 'foundHouse', `Evsiz ve boş oda yok — ev yapıyor (birikim ${fmtMoney(s.money)}).`);
     }
@@ -65,8 +65,8 @@ export class AgentAI {
     const poorBiz = owned.find(b => b.state === 'operational' && b.money < b.wageBill() * 1.5 + 25);
     if (poorBiz && s.money > 70 && !night && !(e.time < (s.cooldown.inject || 0))) add(3 + tr.risk * 2 + tr.ambition, 'inject', `${poorBiz.name} nakit sıkıntısında (${fmtMoney(poorBiz.money)}); sahibi birikiminden destekliyor.`), s._inj = poorBiz.id;
     if (!night && workHours && s.money > 260 && !houseSite && !(e.time < (s.cooldown.rental || 0))) {
-      const homeless = e.sims.filter(o => o.homeId == null).length;
-      const slots = e.housing.vacancy(99).reduce((a, b) => a + HOUSE.capacity - b.residents.length, 0);
+      const homeless = e.sims.filter(o => o.homeId == null && o.faction === s.faction).length;
+      const slots = e.housing.vacancy(99, s.faction).reduce((a, b) => a + HOUSE.capacity - b.residents.length, 0);
       if (homeless > slots + 2) add(2.2 + tr.ambition + (homeless - slots) / 10, 'rental', `Varlıklı (${fmtMoney(s.money)}) ve ${homeless} Sim evsiz — kiraya vermek için ev yapıyor.`);
     }
     if (!night && (t >= 18 * 60 || (!employed && !site))) add(0.5 + (100 - s.social) / 35 + tr.social * 1.5, 'socialize', `Yalnız hissediyor (sosyal ${Math.round(s.social)}).`);
@@ -74,6 +74,7 @@ export class AgentAI {
     add(0.6 + tr.lazy, 'idle', 'Acil bir işi yok.');
     const ctx = { site, opBiz, houseSite, vac, night, employed, workHours };
     e.morality.candidates(s, add, ctx);
+    e.health.candidates(s, add);
     C.sort((a, b) => b.score - a.score);
     for (const c of C) {
       const r = this.build(s, c.key, ctx);
@@ -92,7 +93,7 @@ export class AgentAI {
         const home = s.homeId != null ? e.buildingById.get(s.homeId) : null;
         if (home && home.state === 'operational') return { plan: [{ t: 'move', x: home.door.x, z: home.door.z }, { t: 'sleep', home: home.id }], obj: `${bek(home.name, 'loc')} uyuyor`, reason: s.energy < 15 ? 'Bitkin.' : 'Evde gece istirahati.' };
         const a = (s.id * 2.399) % 6.283, r = 4 + (s.id % 5) * 1.6;
-        return { plan: [{ t: 'move', x: W.tc.x + Math.cos(a) * r, z: W.tc.z + Math.sin(a) * r }, { t: 'sleep', home: null }], obj: 'Kamp ateşinin yanında uyuyor', reason: 'Evi yok — kampta açık havada uyuyor.' };
+        return { plan: [{ t: 'move', x: e.centerOf(s).x + Math.cos(a) * r, z: e.centerOf(s).z + Math.sin(a) * r }, { t: 'sleep', home: null }], obj: 'Kamp ateşinin yanında uyuyor', reason: 'Evi yok — kampta açık havada uyuyor.' };
       }
       case 'rest': return { plan: [{ t: 'idle', dur: 45, anim: 'rest' }], obj: 'Dinleniyor', reason: `Yorgun (enerji ${Math.round(s.energy)}).` };
       case 'eat': return { plan: [{ t: 'eat' }], obj: 'Yemek yiyor', reason: `Açlık ${Math.round(s.hunger)}.` };
@@ -127,7 +128,7 @@ export class AgentAI {
       case 'gather': {
         let best = null, br = 0;
         for (const g of ['wood', 'stone', 'berries', 'ironOre']) {
-          const buyer = e.market.findBuyer(g, s.x, s.z, 2); if (!buyer) continue;
+          const buyer = e.market.findBuyer(g, s.x, s.z, 2, s.faction); if (!buyer) continue;
           const nd = W.findNearestNode(GOOD_NODE[g], s.x, s.z, null, 5); if (!nd) continue;
           const G = GATHER[nd.type], qty = Math.min(g === 'berries' ? 6 : 4, buyer.want);
           const travel = (Math.sqrt(dist2(s.x, s.z, nd.x, nd.z)) + Math.sqrt(dist2(nd.x, nd.z, buyer.b.door.x, buyer.b.door.z))) / WALK_SPEED;
@@ -142,7 +143,7 @@ export class AgentAI {
       case 'sell': {
         for (const g in s.inv) {
           if (s.inv[g] < 1 || (FOODS.includes(g) && (g !== 'berries' || s.inv[g] <= 3))) continue;
-          const buyer = e.market.findBuyer(g, s.x, s.z, 1); if (!buyer) continue;
+          const buyer = e.market.findBuyer(g, s.x, s.z, 1, s.faction); if (!buyer) continue;
           s.reserveIncoming(buyer.b, g, Math.min(s.inv[g], buyer.want));
           return { plan: [{ t: 'move', x: buyer.b.door.x, z: buyer.b.door.z }, { t: 'sell', b: buyer.b.id, good: g }], obj: `${bek(buyer.b.name, 'dat')} ${gname(g)} satıyor`, reason: `${buyer.b.name} tanesine ${fmtMoney(buyer.price)} öneriyor.` };
         }
@@ -150,7 +151,7 @@ export class AgentAI {
       }
       case 'found': {
         const kind = s._found; if (!kind) return null;
-        const plot = e.construction.findPlot(kind);
+        const plot = e.construction.findPlot(kind, s.faction);
         s.cooldown.found = e.time + 240;
         if (!plot) { s.think(`Bir ${lc(BTYPES[kind].name)} kurmak istedi ama uygun arazi bulamadı.`); return null; }
         e.construction.reservePlot(plot); s.plotResv = plot;
@@ -165,7 +166,7 @@ export class AgentAI {
       case 'firewood': {
         const home = e.buildingById.get(s.homeId); if (!home) return null;
         if ((s.inv.wood || 0) >= 2) return { plan: [{ t: 'move', x: home.door.x, z: home.door.z }, { t: 'store', b: home.id }], obj: `${bek(home.name, 'dat')} odun taşıyor`, reason: 'Ocak için kendi odununu eve getiriyor.' };
-        const sl = e.market.findSeller('wood', s.x, s.z, Math.min(GOODS.wood.base * 3, s.money / 3), 2, null);
+        const sl = e.market.findSeller('wood', s.x, s.z, Math.min(GOODS.wood.base * 3, s.money / 3), 2, null, s.faction);
         if (sl && s.money > sl.price * 3 + 5 && !(tr.save > 0.7 && e.rng.chance(0.5))) {
           const qty = Math.min(4, sl.avail, Math.floor((s.money - 5) / sl.price));
           return { plan: [{ t: 'move', x: sl.b.door.x, z: sl.b.door.z }, { t: 'buy', b: sl.b.id, good: 'wood', qty, payer: 'self' }, { t: 'move', x: home.door.x, z: home.door.z }, { t: 'store', b: home.id }],
@@ -182,19 +183,19 @@ export class AgentAI {
         return { plan: [{ t: 'move', x: b.door.x, z: b.door.z }, { t: 'invest', b: b.id, amt, own: true }], obj: `${bek(b.name, 'dat')} ${fmtMoney(amt)} aktarıyor`, reason: `${b.name} ücret ödemek ve girdi almak için işletme sermayesine ihtiyaç duyuyor.` };
       }
       case 'rent': {
-        const v = e.housing.vacancy(s.money / 4); if (!v.length) return null;
+        const v = e.housing.vacancy(s.money / 4, s.faction); if (!v.length) return null;
         const job = e.buildingById.get(s.employerId);
         const ref = job ? job.door : s;
         v.sort((a, b) => dist2(a.cx, a.cz, ref.x, ref.z) - dist2(b.cx, b.cz, ref.x, ref.z));
         return { plan: [{ t: 'move', x: v[0].door.x, z: v[0].door.z }, { t: 'rent', b: v[0].id }], obj: `${bek(v[0].name, 'loc')} oda kiralıyor`, reason: `Evsiz; kira günlük ${fmtMoney(v[0].rent)}.` };
       }
       case 'rental': {
-        const plot = e.construction.findPlot('house'); s.cooldown.rental = e.time + DAY * 1.5;
+        const plot = e.construction.findPlot('house', s.faction); s.cooldown.rental = e.time + DAY * 1.5;
         if (!plot) return null; plot.rental = true; e.construction.reservePlot(plot); s.plotResv = plot;
         return { plan: [{ t: 'move', x: plot.door.x, z: plot.door.z }, { t: 'found', plot }], obj: 'Kiralık eve yatırım yapıyor', reason: 'Konut sıkıntısı var: kiralık ev kira getirecek.' };
       }
       case 'foundHouse': {
-        const plot = e.construction.findPlot('house'); s.cooldown.house = e.time + 300;
+        const plot = e.construction.findPlot('house', s.faction); s.cooldown.house = e.time + 300;
         if (!plot) return null; e.construction.reservePlot(plot); s.plotResv = plot;
         return { plan: [{ t: 'move', x: plot.door.x, z: plot.door.z }, { t: 'found', plot }], obj: 'Ev için arsa alıyor', reason: 'Barınağa ihtiyacı var; boş oda yok.' };
       }
@@ -202,6 +203,7 @@ export class AgentAI {
         let best = null, bs = -Infinity;
         for (const o of e.sims) {
           if (o === s || o.hidden || o.sleeping || o.jailed) continue;
+          if (o.faction !== s.faction && (!e.diplo.canTrade() || e.rng.chance(0.6))) continue; // ırklar arası dostluk yalnız barışta
           const d = Math.sqrt(dist2(s.x, s.z, o.x, o.z)); if (d > 45) continue;
           const aff = s.affinity(o.id); if (aff < -15) continue;
           const free = o.action === 'idle' || o.action === 'socialize' || o.action === 'rest';
@@ -209,7 +211,7 @@ export class AgentAI {
           const sc = aff / 20 - d / 15 + (free ? 2 : 0) + sim * 1.2 + e.rng.next();
           if (sc > bs) { bs = sc; best = o; }
         }
-        if (!best) { const a = e.rng.next() * 6.28; return { plan: [{ t: 'move', x: W.tc.x + Math.cos(a) * 7, z: W.tc.z + Math.sin(a) * 7 }, { t: 'idle', dur: 30, anim: 'idle' }], obj: 'Arkadaş arıyor', reason: 'Yakında konuşacak kimse yok.' }; }
+        if (!best) { const a = e.rng.next() * 6.28; return { plan: [{ t: 'move', x: e.centerOf(s).x + Math.cos(a) * 7, z: e.centerOf(s).z + Math.sin(a) * 7 }, { t: 'idle', dur: 30, anim: 'idle' }], obj: 'Arkadaş arıyor', reason: 'Yakında konuşacak kimse yok.' }; }
         return { plan: [{ t: 'social', p: best.id, dur: 40 }], obj: `${ek(best.label, 'ins')} sohbet ediyor`, reason: `Sosyal ihtiyaç ${Math.round(s.social)}${s.affinity(best.id) > 20 ? ` — ${best.first} bir arkadaş` : ''}.` };
       }
       case 'learn': {
@@ -221,10 +223,10 @@ export class AgentAI {
       }
       case 'idle': {
         const a = e.rng.next() * 6.28, r = 5 + e.rng.next() * 16;
-        return { plan: [{ t: 'move', x: W.tc.x + Math.cos(a) * r, z: W.tc.z + Math.sin(a) * r }, { t: 'idle', dur: 25 + e.rng.int(0, 30), anim: e.rng.chance(0.4) ? 'rest' : 'idle' }], obj: 'Kasabada dolaşıyor', reason: 'Acil bir işi yok.' };
+        return { plan: [{ t: 'move', x: e.centerOf(s).x + Math.cos(a) * r, z: e.centerOf(s).z + Math.sin(a) * r }, { t: 'idle', dur: 25 + e.rng.int(0, 30), anim: e.rng.chance(0.4) ? 'rest' : 'idle' }], obj: 'Kasabada dolaşıyor', reason: 'Acil bir işi yok.' };
       }
     }
-    return e.morality.build(s, key, ctx);
+    return e.morality.build(s, key, ctx) || e.health.build(s, key);
   }
   // ---------------- kesinti ve temizlik ----------------
   abort(s) {
@@ -238,11 +240,12 @@ export class AgentAI {
       s.carry = { items: {}, owner: null };
     }
     if (s.plotResv) { e.construction.releasePlot(s.plotResv); s.plotResv = null; }
+    if (s.carryCorpse != null) e.health.dropCorpse(s);
     s.hidden = false; s.sleeping = false; s.plan = []; s.face = null;
   }
   interrupt(s) {
     const e = this.e, t = e.minuteOfDay, a = s.action;
-    if (a === 'jailed') return;
+    if (a === 'jailed' || a === 'raid' || a === 'defend') return;
     const night = t >= 22 * 60 || t < 5 * 60;
     const step = s.plan[0];
     const busyWork = step && (step.t === 'produce' || step.t === 'build' || step.t === 'rob' || InventorySystem.count(s.carry.items) > 0);
@@ -449,7 +452,8 @@ export class AgentAI {
         }
         s.anim = 'talk'; s.face = { x: o.x, z: o.z };
         s.social = Math.min(100, s.social + 0.55); s.befriend(o.id, 0.06); o.befriend(s.id, 0.06);
-        e.morality.contagion(s, o);
+        e.morality.contagion(s, o); e.health.contact(s, o);
+        if (o.faction !== s.faction) e.diplo.onFriendly(s, o);
         st.k = (st.k || 0) + 1; return st.k >= st.dur ? DONE : RUN;
       }
       case 'apply': {
@@ -495,6 +499,8 @@ export class AgentAI {
         return st.k >= st.dur ? DONE : RUN;
       }
     }
+    if (st.t === 'raid' || st.t === 'defend') return e.diplo.runStep(s, st, RUN, DONE, FAIL);
+    if (st.t === 'pickCorpse' || st.t === 'bury') return e.health.runStep(s, st, RUN, DONE, FAIL);
     return e.morality.runStep(s, st, RUN, DONE, FAIL);
   }
 }

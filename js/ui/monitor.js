@@ -4,13 +4,14 @@
 // =====================================================================
 import { DAY, GOODS, GOOD_KEYS, BTYPES, KIND_DEF, ALIGN, MORAL_TRAITS, MORAL_KEYS, SEASONS, alignOf, fmtMoney, fmtTime, pad3, PERS_TR, roleTr } from '../core/constants.js';
 import { WEATHER_TR, WEATHER_ICON } from '../sim/engine.js';
+import { DIPLO_TR } from '../sim/war.js';
 import { ChartKit, VIZ } from './charts.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = v => Math.round(v).toLocaleString('tr-TR');
 const dayLabel = s => `G${Math.floor(s.t / DAY) + 1} ${fmtTime(s.t)}`;
 const ACTION_TR = { sleep: 'Uyuyor', rest: 'Dinleniyor', eat: 'Yiyor', buyFood: 'Yiyecek alıyor', forage: 'Topluyor', work: 'Çalışıyor', manageSite: 'Şantiye yönetiyor', ownerWork: 'İşletmesinde', buildHouse: 'Ev yapıyor',
-  findJob: 'İş arıyor', gather: 'Hammadde topluyor', sell: 'Satıyor', found: 'İşletme kuruyor', invest: 'Yatırım yapıyor', firewood: 'Odun getiriyor', inject: 'Sermaye aktarıyor', rent: 'Kiralıyor', rental: 'Kiralık ev yapıyor',
+  findJob: 'İş arıyor', raid: '📯 Baskında', defend: '🛡️ Savunmada', sickRest: '🤒 Hasta yatağında', gather: 'Hammadde topluyor', sell: 'Satıyor', found: 'İşletme kuruyor', invest: 'Yatırım yapıyor', firewood: 'Odun getiriyor', inject: 'Sermaye aktarıyor', rent: 'Kiralıyor', rental: 'Kiralık ev yapıyor',
   foundHouse: 'Arsa alıyor', socialize: 'Sohbet ediyor', learn: 'Çıraklık', idle: 'Boşta', steal: '🗝️ Çalıyor', rob: '🌙 Soyuyor', assault: '👊 Saldırıyor', charity: '🤲 Sadaka', feed: '🍞 Doyuruyor', volunteer: '🔨 Gönüllü', donate: '🏛️ Bağış', jailed: '⛓️ Prangada' };
 export const actionTr = a => ACTION_TR[a] || a;
 const STATE_TR = { construction: 'İnşaatta', operational: 'Faal', abandoned: 'Kapalı' };
@@ -27,9 +28,9 @@ export class Monitor {
     const sel = $('#priceSel'); sel.innerHTML = GOOD_KEYS.map(g => `<option value="${g}">${GOODS[g].name}</option>`).join(''); sel.value = 'bread';
     sel.addEventListener('change', () => { this.priceGood = sel.value; this.draw(); });
     $('#alignLegend').innerHTML = ALIGN.map(a => `<span><i style="background:${a.color}"></i>${a.name}</span>`).join('');
-    $('#simFilter').innerHTML = [['all', 'Tümü'], ...ALIGN.map(a => [a.key, a.name]), ['jailed', '⛓️ Prangada'], ['homeless', 'Evsiz'], ['unemployed', 'İşsiz']].map(([k, n]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
+    $('#simFilter').innerHTML = [['all', 'Tümü'], ['human', '🛡️ İnsan'], ['orc', '🪓 Ork'], ['sick', '🤒 Hasta'], ...ALIGN.map(a => [a.key, a.name]), ['jailed', '⛓️ Prangada'], ['homeless', 'Evsiz'], ['unemployed', 'İşsiz']].map(([k, n]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
     $('#simFilter').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; this.simAlign = b.dataset.f; $('#simFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); this.renderSims(); });
-    $('#evFilter').innerHTML = [['all', 'Tümü'], ['good', 'İyilik'], ['crime', 'Suç'], ['econ', 'Ekonomi'], ['build', 'İnşaat'], ['work', 'İş'], ['life', 'Yaşam'], ['trade', 'Ticaret']].map(([k, n]) => `<button data-c="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
+    $('#evFilter').innerHTML = [['all', 'Tümü'], ['good', 'İyilik'], ['crime', 'Suç'], ['econ', 'Ekonomi'], ['build', 'İnşaat'], ['work', 'İş'], ['life', 'Yaşam'], ['war', '⚔️ Savaş'], ['death', '💀 Ölüm'], ['trade', 'Ticaret']].map(([k, n]) => `<button data-c="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
     $('#evFilter').addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; this.evCat = b.dataset.c; $('#evFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); this.renderEvents(); });
     for (const id of ['#simSearch', '#bizSearch', '#evSearch']) $(id).addEventListener('input', () => this.renderTab());
     $('#simTable').addEventListener('click', ev => {
@@ -60,7 +61,9 @@ export class Monitor {
     const n0 = v => num(v);
     if (this.tab === 'overview') {
       this.kpis();
-      L('chPop', [{ name: 'Nüfus', v: s => s.pop, col: VIZ.s1 }], n0);
+      L('chPop', [{ name: 'İnsanlar', v: s => s.humans ?? s.pop, col: VIZ.s1 }, { name: 'Orklar', v: s => s.orcs ?? 0, col: VIZ.s2 }], n0);
+      L('chRel', [{ name: 'İlişki', v: s => s.rel ?? 0, col: VIZ.s1 }], v => v.toFixed(0), { min: -100, max: 100, zero: true });
+      L('chHealth', [{ name: 'Hasta', v: s => s.sick ?? 0, col: VIZ.s1 }, { name: 'Ceset', v: s => s.corpses ?? 0, col: VIZ.s2 }, { name: 'Ölüm', v: s => s.deaths ?? 0, col: VIZ.s3 }], n0);
       L('chEmp', [{ name: 'Ücretli', v: s => s.employed, col: VIZ.s1 }, { name: 'Sahip', v: s => s.owners, col: VIZ.s2 }, { name: 'İşsiz', v: s => s.unemployed, col: VIZ.s3 }], n0);
       L('chMoralAvg', [{ name: 'Ahlak', v: s => s.moral ?? 0, col: VIZ.s1 }, { name: 'İtibar', v: s => s.rep ?? 50, col: VIZ.s2 }], v => v.toFixed(0), { min: -20, max: 100, zero: true });
       L('chNeeds', [{ name: 'Tokluk', v: s => s.avgHunger, col: VIZ.s1 }, { name: 'Enerji', v: s => s.avgEnergy ?? 0, col: VIZ.s2 }], n0, { min: 0, max: 100 });
@@ -111,7 +114,9 @@ export class Monitor {
     const d = (a, b) => { const v = a - b; return (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + (Math.abs(v) < 10 ? v.toFixed(1).replace('.0', '') : Math.round(v)); };
     const ms = e.morality.snapshot();
     this.setHtml('#kpis', [
-      this.kpiTile('Nüfus', c.pop, `24 saatte ${d(c.pop, dayAgo.pop)}`, c.pop - dayAgo.pop),
+      this.kpiTile('Nüfus', c.pop, `${c.humans} insan · ${c.orcs} ork · 24 saatte ${d(c.pop, dayAgo.pop)}`, c.pop - dayAgo.pop),
+      this.kpiTile('Diplomasi', DIPLO_TR[e.diplo.state], `ilişki ${Math.round(e.diplo.rel)} · ${e.diplo.raids.length} baskın`),
+      this.kpiTile('Ölüm', e.health.totalDeaths, `${e.health.buried} gömüldü · ${c.corpses} sokakta · ${c.sick} hasta`, -c.corpses),
       this.kpiTile('İstihdam oranı', '%' + Math.round((c.employed + c.owners) / Math.max(1, c.pop) * 100), `${c.employed} ücretli · ${c.owners} sahip`),
       this.kpiTile('Faal işletme', c.businesses, `${c.sites} inşaat · ${c.houses} ev`),
       this.kpiTile('Para arzı', fmtMoney(m.total), `hazine ${fmtMoney(m.treasury)}`),
@@ -134,9 +139,9 @@ export class Monitor {
   renderSims() {
     const e = this.e, q = this.$('#simSearch').value.trim().toLocaleLowerCase('tr'), F = this.simAlign;
     let rows = e.sims.map(s => ({ s, id: s.id, name: s.label, prof: s.profession, money: s.money, hunger: s.hunger, energy: s.energy, moral: s.morality, rep: s.reputation, trait: s.moralTrait,
-      crimes: s.crimes, good: s.goodDeeds, act: actionTr(s.action), home: s.homeId != null ? 1 : 0, pers: PERS_TR[s.primary] }));
+      crimes: s.crimes, good: s.goodDeeds, race: s.faction === 'orc' ? 'Ork' : 'İnsan', hp: s.hp, sick: s.sick, act: actionTr(s.action), home: s.homeId != null ? 1 : 0, pers: PERS_TR[s.primary] }));
     rows = rows.filter(r => {
-      if (F === 'jailed' && !r.s.jailed) return false; if (F === 'homeless' && r.home) return false;
+      if (F === 'jailed' && !r.s.jailed) return false; if ((F === 'human' || F === 'orc') && r.s.faction !== F) return false; if (F === 'sick' && r.s.sick <= 0) return false; if (F === 'homeless' && r.home) return false;
       if (F === 'unemployed' && (r.s.employerId != null || r.s.owned.length)) return false;
       if (ALIGN.some(a => a.key === F) && r.s.align.key !== F) return false;
       if (q && !(`${r.name} ${r.s.name} ${r.prof} ${r.act} ${r.s.objective}`).toLocaleLowerCase('tr').includes(q)) return false; return true;
@@ -146,8 +151,8 @@ export class Monitor {
     this.$('#simCount').textContent = `${rows.length} / ${e.sims.length} Sim`;
     const bar = (v, col) => `<span style="display:inline-block;width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:6px"><i style="display:block;height:100%;width:${Math.max(0, Math.min(100, v))}%;background:${col};border-radius:3px"></i></span>${Math.round(v)}`;
     this.table(this.$('#simTable'), [
-      { k: 'id', n: '#', num: true, f: r => pad3(r.id) }, { k: 'name', n: 'Sim', f: r => esc(r.s.name) }, { k: 'prof', n: 'Meslek' }, { k: 'pers', n: 'Kişilik' },
-      { k: 'money', n: 'Para', num: true, f: r => fmtMoney(r.money) }, { k: 'hunger', n: 'Tokluk', f: r => bar(r.hunger, r.hunger < 25 ? '#dc3c3d' : VIZ.s1) }, { k: 'energy', n: 'Enerji', f: r => bar(r.energy, VIZ.s3) },
+      { k: 'id', n: '#', num: true, f: r => pad3(r.id) }, { k: 'name', n: 'Ad', f: r => esc(r.s.name) }, { k: 'race', n: 'Irk', f: r => r.s.faction === 'orc' ? '🪓 Ork' : '🛡️ İnsan' }, { k: 'prof', n: 'Meslek' }, { k: 'pers', n: 'Kişilik' },
+      { k: 'money', n: 'Para', num: true, f: r => fmtMoney(r.money) }, { k: 'hunger', n: 'Tokluk', f: r => bar(r.hunger, r.hunger < 25 ? '#dc3c3d' : VIZ.s1) }, { k: 'energy', n: 'Enerji', f: r => bar(r.energy, VIZ.s3) }, { k: 'hp', n: 'Can', f: r => bar(r.hp, r.hp < 40 ? '#dc3c3d' : '#0aac23') }, { k: 'sick', n: 'Hastalık', num: true, f: r => r.sick > 0 ? `<span style="color:#f18a59">${Math.round(r.sick)}</span>` : '—' },
       { k: 'moral', n: 'Ahlak', num: true, f: r => `<span class="pill" style="background:${r.s.align.color}">${Math.round(r.moral)}</span>` }, { k: 'trait', n: 'Özellik', f: r => `${MORAL_TRAITS[r.trait].icon} ${MORAL_TRAITS[r.trait].name}` },
       { k: 'rep', n: 'İtibar', num: true, f: r => Math.round(r.rep) }, { k: 'crimes', n: 'Suç', num: true }, { k: 'good', n: 'İyilik', num: true }, { k: 'home', n: 'Ev', f: r => r.home ? '🏠' : '—' },
       { k: 'act', n: 'Şu an', f: r => `${esc(r.act)} <small class="muted">${esc(r.s.objective)}</small>` },
@@ -155,13 +160,13 @@ export class Monitor {
   }
   renderBiz() {
     const e = this.e, q = this.$('#bizSearch').value.trim().toLocaleLowerCase('tr');
-    let rows = e.buildings.filter(b => b.isBusiness).map(b => { const o = b.owner; return { b, id: b.id, name: b.name, kind: b.def.name, state: STATE_TR[b.state] || b.state, money: b.money, profit: b.profitYesterday, staff: b.filled(), jobs: b.jobs.length, stock: b.stockValue(), owner: o ? o.label : 'Kasaba', om: o ? o.morality : 0, robbed: b.robbedTimes }; });
+    let rows = e.buildings.filter(b => b.isBusiness).map(b => { const o = b.owner; return { b, id: b.id, name: b.name, kind: b.def.name, state: STATE_TR[b.state] || b.state, money: b.money, profit: b.profitYesterday, staff: b.filled(), jobs: b.jobs.length, stock: b.stockValue(), owner: o ? o.label : 'Kasaba', om: o ? o.morality : 0, robbed: b.robbedTimes, race: b.faction }; });
     if (q) rows = rows.filter(r => `${r.name} ${r.kind} ${r.owner}`.toLocaleLowerCase('tr').includes(q));
     const k = this.bizSort.k, dir = this.bizSort.dir;
     rows.sort((a, b) => (typeof a[k] === 'string' ? a[k].localeCompare(b[k], 'tr') : a[k] - b[k]) * dir);
     this.$('#bizCount').textContent = `${rows.length} işletme`;
     this.table(this.$('#bizTable'), [
-      { k: 'name', n: 'İşletme', f: r => `${KIND_DEF(r.b.kind).icon} ${esc(r.name)}` }, { k: 'kind', n: 'Tür' }, { k: 'state', n: 'Durum', f: r => r.b.state === 'construction' ? `İnşaatta %${Math.round(r.b.progress * 100)}` : esc(r.state) },
+      { k: 'name', n: 'İşletme', f: r => `${KIND_DEF(r.b.kind).icon} ${esc(r.name)}` }, { k: 'kind', n: 'Tür' }, { k: 'race', n: 'Irk', f: r => r.b.faction === 'orc' ? '🪓 Ork' : '🛡️ İnsan' }, { k: 'state', n: 'Durum', f: r => r.b.state === 'construction' ? `İnşaatta %${Math.round(r.b.progress * 100)}` : esc(r.state) },
       { k: 'money', n: 'Kasa', num: true, f: r => fmtMoney(r.money) }, { k: 'profit', n: 'Dünkü kâr', num: true, f: r => `<span style="color:${r.profit >= 0 ? '#8fd99a' : '#ffb3b3'}">${(r.profit >= 0 ? '+' : '') + fmtMoney(r.profit)}</span>` },
       { k: 'staff', n: 'Personel', num: true, f: r => `${r.staff}/${r.jobs}` }, { k: 'stock', n: 'Stok değeri', num: true, f: r => fmtMoney(r.stock) },
       { k: 'owner', n: 'Sahibi' }, { k: 'om', n: 'Sahip ahlakı', num: true, f: r => `<span class="pill" style="background:${alignOf(r.om).color}">${Math.round(r.om)}</span>` }, { k: 'robbed', n: 'Soyulma', num: true },

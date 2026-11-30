@@ -22,6 +22,18 @@ const RULES = {
   arrive:   { cat: 'life', lvl: 'info', snd: 'alert', agg: 'arrive', title: '🧳 Yeni göçmen', many: n => `🧳 ${n} göçmen geldi` },
   season:   { cat: 'life', lvl: 'info', snd: 'season', title: '🍂 Mevsim değişti' },
   storm:    { cat: 'life', lvl: 'warn', snd: 'warn', title: '⛈️ Fırtına' },
+  death:    { cat: 'death', lvl: 'bad', snd: 'death', agg: 'death', title: '💀 Ölüm', many: n => `💀 ${n} kişi öldü` },
+  killed:   { cat: 'war', lvl: 'bad', snd: 'death', agg: 'killed', title: '☠️ Savaşta ölüm', many: n => `☠️ ${n} savaşçı öldü` },
+  burial:   { cat: 'death', lvl: 'info', snd: 'burial', agg: 'burial', title: '⚰️ Cenaze', many: n => `⚰️ ${n} cenaze kaldırıldı` },
+  sick:     { cat: 'death', lvl: 'warn', snd: 'warn', agg: 'sick', title: '🤒 Hastalık', many: n => `🤒 ${n} kişi hastalandı` },
+  raid:     { cat: 'war', lvl: 'bad', snd: 'warhorn', title: '📯 Baskın!' },
+  raidEnd:  { cat: 'war', lvl: 'info', snd: 'alert', title: '🏳️ Baskın sona erdi' },
+  looted:   { cat: 'war', lvl: 'bad', snd: 'crime', agg: 'looted', title: '🔥 Yağma', many: n => `🔥 ${n} işletme yağmalandı` },
+  war:      { cat: 'war', lvl: 'bad', snd: 'warhorn', title: '⚔️ Savaş ilan edildi' },
+  tension:  { cat: 'war', lvl: 'warn', snd: 'warn', title: '⚠️ Gerginlik' },
+  peace:    { cat: 'war', lvl: 'good', snd: 'peace', title: '🕊️ Barış' },
+  treaty:   { cat: 'war', lvl: 'good', snd: 'peace', title: '📜 Ateşkes' },
+  incident: { cat: 'war', lvl: 'warn', snd: 'alert', agg: 'incident', title: '🔥 Sınır olayı', many: n => `🔥 ${n} sınır olayı` },
 };
 
 export class AlertManager {
@@ -72,6 +84,10 @@ export class AlertManager {
       this.threshold('hunger', avgH < 30, avgH > 42, { ...W, title: '🍞 Açlık tehlikesi' }, `Ortalama tokluk ${Math.round(avgH)}'e düştü. Yiyecek üretimi yetersiz.`, null, now);
       this.threshold('homeless', e.day > 2 && homeless > n * 0.3, homeless < n * 0.2, { ...W, title: '🏚️ Konut krizi' }, `${homeless} Sim evsiz (%${Math.round(homeless / n * 100)}).`, null, now);
       this.threshold('treasury', e.economy.treasury.money < 100, e.economy.treasury.money > 250, { ...W, title: '🏛️ Hazine tükeniyor' }, `Hazinede yalnızca ${fmtMoney(e.economy.treasury.money)} kaldı; yoksul yardımı durabilir.`, null, now);
+      const cor = e.health.corpses.length, sick = e.sims.filter(s => s.sick > 0).length;
+      const broke = e.buildings.some(b => b.kind === 'undertaker' && b.state === 'operational' && e.economy.treasuryOf(b.faction).money < e.cfg.health.burialFee);
+      this.threshold('unburied', cor >= 4, cor < 2, { cat: 'death', lvl: 'bad', snd: 'warn', title: '🪦 Ölüler sokakta' }, broke ? `Hazine cenaze ücretini ödeyemiyor; ${cor} ceset sokakta çürüyor — salgın riski!` : `${cor} ceset gömülmeyi bekliyor${e.buildings.some(b => b.kind === 'undertaker' && b.state === 'operational') ? '' : ' (henüz Cenaze Evi yok)'}.`, null, now);
+      this.threshold('plague', sick > n * 0.12 && sick >= 5, sick < n * 0.05, { cat: 'death', lvl: 'bad', snd: 'warn', title: '☣️ Salgın' }, `${sick} kişi hasta (%${Math.round(sick / n * 100)}). Çürüyen cesetler ve açlık hastalığı yayıyor.`, null, now);
       const T = e.morality.today;
       this.threshold('crimewave', T.crime >= 15 && T.crime > T.good * 2, T.crime < 5, { ...W, lvl: 'bad', title: '🌑 Suç dalgası' }, `Bugün ${T.crime} suç işlendi, yalnızca ${T.good} iyilik yapıldı.`, null, now);
       const ms = Math.floor(e.sims.length / 50) * 50;

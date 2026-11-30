@@ -1,15 +1,16 @@
 // =====================================================================
 // SIM AJANI (tek bir otonom bireyin durumu)
 // =====================================================================
-import { FIRST_NAMES, FIRST_NAMES_TR, SURNAMES, SURNAMES_TR, SKILLS, PERSONALITIES, MORAL_TRAITS, InventorySystem, r2, clamp, pad3, alignOf } from '../core/constants.js';
+import { FIRST_NAMES, FIRST_NAMES_TR, SURNAMES, SURNAMES_TR, FIRST_NAMES_ORC, SURNAMES_ORC, SKILLS, PERSONALITIES, MORAL_TRAITS, InventorySystem, r2, clamp, pad3, alignOf } from '../core/constants.js';
 
 export class SimAgent {
-  constructor(engine, id, rng, x, z) {
-    this.e = engine; this.id = id; this.isSim = true;
+  constructor(engine, id, rng, x, z, faction = 'human') {
+    this.e = engine; this.id = id; this.isSim = true; this.faction = faction;
     const nm = engine.cfg.names;
     const tr = nm === 'turkish' || (nm === 'mixed' && rng.chance(0.5));
-    this.first = rng.pick(tr ? FIRST_NAMES_TR : FIRST_NAMES); this.last = rng.pick(tr ? SURNAMES_TR : SURNAMES);
-    this.name = `${this.first} ${this.last}`; this.label = `Sim #${pad3(id)} ${this.first}`;
+    if (faction === 'orc') { this.first = rng.pick(FIRST_NAMES_ORC); this.last = rng.pick(SURNAMES_ORC); }
+    else { this.first = rng.pick(tr ? FIRST_NAMES_TR : FIRST_NAMES); this.last = rng.pick(tr ? SURNAMES_TR : SURNAMES); }
+    this.name = `${this.first} ${this.last}`; this.label = `${faction === 'orc' ? 'Ork' : 'Sim'} #${pad3(id)} ${this.first}`;
     this.x = x; this.z = z; this.prevX = x; this.prevZ = z; this.heading = rng.next() * 6.28; this.lastCell = -1;
     this.money = 0; this.inv = {}; this.carry = { items: {}, owner: null };
     this.hunger = rng.range(60, 95); this.energy = rng.range(60, 100); this.shelter = rng.range(30, 60); this.social = rng.range(40, 90);
@@ -25,7 +26,8 @@ export class SimAgent {
     this.anim = 'idle'; this.moving = false; this.hidden = false; this.sleeping = false; this.face = null;
     this.starveMin = 0; this.fails = 0; this.cooldown = {}; this.thoughts = []; this.resv = []; this.nodeResv = -1; this.refund = null; this.plotResv = null;
     this.speedMul = rng.range(0.92, 1.08);
-    this.look = { height: rng.range(0.9, 1.1), girth: rng.range(0.88, 1.18), skin: rng.int(0, 4), shirt: rng.int(0, 11), pants: rng.int(0, 5), hat: rng.int(0, 4), hair: rng.int(0, 4) };
+    this.hp = 100; this.sick = 0; this.hurtT = -99; // can (savaş) ve hastalık
+    this.look = { orc: faction === 'orc', height: faction === 'orc' ? rng.range(1.1, 1.25) : rng.range(0.9, 1.1), girth: faction === 'orc' ? rng.range(1.15, 1.4) : rng.range(0.88, 1.18), skin: rng.int(0, 4), shirt: rng.int(0, 11), pants: rng.int(0, 5), hat: rng.int(0, 4), hair: rng.int(0, 4) };
     // --- ahlak ---
     this.morality = 0; this.moralTrait = 'pragmatic'; this.reputation = 50;
     this.crimes = 0; this.goodDeeds = 0; this.caught = 0; this.jailUntil = 0; this.victimOf = 0; this.helpedBy = 0;

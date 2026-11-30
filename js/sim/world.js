@@ -30,7 +30,7 @@ export class WorldManager {
     h += Math.pow(Math.max(0, n.fbm(x * 0.022 + 77, z * 0.022 - 30, 3) - 0.55), 1.5) * 40 * H;
     const e = Math.max(Math.abs(x), Math.abs(z)) / HALF;
     h += smooth(0.72, 1.0, e) * 22;
-    const tdx = x - this.tc.x, tdz = z - this.tc.z, td = Math.sqrt(tdx * tdx + tdz * tdz);
+    const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) * 1.15 : 1e9);
     h = lerp(2.4 + n.fbm(x * 0.05, z * 0.05, 2) * 0.8, h, smooth(26, 62, td));
     h = Math.max(h, 0.9);
     const d = Math.abs(x - this.riverX(z)), w = (5.5 + this.noise2.n(z * 0.03, 3) * 2.5) * this.opts.river;
@@ -40,7 +40,7 @@ export class WorldManager {
   }
   generate() {
     const rng = this.rng, O = this.opts;
-    this.tc = { x: -42, z: 4 };
+    this.tc = { x: -42, z: 4 }; this.oc = { x: 80, z: -8 }; // insan kasabası / ork obası (nehrin doğusu)
     for (let vj = 0; vj <= N; vj++) for (let vi = 0; vi <= N; vi++) {
       const x = vi * CELL - HALF, z = vj * CELL - HALF;
       this.vh[vj * (N + 1) + vi] = this.rawHeight(x, z);
@@ -55,7 +55,8 @@ export class WorldManager {
       this.bridges.push({ j, i0: Math.min(...cells) - 1, i1: Math.max(...cells) + 1, z: cellX(j) });
       for (const i of [Math.min(...cells) - 1, Math.max(...cells) + 1]) if (i >= 0 && i < N) this.bridge[idx(i, j)] = 1;
     }
-    this.tcCell = { i: toCell(this.tc.x), j: toCell(this.tc.z) };
+    this.tcCell = { i: toCell(this.tc.x), j: toCell(this.tc.z) }; this.ocCell = { i: toCell(this.oc.x), j: toCell(this.oc.z) };
+    this.centers = { human: this.tc, orc: this.oc }; this.centerCells = { human: this.tcCell, orc: this.ocCell };
     // ---- kaynaklar ----
     const n = this.noise2;
     const tryNode = (i, j, type) => {
@@ -67,7 +68,7 @@ export class WorldManager {
     const fo = O.forest;
     for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       const x = cellX(i), z = cellX(j);
-      const td = Math.hypot(x - this.tc.x, z - this.tc.z);
+      const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) : 1e9);
       if (td < 22) continue;
       const dens = n.fbm(x * 0.028 + 100, z * 0.028 - 50, 4);
       const p = (dens - 0.48 / Math.max(0.3, Math.sqrt(fo))) * 2.2 * fo * smooth(22, 40, td);
@@ -76,7 +77,7 @@ export class WorldManager {
     }
     for (let k = 0; k < O.rocks * 6 && this.count('rock') < O.rocks; k++) {
       const i = rng.int(2, N - 3), j = rng.int(2, N - 3); const x = cellX(i), z = cellX(j);
-      const td = Math.hypot(x - this.tc.x, z - this.tc.z);
+      const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) : 1e9);
       if (td < 24) continue;
       if (this.ch[idx(i, j)] > 3.5 || rng.chance(0.25)) tryNode(i, j, 'rock');
     }
@@ -84,7 +85,7 @@ export class WorldManager {
     const cands = [];
     for (let k = 0; k < 4000; k++) {
       const i = rng.int(6, N - 7), j = rng.int(6, N - 7), x = cellX(i), z = cellX(j);
-      const td = Math.hypot(x - this.tc.x, z - this.tc.z);
+      const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) : 1e9);
       if (td > 40 && td < 120 && this.ch[idx(i, j)] > 3 * Math.min(1, O.hills)) cands.push({ i, j, h: this.ch[idx(i, j)] + rng.next() * 3 });
     }
     cands.sort((a, b) => b.h - a.h);
@@ -98,7 +99,7 @@ export class WorldManager {
     this.ironCenters = centers;
     for (let k = 0; k < O.berries * 25 && this.count('berry') < O.berries; k++) {
       const i = rng.int(2, N - 3), j = rng.int(2, N - 3), x = cellX(i), z = cellX(j);
-      const td = Math.hypot(x - this.tc.x, z - this.tc.z);
+      const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) : 1e9);
       if (td < 14 || td > 95) continue;
       const dens = n.fbm(x * 0.028 + 100, z * 0.028 - 50, 4);
       if (dens > 0.38 && dens < 0.6) tryNode(i, j, 'berry');
@@ -151,7 +152,9 @@ export class WorldManager {
   }
   groundAt(x, z) { const c = idx(toCell(x), toCell(z)); const h = this.heightAt(x, z); return this.bridge[c] ? Math.max(h, 0.75) : h; }
   passable(c) { return this.bridge[c] === 1 || (!this.water[c] && !this.blocked[c] && !this.steep[c]); }
-  isFree(i, j, s, margin = 1) {
+  // taraf: insanlar nehrin batısına, orklar doğusuna yerleşir (birbirinin topraklarına yerleşemez)
+  sideOf(x, z) { return x > this.riverX(z) ? 'orc' : 'human'; }
+  isFree(i, j, s, margin = 1, faction = 'human') {
     if (i - margin < 1 || j - margin < 1 || i + s + margin >= N - 1 || j + s + margin >= N - 1) return false;
     let hmin = 1e9, hmax = -1e9;
     for (let y = j - margin; y < j + s + margin; y++) for (let x = i - margin; x < i + s + margin; x++) {
@@ -166,7 +169,9 @@ export class WorldManager {
     }
     if (hmax - hmin > 3) return false;
     const ci = i + s / 2, cj = j + s / 2;
-    if (Math.hypot(ci - this.tcCell.i, cj - this.tcCell.j) < 6) return false;
+    if (Math.hypot(ci - this.tcCell.i, cj - this.tcCell.j) < 6 || Math.hypot(ci - this.ocCell.i, cj - this.ocCell.j) < 6) return false;
+    const wx = (ci + 0.5) * CELL - HALF, wz = (cj + 0.5) * CELL - HALF, rx = this.riverX(wz);
+    if (faction === 'orc' ? wx < rx + 10 : wx > rx - 10) return false;
     return true;
   }
   reserve(i, j, s, v) { for (let y = j; y < j + s; y++) for (let x = i; x < i + s; x++) this.occ[idx(x, y)] = v; }

@@ -19,7 +19,7 @@ export class MarketSystem {
     InventorySystem.take(seller.inv, good, qty); InventorySystem.add(dest, good, qty);
     let tax = 0;
     if (seller.isBuilding) {
-      tax = r2(total * e.economy.taxRate); e.economy.transfer(seller, e.economy.treasury, tax); e.economy.taxTotal += tax;
+      tax = r2(total * e.economy.taxRate); e.economy.transfer(seller, e.economy.treasuryOf(seller.faction), tax); e.economy.taxTotal += tax;
       seller.revenueToday += total - tax; seller.soldHour[good] = (seller.soldHour[good] || 0) + qty; seller.lastSale[good] = e.time;
     }
     if (payer.isBuilding) {
@@ -32,13 +32,16 @@ export class MarketSystem {
     const who = x => x.isBuilding ? x.name : x.label;
     const buyerName = payer.isBuilding ? (actor && actor !== payer ? `${payer.name} (${actor.label} aracılığıyla)` : payer.name) : payer.label;
     const important = (payer.isSim && FOODS.includes(good)) || payer.isBuilding;
+    if (payer.faction && seller.faction && payer.faction !== seller.faction) e.diplo.onTrade(total, payer, seller);
     e.log.trade(`🛒 ${buyerName} ← ${who(seller)}: ${qty} ${gname(good)}, ${fmtMoney(total)}.`, important && e.rng.chance(0.5));
     return qty;
   }
-  findSeller(good, x, z, maxPrice, minQty, exclude) {
+  // farklı ırklar yalnızca barış zamanında ticaret yapar
+  ok(b, f) { return !f || b.faction === f || this.e.diplo.canTrade(); }
+  findSeller(good, x, z, maxPrice, minQty, exclude, f) {
     let best = null, bs = Infinity;
     for (const b of this.e.buildings) {
-      if (b === exclude || b.state !== 'operational' || !b.def.sells.includes(good)) continue;
+      if (b === exclude || b.state !== 'operational' || !b.def.sells.includes(good) || !this.ok(b, f)) continue;
       const a = b.avail(good); if (a < minQty) continue;
       const p = b.sellPriceOf(good); if (p > maxPrice) continue;
       const d = Math.sqrt(dist2(x, z, b.door.x, b.door.z));
@@ -50,20 +53,21 @@ export class MarketSystem {
     let best = null, bs = Infinity;
     for (const g of FOODS) {
       for (const b of this.e.buildings) {
-        if (b.state !== 'operational' || !b.def.sells.includes(g)) continue;
+        if (b.state !== 'operational' || !b.def.sells.includes(g) || !this.ok(b, sim.faction)) continue;
         const a = b.avail(g); if (a < 1) continue;
         const p = b.sellPriceOf(g); if (p > sim.money) continue;
         const d = Math.sqrt(dist2(sim.x, sim.z, b.door.x, b.door.z));
         // ahlaklı Sim'ler zalim sahiplerden alışverişten kaçınır
         const shun = sim.morality > 40 && b.greed() > 0.4 ? 1.25 : 1;
-        const sc = (p / GOODS[g].food) * (1 + d / 260) * shun; if (sc < bs) { bs = sc; best = { b, good: g, price: p, avail: a }; }
+        const sc = (p / GOODS[g].food) * (1 + d / 260) * shun * (b.faction !== sim.faction ? 1.3 : 1); if (sc < bs) { bs = sc; best = { b, good: g, price: p, avail: a }; }
       }
     }
     return best;
   }
-  findBuyer(good, x, z, minWant = 1) {
+  findBuyer(good, x, z, minWant = 1, f) {
     let best = null, bs = -Infinity;
     for (const b of this.e.buildings) {
+      if (!this.ok(b, f)) continue;
       const w = b.want(good); if (w < minWant) continue;
       const p = b.buyPriceOf(good); if (b.money < p) continue;
       const d = Math.sqrt(dist2(x, z, b.door.x, b.door.z));

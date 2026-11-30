@@ -23,6 +23,7 @@ export function initMaterials() {
     fire: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(5) }),
     lamp: std(0x3a2a18, { emissive: 0xffb050, emissiveIntensity: 0 }),
     pillory: std(0x6b4a2a),
+    hideWall: std(0x5e4630), hideRoof: std(0x3b2c20), bone: std(0xe6dcc4), orcBanner: std(0x8a1c1c), orcStone: std(0x4e4a44), orcWood: std(0x3e2a1a),
   });
 }
 export const GEO = {};

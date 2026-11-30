@@ -16,6 +16,7 @@ import { BuildingView } from './buildings.js';
 import { CharacterView } from './characters.js';
 import { Particles } from './particles.js';
 import { WeatherFX } from './weather.js';
+import { DeadView } from './dead.js';
 import { CameraController } from './camera.js';
 
 export const QUALITY = {
@@ -68,7 +69,9 @@ export class Renderer3D {
     this.goodFx = new Particles(S, 260, new THREE.Color(0xffd56a).multiplyScalar(3), true, true); this.crimeFx = new Particles(S, 260, new THREE.Color(0xff3030).multiplyScalar(2.5), true, false);
     this.weatherFx = gfx.weatherFx !== false ? new WeatherFX(S, Q.fx) : null;
     this.views = new Map();
-    this.makeBridges(); this.makeCamp(); this.makePillory();
+    this.dead = new DeadView(S); this.flies = new Particles(S, 300, 0x141210, false, false);
+    this.makeBridges(); this.makeCamp(W.tc, false); this.makePillory(W.tc);
+    if (engine.cfg.orcs.enabled) { this.makeCamp(W.oc, true); this.makePillory(W.oc); }
     // dinamik ışık havuzu: kameraya en yakın fenerlere gece atanır
     this.pool = []; for (let i = 0; i < Q.lights; i++) { const l = new THREE.PointLight(0xffa850, 0, 18, 1.7); S.add(l); this.pool.push(l); }
     this.poolT = 0;
@@ -112,19 +115,27 @@ export class Renderer3D {
       const m = new THREE.Mesh(mergeParts(list), MAT.plank); m.castShadow = true; m.receiveShadow = true; this.scene.add(m);
     }
   }
-  makeCamp() {
-    const W = this.engine.world, tc = W.tc, y = W.heightAt(tc.x, tc.z), list = [];
+  makeCamp(tc, orc) {
+    const W = this.engine.world, y = W.heightAt(tc.x, tc.z), list = [];
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; list.push([GEO.cyl, trs(tc.x + Math.cos(a) * 0.55, y + 0.15, tc.z + Math.sin(a) * 0.55, Math.PI / 2, a, 0, 0.18, 1.2, 0.18)]); }
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; list.push([GEO.rock, trs(tc.x + Math.cos(a) * 1.15, y + 0.1, tc.z + Math.sin(a) * 1.15, 0, a, 0, 0.35, 0.35, 0.35)]); }
     const logs = new THREE.Mesh(mergeParts(list), MAT.darkWood); logs.castShadow = true; this.scene.add(logs);
-    this.fire = new THREE.Mesh(GEO.cone, MAT.fire); this.fire.position.set(tc.x, y + 0.55, tc.z); this.scene.add(this.fire);
-    this.fireLight = new THREE.PointLight(0xff9a40, 0, 34, 1.5); this.fireLight.position.set(tc.x, y + 1.6, tc.z); this.fireLight.castShadow = this.Q.lights >= 8; this.fireLight.shadow.mapSize.set(512, 512); this.fireLight.shadow.bias = -0.002; this.scene.add(this.fireLight);
+    const fire = new THREE.Mesh(GEO.cone, MAT.fire); fire.position.set(tc.x, y + 0.55, tc.z); this.scene.add(fire);
+    const fl = new THREE.PointLight(0xff9a40, 0, 34, 1.5); fl.position.set(tc.x, y + 1.6, tc.z); fl.castShadow = !orc && this.Q.lights >= 8; fl.shadow.mapSize.set(512, 512); fl.shadow.bias = -0.002; this.scene.add(fl);
+    (this.fires = this.fires || []).push({ fire, light: fl });
+    if (!orc) { this.fire = fire; this.fireLight = fl; }
+    else { // ork totemi: üst üste kafatasları ve kırmızı sancak
+      const tot = []; for (let k = 0; k < 4; k++) tot.push([GEO.cyl, trs(tc.x + 3, y + 0.6 + k * 1.1, tc.z + 3, 0, k, 0, 0.7 - k * 0.08, 1.1, 0.7 - k * 0.08)]);
+      const tm = new THREE.Mesh(mergeParts(tot), MAT.orcWood); tm.castShadow = true; this.scene.add(tm);
+      const sk = new THREE.Mesh(GEO.sphere, MAT.bone); sk.position.set(tc.x + 3, y + 5.0, tc.z + 3); sk.scale.set(0.6, 0.65, 0.6); this.scene.add(sk);
+      const bn = new THREE.Mesh(GEO.box, MAT.orcBanner); bn.position.set(tc.x + 3.5, y + 4, tc.z + 3); bn.scale.set(0.9, 1.6, 0.05); bn.castShadow = true; this.scene.add(bn);
+    }
     const tents = []; const r = new RNG(11);
     for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + 0.4, d = 10 + r.next() * 3, x = tc.x + Math.cos(a) * d, z = tc.z + Math.sin(a) * d; tents.push([new THREE.ConeGeometry(1.5, 2.0, 4), trs(x, W.heightAt(x, z) + 1.0, z, 0, a + Math.PI / 4, 0)]); }
-    const tm = new THREE.Mesh(mergeParts(tents), MAT.cloth); tm.castShadow = true; tm.receiveShadow = true; this.scene.add(tm);
+    const tm = new THREE.Mesh(mergeParts(tents), orc ? MAT.hideWall : MAT.cloth); tm.castShadow = true; tm.receiveShadow = true; this.scene.add(tm);
   }
-  makePillory() { // adalet meydanındaki pranga
-    const W = this.engine.world, px = W.tc.x + 4.5, pz = W.tc.z - 3.5 - 0.45, y = W.heightAt(px, pz), list = [];
+  makePillory(tc) { // adalet meydanındaki pranga
+    const W = this.engine.world, px = tc.x + 4.5, pz = tc.z - 3.5 - 0.45, y = W.heightAt(px, pz), list = [];
     for (const dx of [-1.6, 1.6]) list.push([GEO.box, trs(px + dx, y + 0.8, pz, 0, 0, 0, 0.16, 1.6, 0.16)]);
     list.push([GEO.box, trs(px, y + 1.25, pz, 0, 0, 0, 3.4, 0.22, 0.14)]);
     list.push([GEO.box, trs(px, y + 0.05, pz, 0, 0, 0, 3.8, 0.1, 1.2)]);
@@ -227,6 +238,9 @@ export class Renderer3D {
     for (const b of e.buildings) if (!this.views.has(b.id)) this.views.set(b.id, new BuildingView(this, b));
     for (const [id, v] of this.views) { if (!e.buildingById.has(id)) { v.dispose(); this.views.delete(id); continue; } v.update(e, t, dt); }
     this.chars.update(e, alpha, dt, running);
+    this.dead.update(e, this.views);
+    if (running) for (const c of e.health.corpses) { const r = e.health.rot(c); if (r > 0 && c.carriedBy == null && Math.random() < dt * 6 * r) this.flies.emit(c.x + (Math.random() - 0.5), W.groundAt(c.x, c.z) + 0.4 + Math.random() * 0.6, c.z + (Math.random() - 0.5), (Math.random() - 0.5) * 2, 0.6 + Math.random(), (Math.random() - 0.5) * 2, 0.8, 0.07); }
+    this.flies.update(dt, 0);
     this.updateLightPool(dt);
     // efektler
     const winterBoost = e.season === 3 ? 1.6 : 1, mOfDay = e.minuteOfDay;
@@ -240,7 +254,7 @@ export class Renderer3D {
         if (Math.random() < rate * dt) this.smoke.emit(em.x + (Math.random() - 0.5) * 0.2, em.y, em.z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.3, 1.1 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 4 + Math.random() * 2, 1.0);
       }
     }
-    if (running && Math.random() < dt * 2) this.smoke.emit(W.tc.x, W.heightAt(W.tc.x, W.tc.z) + 1.2, W.tc.z, 0, 1.2, 0, 4, 0.8);
+    if (running) for (const F of this.fires) if (Math.random() < dt * 2) { const p = F.fire.position; this.smoke.emit(p.x, p.y + 0.7, p.z, 0, 1.2, 0, 4, 0.8); }
     // ahlak olay efektleri (iyilik: altın kıvılcımlar, suç: kırmızı patlama)
     const fx = e.morality.fx; while (fx.length) {
       const f = fx.shift(), y = W.groundAt(f.x, f.z) + 1.4;
@@ -251,7 +265,7 @@ export class Renderer3D {
     this.smoke.points.material.uniforms.color.value.setRGB(lerp(0.48, 0.07, nightK), lerp(0.46, 0.07, nightK), lerp(0.43, 0.08, nightK));
     this.smoke.update(dt, 0.6 + wx.wind * 1.5); this.sparks.update(dt, 0); this.goodFx.update(dt, 0); this.crimeFx.update(dt, 0);
     const fl = 0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07;
-    this.fire.scale.set(0.9 * fl, 1.1 * fl + 0.1, 0.9 * fl); this.fireLight.intensity = (3 + nightK * 32) * fl * (1 - clamp(wx.rain, 0, 1) * 0.4);
+    for (const F of this.fires) { F.fire.scale.set(0.9 * fl, 1.1 * fl + 0.1, 0.9 * fl); F.light.intensity = (3 + nightK * 32) * fl * (1 - clamp(wx.rain, 0, 1) * 0.4); }
     for (const f of this.flashes) { f.t += dt; if (f.t < 0.05) for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; this.smoke.emit(f.x + Math.cos(a) * 4, W.heightAt(f.x, f.z) + 0.5, f.z + Math.sin(a) * 4, Math.cos(a) * 1.5, 0.8, Math.sin(a) * 1.5, 2.5, 1.6); } }
     this.flashes = this.flashes.filter(f => f.t < 1);
     // seçim
