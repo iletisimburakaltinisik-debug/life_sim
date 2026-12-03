@@ -10,12 +10,16 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TICKS_PER_SEC = 4; // 1× hızda: 0,25 sn'de 1 sim-dakika → 1 sim-saati = 15 sn
 
+// önceden eğitilmiş PPO politikası (yoksa PPO Sim'leri Utility AI'ya düşer ve bu etiketlenir)
+const modelP = fetch('models/ppo_policy.json').then(r => r.ok ? r.json() : null).catch(() => null);
+
 function start(cfg) {
   $('#loading').classList.remove('gone');
   // yükleme ekranının çizilmesine izin ver, sonra ağır kurulumu yap
-  requestAnimationFrame(() => setTimeout(() => {
+  requestAnimationFrame(() => setTimeout(async () => {
     let engine, r3;
-    try { engine = new SimulationEngine(cfg); }
+    const model = await modelP;
+    try { engine = new SimulationEngine(cfg); engine.brains.loadModel(model); }
     catch (err) { $('#loading').innerHTML = `<div class="err">Simülasyon başlatılamadı: ${esc(err.message)}</div>`; throw err; }
     try { r3 = new Renderer3D(engine, $('#view'), cfg.gfx); }
     catch (err) { $('#loading').innerHTML = `<div class="err">WebGL başlatılamadı: ${esc(err.message)}</div>`; throw err; }

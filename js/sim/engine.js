@@ -16,6 +16,7 @@ import { MoralitySystem } from './morality.js';
 import { HealthSystem } from './health.js';
 import { DiplomacySystem } from './war.js';
 import { FamilySystem } from './family.js';
+import { BrainSystem } from '../ai/brains.js';
 
 export const WEATHER_TR = { clear: 'Açık', cloudy: 'Bulutlu', rain: 'Yağmurlu', storm: 'Fırtına', snow: 'Karlı', fog: 'Sisli' };
 export const WEATHER_ICON = { clear: '☀️', cloudy: '⛅', rain: '🌧️', storm: '⛈️', snow: '🌨️', fog: '🌫️' };
@@ -63,6 +64,7 @@ export class SimulationEngine {
     this.health = new HealthSystem(this);
     this.diplo = new DiplomacySystem(this);
     this.family = new FamilySystem(this);
+    this.brains = new BrainSystem(this);
     this.sims = []; this.simMap = new Map(); this.buildings = []; this.buildingById = new Map();
     this.nextSimId = 1; this.nextBuildingId = 1;
     this.stats = []; this.lastSeason = this.season;
@@ -82,7 +84,7 @@ export class SimulationEngine {
   simById(id) { return id == null ? null : (this.simMap.get(id) || null); }
   spawnSim(x, z, money, faction = 'human') {
     const s = new SimAgent(this, this.nextSimId++, this.rng, x, z, faction);
-    s.money = r2(money); this.morality.initSim(s, this.rng);
+    s.money = r2(money); this.morality.initSim(s, this.rng); this.brains.assign(s);
     this.sims.push(s); this.simMap.set(s.id, s); return s;
   }
   randomPointNear(cx, cz, r) {
@@ -184,6 +186,7 @@ export class SimulationEngine {
     }
   }
   hourly() {
+    this._factionHunger = {}; for (const f of ['human', 'orc']) { const ss = this.sims.filter(s => s.faction === f); this._factionHunger[f] = ss.length ? ss.reduce((a, s) => a + s.hunger, 0) / ss.length : 50; }
     this.business.hourly();
     this.construction.hourlyContracts(); this.health.hourly(); this.diplo.hourly(); this.family.hourly();
     this.recordStats(this.market.hourly());
@@ -243,7 +246,8 @@ export class SimulationEngine {
     const n = Math.max(1, this.sims.length);
     this.stats.push({ t: this.time, ...c, money: m, prices, avgHunger: hunger / n, avgEnergy: energy / n, produced: { ...this.economy.producedTotal },
       gini: this.gini(), moral: ms.avg, rep: ms.rep, align: ms.counts, crimeToday: this.morality.today.crime, goodToday: this.morality.today.good,
-      weather: this.weather.kind, volume: this.economy.volumeToday, rel: this.diplo.rel, deaths: this.health.totalDeaths, births: this.family.births });
+      weather: this.weather.kind, volume: this.economy.volumeToday, rel: this.diplo.rel, deaths: this.health.totalDeaths, births: this.family.births,
+      brains: Object.fromEntries(Object.entries(this.brains.stats()).map(([k, o]) => [k, { n: o.n, wb: o.wb, money: o.money, hunger: o.hunger }])) });
     if (this.stats.length > 24 * 40) this.stats.shift();
   }
 }

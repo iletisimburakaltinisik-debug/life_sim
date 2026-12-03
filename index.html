@@ -60,7 +60,7 @@
   <section data-hide="Sol panel: Keşfet">
   <h3 class="sech">Keşfet</h3>
   <div class="row"><button id="btnMon" title="Tab / G">📊 İzleme Merkezi</button></div>
-  <div class="row" style="margin-top:4px"><button id="btnAura" title="M">😇 Ahlak görünümü</button></div>
+  <div class="row" style="margin-top:4px"><button id="btnAura" title="M: ahlak → beyin → kapalı">😇 Halkalar: kapalı</button></div>
   <div class="row" style="margin-top:4px"><button id="btnRandom">Rastgele</button><button id="btnRich">En zengin</button><button id="btnPoor">En aç</button></div>
   <div class="row" style="margin-top:4px"><button id="btnSaint">En erdemli</button><button id="btnVillain">En zalim</button></div>
   </section>
@@ -99,7 +99,7 @@
   <div class="mh"><h1>📊 İzleme Merkezi</h1>
     <div class="mtabs" id="mtabs">
       <button data-m="overview" class="on">Genel Bakış</button><button data-m="economy">Ekonomi</button><button data-m="moral">Ahlak & Toplum</button>
-      <button data-m="sims">Sim'ler</button><button data-m="biz">İşletmeler</button><button data-m="events">Olay Günlüğü</button>
+      <button data-m="sims">Sim'ler</button><button data-m="biz">İşletmeler</button><button data-m="events">Olay Günlüğü</button><button data-m="ai">🧠 Yapay Zekâ</button>
     </div>
     <span class="muted small" id="monSub" style="margin-left:auto"></span>
     <button id="monClose">✕ Kapat</button>
@@ -140,6 +140,15 @@
         <div class="card"><h4>Ahlaki özellikler</h4><p>Nüfustaki dağılım ve ortalama ahlak</p><canvas id="chTraits"></canvas></div>
         <div class="card wide"><h4>Son ahlaki olaylar</h4><div class="scroll evlist" id="moralEvents"></div></div>
         <div class="card"><h4>Adalet ve hayırseverlik</h4><div class="scroll" id="justice"></div></div>
+      </div>
+    </div>
+    <div class="mpane" data-p="ai">
+      <div class="kpis" id="aikpis"></div>
+      <div class="cgrid">
+        <div class="card wide"><h4>Beyinlere göre ortalama iyilik hâli</h4><div class="legend" id="brainLegend"></div><canvas id="chBrainWb"></canvas></div>
+        <div class="card"><h4>Ortalama para</h4><p>Beyin türüne göre yetişkin başına akçe</p><canvas id="chBrainMoney"></canvas></div>
+        <div class="card wide"><h4>Karşılaştırma tablosu</h4><div class="scroll" id="brainTable"></div></div>
+        <div class="card"><h4>Modeller</h4><div class="scroll" id="brainModels"></div></div>
       </div>
     </div>
     <div class="mpane" data-p="sims"><div class="tblwrap">

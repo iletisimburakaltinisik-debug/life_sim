@@ -31,6 +31,7 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 - **Miras:** Ölenin evi, işletmeleri, hisseleri ve parası çocuklarına (yoksa eşine) kalır. Varissiz ya da sahipsiz evler, ahlakı yüksek ama durumu kötü kişilere verilir.
 - **Ölüm, cenaze ve salgın:** Uzun süre aç kalanlar ve ağır hastalar artık göç etmez, ölür. Cenaze Evi açan Sim'lerin cenazecileri cesetleri mezarlığa gömer; her gömme için ırkın hazinesi ücret öder. Hazine boşsa cesetler sokakta çürür ve çevresine hastalık yayar. Hastalık açlık ve temasla da bulaşır.
 - **Arayüzü düzenleme:** Üst çubuktaki ⚙ ile istenmeyen istatistikler, sol panel bölümleri, denetçi, günlük ve bildirimler gizlenebilir. Sol paneldeki başlıklara tıklayınca bölümler daralır. Seçimler hatırlanır.
+- **Yapay zekâ beyinleri:** Her Sim'in bir karar modeli var ve her yerde etiketli: Kural tabanlı (if-else, orijinal sistem), Utility AI, GOAP (hedef + A* planlama), PPO (önceden eğitilmiş pekiştirmeli öğrenme politikası) ve LinUCB bandit (oyun sırasında anında öğrenir). Dağılım başlangıç ekranından ayarlanır; denetçi her kararın gerekçesini (skorlar, olasılıklar, GOAP planı, ödül) gösterir; İzleme Merkezi'nde beyinler karşılaştırılır. Ayrıntılar: `docs/YAPAY_ZEKA_PLANI.md`. PPO'yu yeniden eğitmek: `node tools/train_ppo.mjs 8`, karşılaştırmak: `node tools/eval_brains.mjs 20 4`.
 - **Ses (dosyasız, Web Audio ile sentezlenir):** hava ve gün saatine bağlı rüzgâr, yağmur, fırtına uğultusu, gök gürültüsü, kuşlar, cırcır böcekleri, kamp ateşi; kameraya yakın örs, balta, çekiç ve kazma sesleri; suç, yakalanma, iyilik, açılış, iflas ve mevsim sesleri.
 - **Uyarılar:** önemli olaylar (yakalanma, soygun, iflas, yeni işletme, sürgün, mevsim, fırtına) ve eşik aşımları (açlık, konut krizi, hazine, suç dalgası, nüfus eşikleri) köşede bildirim olarak çıkar; sık olaylar birleştirilir, tıklayınca kamera olay yerine gider. Kategoriler ve ses düzeyleri ayar ekranından seçilir.
 
@@ -41,7 +42,7 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 | `Boşluk` | Duraklat / devam |
 | `1` `2` `3` `4` | Hız 1× / 2× / 5× / 10× |
 | `Tab` / `G` | İzleme Merkezi |
-| `M` | Ahlak görünümü (halkalar) |
+| `M` | Halkalar: ahlak → beyin → kapalı |
 | `K` | Sinematik kamera |
 | `N` | Sesi aç / kapat |
 | `B` | Uyarıları aç / kapat |
@@ -64,6 +65,9 @@ js/sim/               simülasyon (DOM/Three.js bağımsız — Node'da da çal�
   agent.js ai.js      Sim durumu ve fayda tabanlı karar verme
   morality.js         ahlak sistemi
 js/render/            Three.js görünümleri (arazi, su, gökyüzü, bitki, bina, karakter, hava, post-processing)
+js/ai/                beyinler (Utility, GOAP, PPO, LinUCB), sinir ağı, PPO eğitici
+models/               eğitilmiş PPO politikası ve raporlar
+tools/                eğitim ve değerlendirme betikleri (Node)
 js/ui/                ayar ekranı, HUD/denetçi, izleme merkezi, grafik çizici
 ```
 

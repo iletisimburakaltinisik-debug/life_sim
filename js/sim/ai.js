@@ -76,8 +76,8 @@ export class AgentAI {
     const ctx = { site, opBiz, houseSite, vac, night, employed, workHours };
     e.morality.candidates(s, add, ctx);
     e.health.candidates(s, add);
-    C.sort((a, b) => b.score - a.score);
-    for (const c of C) {
+    // beyin (kural / utility / GOAP / PPO / bandit) uygulanabilir adayları sıralar
+    for (const c of e.brains.rank(s, C, ctx)) {
       const r = this.build(s, c.key, ctx);
       if (r && r.plan && r.plan.length) {
         s.plan = r.plan; s.action = c.key; s.objective = r.obj; s.reason = r.reason || c.why; s.fails = Math.max(0, s.fails - 1);

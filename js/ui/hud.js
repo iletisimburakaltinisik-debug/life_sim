@@ -4,6 +4,7 @@
 import { DAY, SEASONS, SKILLS, SKILL_TR, PERS_TR, GOODS, RECIPES, BTYPES, KIND_DEF, HOUSE, MORAL_TRAITS, InventorySystem, clamp, fmtMoney, fmtTime, pad3, gname, roleTr, cap1, alignOf } from '../core/constants.js';
 import { WEATHER_TR, WEATHER_ICON } from '../sim/engine.js';
 import { DIPLO_TR } from '../sim/war.js';
+import { BRAINS, actName } from '../ai/brains.js';
 import { FACTION, lifeStage } from '../core/constants.js';
 import { ORC_SKIN } from '../render/characters.js';
 import { SHIRT } from '../render/characters.js';
@@ -101,7 +102,10 @@ export class UIManager {
   toggleMute() { this.audio.setMuted(!this.audio.muted); this.syncAudioButtons(); }
   toggleAlerts() { const c = this.alerts.cfg; c.enabled = !c.enabled; if (!c.enabled) { for (const it of [...this.alerts.items]) this.alerts.remove(it); this.alerts.queue = []; } this.syncAudioButtons(); }
   syncAudioButtons() { const m = this.audio.muted; $('#btnMute').textContent = m ? '🔇 Sessiz' : '🔊 Ses'; $('#btnMute').classList.toggle('on', !m); $('#btnAlerts').classList.toggle('on', this.alerts.cfg.enabled); }
-  toggleAura() { const c = this.r.chars; c.showAura = !c.showAura; $('#btnAura').classList.toggle('on', c.showAura); }
+  toggleAura() { // kapalı → ahlak halkaları → beyin halkaları → kapalı
+    const c = this.r.chars; if (!c.showAura) { c.showAura = true; c.auraMode = 'moral'; } else if (c.auraMode === 'moral') c.auraMode = 'brain'; else c.showAura = false;
+    $('#btnAura').classList.toggle('on', c.showAura); $('#btnAura').textContent = !c.showAura ? '😇 Halkalar: kapalı' : c.auraMode === 'moral' ? '😇 Halkalar: ahlak' : '🧠 Halkalar: beyin';
+  }
   toggleCine() { const c = this.r.camCtl; c.auto = !c.auto; $('#btnCine').classList.toggle('on', c.auto); if (c.auto) { this.setCam('orbit'); this.cineT = 0; } else c.follow = null; }
   setSpeed(v) { if (this.app.speed) this.prevSpeed = this.app.speed; this.app.speed = v; document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === v)); }
   setCam(m) { this.r.camCtl.setMode(m); document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === m)); $('#camHelp').textContent = m === 'orbit' ? 'Sürükle: döndür · Sağ tık: kaydır · Tekerlek: yakınlaş · WASD: hareket · Q/E: çevir' : 'Sürükle: bak · WASD: uç · Boşluk/E: yüksel · Q: alçal · Shift: hızlı'; }
@@ -190,6 +194,7 @@ export class UIManager {
     <div class="btns"><button data-act="follow" class="${following ? 'on' : ''}">${following ? '◉ Takipte' : '◎ Takip et'}</button><button data-act="focus">⌖ Odakla</button><button data-act="close">✕</button></div>
     <div class="objective"><div class="lbl">Şu anki hedef · ${esc(actionTr(s.action))}</div><div class="obj">${esc(s.objective)}</div><div class="why">${esc(s.label)} — ${esc(s.reason)}</div>
     ${s.aspiration ? `<div class="asp">💭 ${esc(s.aspiration)}</div>` : ''}${s.aspiration2 && s.employerId == null ? `<div class="asp">💭 ${esc(s.aspiration2)}</div>` : ''}${s.jailed ? `<div class="asp">⛓️ Prangada — ${Math.ceil((s.jailUntil - e.time) / 60)} saat kaldı</div>` : ''}</div>
+    ${this.brainHtml(s)}
     <h3>Aile</h3>
     <div class="kv"><span>Eş</span><b>${s.spouseId != null ? this.simLink(s.spouseId) : 'bekâr'}</b></div>
     ${s.parents.some(id => id != null) ? `<div class="kv"><span>Anne / baba</span><b>${s.parents.map(id => id == null ? '—' : this.e.simById(id) ? this.simLink(id) : '<i>rahmetli</i>').join(' · ')}</b></div>` : ''}
@@ -213,6 +218,17 @@ export class UIManager {
     <h3>İlişkiler</h3>${friends.length ? friends.map(([id, v]) => `<div class="kv"><span>${this.simLink(id)}</span><b>${relLabel(v)} · ${Math.round(v)}</b></div>`).join('') : '<i class="muted">Henüz arkadaşı yok.</i>'}
     ${enemies.length ? `<div class="muted small" style="margin-top:4px">Husumetler</div>` + enemies.map(([id, v]) => `<div class="kv"><span>${this.simLink(id)}</span><b class="neg">${relLabel(v)} · ${Math.round(v)}</b></div>`).join('') : ''}
     <h3>Son kararlar</h3><div class="thoughts">${[...s.thoughts].reverse().map(t => `<div><time>${fmtTime(t.t)}</time>${esc(t.text)}</div>`).join('') || '<i class="muted">—</i>'}</div>`;
+  }
+  brainHtml(s) {
+    const B = BRAINS[s.brain] || BRAINS.rules, I = s.brainInfo || {}, br = this.e.brains;
+    const fmtV = v => s.brain === 'ppo' && !I.fallback ? '%' + Math.round(v * 100) : (typeof v === 'number' ? v.toFixed(2) : v);
+    let h = `<h3>🧠 Yapay zekâ</h3><div class="kv"><span>Beyin</span><b><span class="pill" style="background:${B.color}">${B.short}</span> ${B.name}</b></div>
+      <div class="kv"><span>Öğrenme</span><b>${B.learn}${s.brain === 'ppo' && !br.model ? ' <span class="vac">(model yüklenemedi → Utility AI yedeği)</span>' : ''}</b></div><div class="muted small">${B.desc}</div>`;
+    if (I.goal) h += `<div class="kv"><span>Hedef</span><b>${esc(I.goal)}</b></div><div class="kv"><span>Plan</span><b>${I.plan && I.plan.length ? I.plan.map(esc).join(' → ') : '—'}</b></div>`;
+    if (I.top && I.top.length) h += `<div class="muted small" style="margin-top:4px">${s.brain === 'goap' ? 'Hedef aciliyetleri' : s.brain === 'ppo' && !I.fallback ? 'Politika olasılıkları' : s.brain === 'bandit' ? 'UCB skorları' : 'Eylem skorları'}</div>` + I.top.map(o => `<div class="kv"><span>${esc(s.brain === 'goap' ? o.k : actName(o.k))}</span><b>${fmtV(o.v)}</b></div>`).join('');
+    if (s.brain === 'ppo' || s.brain === 'bandit') h += `<div class="kv"><span>Son ödül / toplam</span><b>${(I.reward ?? 0).toFixed(3)} / ${(s.rewardSum || 0).toFixed(2)}</b></div>`;
+    if (s.brain === 'bandit' && I.samples != null) h += `<div class="kv"><span>Ortak modelin deneyimi</span><b>${I.samples} karar</b></div>`;
+    return h;
   }
   bldHtml(b) {
     const e = this.e, def = b.def, o = b.owner;
@@ -276,6 +292,6 @@ export class UIManager {
     const p = this.r.worldToScreen(rp.x, this.e.world.groundAt(rp.x, rp.z) + 2.9, rp.z);
     if (!p.visible) { lab.style.display = 'none'; return; }
     lab.style.display = 'block'; lab.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
-    const html = `<b style="color:${s.align.color}">●</b> <b>${esc(s.first)}</b> <span>${esc(s.objective)}</span>`; if (lab.dataset.h !== html) { lab.innerHTML = html; lab.dataset.h = html; }
+    const html = `<b style="color:${s.align.color}">●</b> <span class="pill" style="background:${(BRAINS[s.brain] || BRAINS.rules).color}">${(BRAINS[s.brain] || BRAINS.rules).short}</span> <b>${esc(s.first)}</b> <span>${esc(s.objective)}</span>`; if (lab.dataset.h !== html) { lab.innerHTML = html; lab.dataset.h = html; }
   }
 }

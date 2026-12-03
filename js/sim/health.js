@@ -22,6 +22,7 @@ export class HealthSystem {
   // ---- ölüm ----
   kill(s, cause, killer) {
     const e = this.e; if (!e.simMap.has(s.id)) return;
+    e.brains.onDeath(s);
     const c = { id: this.nextCorpse++, simId: s.id, name: s.name, label: s.label, faction: s.faction, side: e.world.sideOf(s.x, s.z), x: s.x, z: s.z, heading: s.heading, look: s.look, t: e.time, cause, carriedBy: null, reservedBy: null };
     this.corpses.push(c);
     this.deathsBy[s.faction] = (this.deathsBy[s.faction] || 0) + 1; this.totalDeaths++; this.today.deaths++; this.causes[cause] = (this.causes[cause] || 0) + 1;

@@ -3,6 +3,7 @@
 // =====================================================================
 import * as THREE from 'three';
 import { MAX_SIMS, GOODS, lerp, alignOf } from '../core/constants.js';
+import { BRAINS } from '../ai/brains.js';
 import { C_SRGB, _m4, _q, _e, _v, _s, mergeParts, trs, ZERO_M } from './materials.js';
 
 export const SKIN = [0xf1c9a5, 0xe0ac84, 0xc68c62, 0x9a6440, 0x6e4528];
@@ -80,7 +81,7 @@ export class CharacterView {
     this.aura = new THREE.InstancedMesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }), MAX_SIMS);
     this.aura.frustumCulled = false; this.aura.renderOrder = 2; this.aura.visible = false; this.aura.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < MAX_SIMS; i++) { this.aura.setMatrixAt(i, ZERO_M); this.aura.setColorAt(i, C_SRGB(0xffffff)); }
-    scene.add(this.aura); this.showAura = false;
+    scene.add(this.aura); this.showAura = false; this.auraMode = 'moral';
     this.H = H; this.slots = new Map(); this.slotSim = new Array(MAX_SIMS).fill(null); this.free = []; for (let i = MAX_SIMS - 1; i >= 0; i--) this.free.push(i);
     this.rs = new Map(); this.tmp = { root: new THREE.Matrix4(), tor: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(), c: new THREE.Matrix4() };
   }
@@ -128,7 +129,8 @@ export class CharacterView {
       const L = s.look, kid = s.age < 16 ? 0.48 + 0.52 * Math.min(1, s.age / 16) : 1, hgt = L.height * kid, gir = L.girth * (s.age < 16 ? 0.75 + 0.25 * kid : 1), y = W.groundAt(x, z);
       if (s.age >= 62 && !combat) { p.tor += 0.22; p.head -= 0.1; } // yaşlı kamburluğu
       if (this.showAura) {
-        const al = alignOf(s.morality); if (st.alignKey !== al.key) { st.alignKey = al.key; this.aura.setColorAt(slot, C_SRGB(al.color)); this.aura.instanceColor.needsUpdate = true; }
+        const al = this.auraMode === 'brain' ? { key: 'b:' + s.brain, color: (BRAINS[s.brain] || BRAINS.rules).color } : alignOf(s.morality);
+        if (st.alignKey !== al.key) { st.alignKey = al.key; this.aura.setColorAt(slot, C_SRGB(al.color)); this.aura.instanceColor.needsUpdate = true; }
         const pulse = 1 + Math.sin(st.t * 3) * 0.06 * (Math.abs(s.morality) / 100);
         this.aura.setMatrixAt(slot, _m4.compose(_v.set(x, y + 0.05, z), _q.identity(), _s.setScalar(pulse * (0.8 + Math.abs(s.morality) / 250))));
       }

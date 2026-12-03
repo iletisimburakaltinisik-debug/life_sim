@@ -8,7 +8,7 @@ const pct = v => '%' + Math.round(v * 100);
 const x = v => '×' + (+v).toFixed(2).replace(/\.?0+$/, '');
 const TABS = [
   { id: 'general', name: '🏘️ Genel' }, { id: 'economy', name: '💰 Ekonomi & Politika' }, { id: 'world', name: '🌲 Dünya & Zaman' },
-  { id: 'moral', name: '⚖️ Ahlak & Toplum' }, { id: 'people', name: '🧠 Kişilik' }, { id: 'orcs', name: '🪓 Orklar & Sağlık' }, { id: 'audio', name: '🔊 Ses & Uyarılar' }, { id: 'gfx', name: '🎨 Grafik' },
+  { id: 'moral', name: '⚖️ Ahlak & Toplum' }, { id: 'people', name: '🧠 Kişilik' }, { id: 'ai', name: '🧠 Yapay Zekâ' }, { id: 'orcs', name: '🪓 Orklar & Sağlık' }, { id: 'audio', name: '🔊 Ses & Uyarılar' }, { id: 'gfx', name: '🎨 Grafik' },
 ];
 const F = [
   { tab: 'general', h: 'Nüfus' },
@@ -73,6 +73,13 @@ const F = [
   { tab: 'people', h: 'Birincil kişilik ağırlıkları' },
   ...Object.keys(PERS_TR).map(k => ({ tab: 'people', p: 'personality.' + k, l: PERS_TR[k], d: { Entrepreneurial: 'İşletme kurmaya meyilli', Ambitious: 'Çok çalışır, yükselmek ister', Lazy: 'Az çalışır, çok dinlenir', Frugal: 'Tasarruf eder, harcamaz', 'Risk-averse': 'Güvenli işleri tercih eder', Social: 'Sohbet ve arkadaşlık arar' }[k], min: 0, max: 3, step: 0.1, f: x })),
 
+  { tab: 'ai', h: 'Beyin dağılımı (ağırlık)' },
+  { tab: 'ai', p: 'ai.mix.rules', l: '⚙️ Kural tabanlı (if-else)', d: 'Orijinal sistem: sabit kurallar ve elle ayarlanmış skorlar', min: 0, max: 100, step: 1 },
+  { tab: 'ai', p: 'ai.mix.utility', l: '📈 Utility AI', d: 'İhtiyaç eğrileri + çarpımsal fayda + atalet', min: 0, max: 100, step: 1 },
+  { tab: 'ai', p: 'ai.mix.goap', l: '🗺️ GOAP', d: 'Hedef seçimi + A* ile eylem planlama', min: 0, max: 100, step: 1 },
+  { tab: 'ai', p: 'ai.mix.ppo', l: '🤖 PPO (RL)', d: 'Önceden eğitilmiş pekiştirmeli öğrenme politikası (çıkarım)', min: 0, max: 100, step: 1 },
+  { tab: 'ai', p: 'ai.mix.bandit', l: '🎰 LinUCB bandit', d: 'Simülasyon sırasında anında öğrenen hızlı model', min: 0, max: 100, step: 1 },
+  { tab: 'ai', p: 'ai.inherit', l: 'Beynin çocuğa geçme olasılığı', d: 'Doğan çocuk bu olasılıkla bir ebeveyninin beynini alır', min: 0, max: 1, step: 0.05, f: pct },
   { tab: 'orcs', h: 'Nehrin doğusundaki Orklar' },
   { tab: 'orcs', p: 'orcs.enabled', l: 'Ork obası', d: 'Nehrin karşı yakasında kendi ekonomisiyle yaşayan ork klanı', type: 'check' },
   { tab: 'orcs', p: 'orcs.initial', l: 'Başlangıç ork nüfusu', min: 10, max: 150, step: 5 },

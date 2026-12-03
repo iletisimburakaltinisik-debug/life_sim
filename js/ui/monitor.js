@@ -5,6 +5,7 @@
 import { DAY, GOODS, GOOD_KEYS, BTYPES, KIND_DEF, ALIGN, MORAL_TRAITS, MORAL_KEYS, SEASONS, alignOf, fmtMoney, fmtTime, pad3, PERS_TR, roleTr } from '../core/constants.js';
 import { WEATHER_TR, WEATHER_ICON } from '../sim/engine.js';
 import { DIPLO_TR } from '../sim/war.js';
+import { BRAINS, BRAIN_KEYS } from '../ai/brains.js';
 import { ChartKit, VIZ } from './charts.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,8 +28,9 @@ export class Monitor {
     $('#monClose').addEventListener('click', () => this.setOpen(false));
     const sel = $('#priceSel'); sel.innerHTML = GOOD_KEYS.map(g => `<option value="${g}">${GOODS[g].name}</option>`).join(''); sel.value = 'bread';
     sel.addEventListener('change', () => { this.priceGood = sel.value; this.draw(); });
+    $('#brainLegend').innerHTML = BRAIN_KEYS.map(k => `<span><i style="background:${BRAINS[k].color}"></i>${BRAINS[k].name}</span>`).join('');
     $('#alignLegend').innerHTML = ALIGN.map(a => `<span><i style="background:${a.color}"></i>${a.name}</span>`).join('');
-    $('#simFilter').innerHTML = [['all', 'Tümü'], ['human', '🛡️ İnsan'], ['orc', '🪓 Ork'], ['child', '🧒 Çocuk'], ['elder', '👴 Yaşlı'], ['sick', '🤒 Hasta'], ...ALIGN.map(a => [a.key, a.name]), ['jailed', '⛓️ Prangada'], ['homeless', 'Evsiz'], ['unemployed', 'İşsiz']].map(([k, n]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
+    $('#simFilter').innerHTML = [['all', 'Tümü'], ...BRAIN_KEYS.map(k => ['brain:' + k, '🧠 ' + BRAINS[k].short]), ['human', '🛡️ İnsan'], ['orc', '🪓 Ork'], ['child', '🧒 Çocuk'], ['elder', '👴 Yaşlı'], ['sick', '🤒 Hasta'], ...ALIGN.map(a => [a.key, a.name]), ['jailed', '⛓️ Prangada'], ['homeless', 'Evsiz'], ['unemployed', 'İşsiz']].map(([k, n]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
     $('#simFilter').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; this.simAlign = b.dataset.f; $('#simFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); this.renderSims(); });
     $('#evFilter').innerHTML = [['all', 'Tümü'], ['good', 'İyilik'], ['crime', 'Suç'], ['econ', 'Ekonomi'], ['build', 'İnşaat'], ['work', 'İş'], ['life', 'Yaşam'], ['war', '⚔️ Savaş'], ['death', '💀 Ölüm'], ['trade', 'Ticaret']].map(([k, n]) => `<button data-c="${k}" class="${k === 'all' ? 'on' : ''}">${n}</button>`).join('');
     $('#evFilter').addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; this.evCat = b.dataset.c; $('#evFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); this.renderEvents(); });
@@ -49,7 +51,7 @@ export class Monitor {
   renderTab(periodic) {
     const e = this.e, st = e.stats[e.stats.length - 1];
     this.$('#monSub').textContent = `${e.day}. gün ${fmtTime(e.time)} · ${SEASONS[e.season]} · ${WEATHER_ICON[e.weather.kind]} ${WEATHER_TR[e.weather.kind]} · ${e.stats.length} saatlik örnek`;
-    if (this.tab === 'overview' || this.tab === 'economy' || this.tab === 'moral') this.draw();
+    if (this.tab === 'overview' || this.tab === 'economy' || this.tab === 'moral' || this.tab === 'ai') this.draw();
     if (this.tab === 'sims') this.renderSims();
     if (this.tab === 'biz') this.renderBiz();
     if (this.tab === 'events') this.renderEvents(periodic);
@@ -83,6 +85,17 @@ export class Monitor {
       });
       H('chProfit', c => ck.hbars(c, e.buildings.filter(b => b.isBusiness && b.state === 'operational').map(b => ({ label: b.name, v: b.profitYesterday, sub: `kasa ${fmtMoney(b.money)} · bugün ${fmtMoney(b.revenueToday - b.costToday)}` })).sort((a, b) => b.v - a.v).slice(0, 14), v => (v >= 0 ? '+' : '') + fmtMoney(v), true, 'Henüz faal işletme yok.', ' dünkü kâr'));
       H('chProd', c => { const y = e.economy.producedYesterday, t = e.economy.producedToday; ck.hbars(c, GOOD_KEYS.map(g => ({ label: GOODS[g].name, v: (y[g] || 0), sub: `bugün şimdiye kadar ${t[g] || 0} · toplam ${e.economy.producedTotal[g] || 0}` })), v => num(v), false, '', ' dün üretildi'); });
+    }
+    if (this.tab === 'ai') {
+      const st = e.brains.stats(), br = e.brains;
+      this.setHtml('#aikpis', BRAIN_KEYS.map(k => this.kpiTile(`<span class="sw" style="background:${BRAINS[k].color}"></span> ${BRAINS[k].name}`, st[k].n, `${BRAINS[k].learn} · iyilik ${st[k].wb.toFixed(2)}`)).join(''));
+      L('chBrainWb', BRAIN_KEYS.map(k => ({ name: BRAINS[k].short, v: s => s.brains?.[k]?.wb ?? 0, col: BRAINS[k].color })), v => v.toFixed(2));
+      H('chBrainMoney', c => ck.hbars(c, BRAIN_KEYS.map(k => ({ label: BRAINS[k].name, v: st[k].money, col: BRAINS[k].color, sub: `${st[k].n} yetişkin` })), v => fmtMoney(v), false, '', ' ortalama'));
+      const row = (k, o) => `<tr><td><span class="pill" style="background:${BRAINS[k].color}">${BRAINS[k].short}</span> ${BRAINS[k].name}</td><td class="num">${o.n}</td><td class="num">${o.wb.toFixed(3)}</td><td class="num">${fmtMoney(o.money)}</td><td class="num">${Math.round(o.hunger)}</td><td class="num">%${Math.round(o.employed * 100)}</td><td class="num">%${Math.round(o.homed * 100)}</td><td class="num">${o.deaths}</td><td class="num">${(o.kids).toFixed(2)}</td><td class="num">${o.reward ? o.reward.toFixed(2) : '—'}</td></tr>`;
+      this.setHtml('#brainTable', `<table class="dt"><thead><tr><th>Beyin</th><th>Yetişkin</th><th>İyilik hâli</th><th>Para</th><th>Tokluk</th><th>İstihdam</th><th>Evli/evde</th><th>Ölüm</th><th>Çocuk/kişi</th><th>Ödül top.</th></tr></thead><tbody>${BRAIN_KEYS.map(k => row(k, st[k])).join('')}</tbody></table><p class="muted small">İyilik hâli = tokluk, enerji, barınma, sosyal, para, can, iş ve evin ağırlıklı toplamı (öğrenen beyinlerin ödülü bunun değişimidir).</p>`);
+      const M = br.modelMeta;
+      this.setHtml('#brainModels', `<div class="kv"><span>PPO modeli</span><b>${br.model ? '✅ yüklü' : '❌ yok (Utility AI yedeği)'}</b></div>` + (M ? `<div class="kv"><span>Eğitim</span><b>${M.episodes} bölüm · ${M.simDays} sim-günü</b></div><div class="kv"><span>Karar / güncelleme</span><b>${M.steps} / ${M.updates}</b></div><div class="kv"><span>Tarih</span><b>${(M.trainedAt || '').slice(0, 10)}</b></div><div class="muted small">${esc(M.algo || '')}</div>` : '') +
+        `<div class="kv"><span>Bandit (insan)</span><b>${br.bandits.human.n.reduce((a, b) => a + b, 0)} karar öğrendi</b></div><div class="kv"><span>Bandit (ork)</span><b>${br.bandits.orc.n.reduce((a, b) => a + b, 0)} karar öğrendi</b></div>`);
     }
     if (this.tab === 'moral') {
       this.moralKpis();
@@ -141,9 +154,9 @@ export class Monitor {
   renderSims() {
     const e = this.e, q = this.$('#simSearch').value.trim().toLocaleLowerCase('tr'), F = this.simAlign;
     let rows = e.sims.map(s => ({ s, id: s.id, name: s.label, prof: s.profession, money: s.money, hunger: s.hunger, energy: s.energy, moral: s.morality, rep: s.reputation, trait: s.moralTrait,
-      crimes: s.crimes, good: s.goodDeeds, race: s.faction === 'orc' ? 'Ork' : 'İnsan', age: s.age, hp: s.hp, sick: s.sick, act: actionTr(s.action), home: s.homeId != null ? 1 : 0, pers: PERS_TR[s.primary] }));
+      crimes: s.crimes, good: s.goodDeeds, race: s.faction === 'orc' ? 'Ork' : 'İnsan', age: s.age, brain: s.brain, hp: s.hp, sick: s.sick, act: actionTr(s.action), home: s.homeId != null ? 1 : 0, pers: PERS_TR[s.primary] }));
     rows = rows.filter(r => {
-      if (F === 'jailed' && !r.s.jailed) return false; if ((F === 'human' || F === 'orc') && r.s.faction !== F) return false; if (F === 'sick' && r.s.sick <= 0) return false; if (F === 'child' && !r.s.isChild) return false; if (F === 'elder' && !r.s.isElder) return false; if (F === 'homeless' && r.home) return false;
+      if (F === 'jailed' && !r.s.jailed) return false; if ((F === 'human' || F === 'orc') && r.s.faction !== F) return false; if (F === 'sick' && r.s.sick <= 0) return false; if (F === 'child' && !r.s.isChild) return false; if (F.startsWith('brain:') && r.s.brain !== F.slice(6)) return false; if (F === 'elder' && !r.s.isElder) return false; if (F === 'homeless' && r.home) return false;
       if (F === 'unemployed' && (r.s.employerId != null || r.s.owned.length)) return false;
       if (ALIGN.some(a => a.key === F) && r.s.align.key !== F) return false;
       if (q && !(`${r.name} ${r.s.name} ${r.prof} ${r.act} ${r.s.objective}`).toLocaleLowerCase('tr').includes(q)) return false; return true;
@@ -153,7 +166,7 @@ export class Monitor {
     this.$('#simCount').textContent = `${rows.length} / ${e.sims.length} Sim`;
     const bar = (v, col) => `<span style="display:inline-block;width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);vertical-align:middle;margin-right:6px"><i style="display:block;height:100%;width:${Math.max(0, Math.min(100, v))}%;background:${col};border-radius:3px"></i></span>${Math.round(v)}`;
     this.table(this.$('#simTable'), [
-      { k: 'id', n: '#', num: true, f: r => pad3(r.id) }, { k: 'name', n: 'Ad', f: r => esc(r.s.name) }, { k: 'race', n: 'Irk', f: r => r.s.faction === 'orc' ? '🪓 Ork' : '🛡️ İnsan' }, { k: 'age', n: 'Yaş', num: true, f: r => `${r.s.sex === 'f' ? '♀' : '♂'} ${Math.floor(r.age)}` }, { k: 'prof', n: 'Meslek' }, { k: 'pers', n: 'Kişilik' },
+      { k: 'id', n: '#', num: true, f: r => pad3(r.id) }, { k: 'name', n: 'Ad', f: r => esc(r.s.name) }, { k: 'race', n: 'Irk', f: r => r.s.faction === 'orc' ? '🪓 Ork' : '🛡️ İnsan' }, { k: 'brain', n: 'Beyin', f: r => `<span class="pill" style="background:${(BRAINS[r.brain] || BRAINS.rules).color}">${(BRAINS[r.brain] || BRAINS.rules).short}</span>` }, { k: 'age', n: 'Yaş', num: true, f: r => `${r.s.sex === 'f' ? '♀' : '♂'} ${Math.floor(r.age)}` }, { k: 'prof', n: 'Meslek' }, { k: 'pers', n: 'Kişilik' },
       { k: 'money', n: 'Para', num: true, f: r => fmtMoney(r.money) }, { k: 'hunger', n: 'Tokluk', f: r => bar(r.hunger, r.hunger < 25 ? '#dc3c3d' : VIZ.s1) }, { k: 'energy', n: 'Enerji', f: r => bar(r.energy, VIZ.s3) }, { k: 'hp', n: 'Can', f: r => bar(r.hp, r.hp < 40 ? '#dc3c3d' : '#0aac23') }, { k: 'sick', n: 'Hastalık', num: true, f: r => r.sick > 0 ? `<span style="color:#f18a59">${Math.round(r.sick)}</span>` : '—' },
       { k: 'moral', n: 'Ahlak', num: true, f: r => `<span class="pill" style="background:${r.s.align.color}">${Math.round(r.moral)}</span>` }, { k: 'trait', n: 'Özellik', f: r => `${MORAL_TRAITS[r.trait].icon} ${MORAL_TRAITS[r.trait].name}` },
       { k: 'rep', n: 'İtibar', num: true, f: r => Math.round(r.rep) }, { k: 'crimes', n: 'Suç', num: true }, { k: 'good', n: 'İyilik', num: true }, { k: 'home', n: 'Ev', f: r => r.home ? '🏠' : '—' },
