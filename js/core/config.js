@@ -16,7 +16,7 @@ export function defaultConfig() {
       traitWeights: { generous: 1, honest: 1, compassionate: 1, pragmatic: 1, greedy: 1, deceitful: 1, cruel: 1 } },
     weather: { enabled: true, rain: 1 },
     orcs: { enabled: true, initial: 50, meanWealth: 24, treasury: 600, relation: -12, aggression: 1, humanAggression: 0.5 },
-    ai: { mix: { rules: 40, utility: 15, goap: 15, ppo: 15, bandit: 15 }, inherit: 0.7 },
+    ai: { mix: { rules: 30, utility: 15, goap: 15, ppo: 15, ppoWealth: 10, bandit: 15 }, inherit: 0.7 },
     life: { daysPerYear: 1, fertility: 1, elderAge: 60, maxAge: 85 },
     health: { disease: 0.7, burialFee: 8, starveHours: 48 },
     audio: { enabled: true, master: 0.7, ambient: 0.6, sfx: 0.7 },

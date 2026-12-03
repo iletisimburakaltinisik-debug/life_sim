@@ -221,12 +221,13 @@ export class UIManager {
   }
   brainHtml(s) {
     const B = BRAINS[s.brain] || BRAINS.rules, I = s.brainInfo || {}, br = this.e.brains;
-    const fmtV = v => s.brain === 'ppo' && !I.fallback ? '%' + Math.round(v * 100) : (typeof v === 'number' ? v.toFixed(2) : v);
+    const fmtV = v => br.isPPO(s.brain) && !I.fallback ? '%' + Math.round(v * 100) : (typeof v === 'number' ? v.toFixed(2) : v);
     let h = `<h3>🧠 Yapay zekâ</h3><div class="kv"><span>Beyin</span><b><span class="pill" style="background:${B.color}">${B.short}</span> ${B.name}</b></div>
-      <div class="kv"><span>Öğrenme</span><b>${B.learn}${s.brain === 'ppo' && !br.model ? ' <span class="vac">(model yüklenemedi → Utility AI yedeği)</span>' : ''}</b></div><div class="muted small">${B.desc}</div>`;
+      <div class="kv"><span>Öğrenme</span><b>${B.learn}${br.isPPO(s.brain) && !br.models[s.brain] ? ' <span class="vac">(model yüklenemedi → Utility AI yedeği)</span>' : ''}</b></div><div class="muted small">${B.desc}</div>`;
     if (I.goal) h += `<div class="kv"><span>Hedef</span><b>${esc(I.goal)}</b></div><div class="kv"><span>Plan</span><b>${I.plan && I.plan.length ? I.plan.map(esc).join(' → ') : '—'}</b></div>`;
-    if (I.top && I.top.length) h += `<div class="muted small" style="margin-top:4px">${s.brain === 'goap' ? 'Hedef aciliyetleri' : s.brain === 'ppo' && !I.fallback ? 'Politika olasılıkları' : s.brain === 'bandit' ? 'UCB skorları' : 'Eylem skorları'}</div>` + I.top.map(o => `<div class="kv"><span>${esc(s.brain === 'goap' ? o.k : actName(o.k))}</span><b>${fmtV(o.v)}</b></div>`).join('');
-    if (s.brain === 'ppo' || s.brain === 'bandit') h += `<div class="kv"><span>Son ödül / toplam</span><b>${(I.reward ?? 0).toFixed(3)} / ${(s.rewardSum || 0).toFixed(2)}</b></div>`;
+    if (I.top && I.top.length) h += `<div class="muted small" style="margin-top:4px">${s.brain === 'goap' ? 'Hedef aciliyetleri' : br.isPPO(s.brain) && !I.fallback ? 'Politika olasılıkları' : s.brain === 'bandit' ? 'UCB skorları' : 'Eylem skorları'}</div>` + I.top.map(o => `<div class="kv"><span>${esc(s.brain === 'goap' ? o.k : actName(o.k))}</span><b>${fmtV(o.v)}</b></div>`).join('');
+    if (I.wealth != null) h += `<div class="kv"><span>Net servet (hedef)</span><b>${fmtMoney(I.wealth)}</b></div>`;
+    if (br.isPPO(s.brain) || s.brain === 'bandit') h += `<div class="kv"><span>Son ödül / toplam</span><b>${(I.reward ?? 0).toFixed(3)} / ${(s.rewardSum || 0).toFixed(2)}</b></div>`;
     if (s.brain === 'bandit' && I.samples != null) h += `<div class="kv"><span>Ortak modelin deneyimi</span><b>${I.samples} karar</b></div>`;
     return h;
   }

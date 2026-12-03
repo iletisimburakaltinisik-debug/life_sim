@@ -20,7 +20,8 @@ planlayıp yürütmek yine aynı kodla olur. Böylece:
 | IF-ELSE | Kural tabanlı | Yok | Orijinal sabit skorlar + küçük rastgelelik |
 | UTILITY | Utility AI | Yok | İhtiyaç başına tepki eğrileri (lojistik, karesel), çarpımsal değerlendirme, mevcut işe atalet |
 | GOAP | Goal-Oriented Action Planning | Yok (planlar) | En acil hedefi seçer, sembolik dünya durumunda A* ile ≤4 adımlık plan kurar, ilk adımı uygular |
-| PPO | Proximal Policy Optimization | **Önceden** (tarayıcısız) | 31 boyutlu gözlem → 2×64 tanh MLP → maskeli softmax; tarayıcıda yalnızca çıkarım |
+| PPO | Proximal Policy Optimization | **Önceden** (tarayıcısız) | 31 boyutlu gözlem → 2×64 tanh MLP → maskeli softmax; hedef: iyilik hâli |
+| PPO-₺ | PPO-Servet | **Önceden** (tarayıcısız) | Aynı ağ yapısı, ayrı model; hedef: yalnızca azami net servet |
 | BANDIT | LinUCB bağlamsal haydut | **Anında** (simülasyon içinde) | Her eylemin iyilik hâline etkisini doğrusal modelle öğrenir, güven aralığıyla keşif yapar |
 
 ## Eğitim kararı: PPO neden önceden?
@@ -33,8 +34,15 @@ planlayıp yürütmek yine aynı kodla olur. Böylece:
 `wellbeing(s)` = tokluk, enerji, barınma, sosyal, para (log), can, iş ve evin ağırlıklı toplamı − hastalık − hapis.
 Ödül = iki karar arasındaki iyilik hâli değişimi ×10 + 0,02 hayatta kalma bonusu; ölüm −3.
 
+## PPO-Servet ödülü
+`wealthOf(s)` = nakit + envanter değeri + sahip olunan işletmelerin (kasa + stok) ×0,6 + ev başına 35.
+Ödül = ln(1+servet) değişimi ×6 + 0,005; tokluk < 20 iken −0,06, ağır hastalıkta −0,03; ölüm −10. Ahlak ve konfor ödüle girmez.
+İlk sürüm (yalnızca −3 ölüm cezası) en yüksek serveti biriktirdi ama açlıktan öldü — tipik ödül istismarı; hayatta kalma kısıtı bu yüzden eklendi.
+Suç eylemleri yine ahlak sisteminin izin verdiği Sim'lerin maskesinde görünür; servet odaklı ajan kuralları çiğneyemez.
+
 ## Araçlar
 - `node tools/train_ppo.mjs [dakika] [bölüm günü]` → `models/ppo_policy.json`, `models/training_log.json`
+- `node tools/train_ppo.mjs [dakika] [bölüm günü] wealth` → `models/ppo_wealth.json`, `models/ppo_wealth_log.json`
 - `node tools/eval_brains.mjs [gün] [tohum sayısı]` → beyinleri eşit dağıtıp karşılaştırır, `models/eval_report.json`
 
 ## Arayüz

@@ -34,6 +34,15 @@ export function wellbeing(s) {
     - 0.25 * s.sick / 100 + (s.employerId != null || s.owned.length ? 0.06 : 0) + (s.homeId != null ? 0.05 : 0) - (s.jailed ? 0.2 : 0);
 }
 
+// Servet: nakit + envanter + sahip olunan işletmelerin kasası/stoğu + evler
+export function wealthOf(s, e) {
+  let w = Math.max(0, s.money);
+  for (const g in s.inv) w += s.inv[g] * e.market.refPrice(g);
+  for (const id of s.owned) { const b = e.buildingById.get(id); if (b && b.state !== 'abandoned') w += (b.money + b.stockValue()) * 0.6; }
+  for (const b of e.buildings) if (b.kind === 'house' && b.ownerId === s.id && b.state === 'operational') w += 35;
+  return w;
+}
+
 export function maskFrom(C) {
   const mask = new Array(ACTIONS.length).fill(0);
   for (const c of C) { const i = A_INDEX[c.key]; if (i != null) mask[i] = 1; }

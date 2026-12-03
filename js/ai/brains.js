@@ -7,14 +7,15 @@
 //   bandit  : LinUCB bağlamsal haydut (simülasyon sırasında anında öğrenir)
 // Tüm beyinler aynı "uygulanabilir eylem" listesinden (maske) seçer.
 // =====================================================================
-import { ACTIONS, A_INDEX, OBS_DIM, observe, wellbeing, maskFrom } from './features.js';
+import { ACTIONS, A_INDEX, OBS_DIM, observe, wellbeing, wealthOf, maskFrom } from './features.js';
 import { MLP, maskedSoftmax } from './nn.js';
 
 export const BRAINS = {
   rules:   { name: 'Kural tabanlı', short: 'IF-ELSE', color: '#a89f8c', learn: 'Öğrenmez', desc: 'Klasik if-else kuralları ve elle ayarlanmış sabit skorlar (orijinal sistem).' },
   utility: { name: 'Utility AI', short: 'UTILITY', color: '#338ced', learn: 'Öğrenmez', desc: 'Her eylem için ihtiyaç eğrileri çarpılır; en yüksek fayda seçilir, mevcut işe atalet bonusu verilir.' },
   goap:    { name: 'GOAP', short: 'GOAP', color: '#e76624', learn: 'Öğrenmez (planlar)', desc: 'En acil hedefi seçer (tokluk, dinlenme, barınak, servet…) ve A* ile eylem zinciri planlar.' },
-  ppo:     { name: 'PPO (RL)', short: 'PPO', color: '#00a888', learn: 'Önceden eğitildi', desc: 'Simülasyondan önce binlerce sim-günü boyunca PPO ile eğitilmiş sinir ağı politikası; burada yalnızca çıkarım yapar.' },
+  ppo:     { name: 'PPO (RL)', short: 'PPO', color: '#00a888', learn: 'Önceden eğitildi', desc: 'Hedefi iyilik hâli (tokluk, enerji, barınma, para, iş, ev). Simülasyondan önce PPO ile eğitildi; burada yalnızca çıkarım yapar.' },
+  ppoWealth: { name: 'PPO-Servet', short: 'PPO-₺', color: '#e24d8b', learn: 'Önceden eğitildi', desc: 'Hedefi azami servet: ödül net servetin (para + mal + işletme + ev) logaritmik büyümesi. Ahlak ve konfor ödülde yok; yalnızca ölüm (−10) ve açlık sınırı (tokluk < 20) cezalı — çünkü ölü biri servet biriktiremez.' },
   bandit:  { name: 'LinUCB bandit', short: 'BANDIT', color: '#d28e05', learn: 'Anında öğrenir', desc: 'Doğrusal bağlamsal haydut: Utility AI ön bilgisinin üstüne, her kararın iyilik hâline etkisinden simülasyon sırasında düzeltme öğrenir (halk başına ortak model).' },
 };
 export const BRAIN_KEYS = Object.keys(BRAINS);
@@ -61,12 +62,15 @@ export const actName = k => ACT_TR[k] || k;
 
 export class BrainSystem {
   constructor(engine) {
-    this.e = engine; this.model = null; this.modelMeta = null; this.trainer = null; this.temp = 0.6;
+    this.e = engine; this.models = {}; this.metas = {}; this.trainers = {}; this.temp = 0.6;
     this.bandits = { human: new LinUCB(OBS_DIM, ACTIONS.length), orc: new LinUCB(OBS_DIM, ACTIONS.length) };
     this.deaths = Object.fromEntries(BRAIN_KEYS.map(k => [k, 0])); this.history = [];
   }
   get cfg() { return this.e.cfg.ai; }
-  loadModel(json) { if (!json || !json.pi) return false; this.model = MLP.fromJSON(json.pi); this.modelMeta = json.meta || {}; return true; }
+  get model() { return this.models.ppo || null; } get modelMeta() { return this.metas.ppo || null; }
+  get trainer() { return this.trainers.ppo || null; } set trainer(t) { this.trainers.ppo = t; }
+  loadModel(json, key = 'ppo') { if (!json || !json.pi) return false; this.models[key] = MLP.fromJSON(json.pi); this.metas[key] = json.meta || {}; return true; }
+  isPPO(b) { return b === 'ppo' || b === 'ppoWealth'; }
   assign(s, parent) {
     const rng = this.e.rng;
     if (parent && parent.brain && rng.chance(this.cfg.inherit)) { s.brain = parent.brain; return; }
@@ -86,8 +90,10 @@ export class BrainSystem {
       const r = this.goap(s, uniq, ctx);
       chosen = r.order; info.goal = r.goal; info.plan = r.plan; info.top = r.goals;
     } else { // öğrenen beyinler: gözlem, maske, ödül
-      const obs = observe(s, this.e, ctx), mask = maskFrom(uniq), W = wellbeing(s);
-      const reward = s._lastW != null ? (W - s._lastW) * 10 + 0.02 : 0; s._lastW = W;
+      const obs = observe(s, this.e, ctx), mask = maskFrom(uniq);
+      let reward;
+      if (brain === 'ppoWealth') { const W = Math.log1p(wealthOf(s, this.e)); reward = s._lastW != null ? (W - s._lastW) * 6 + 0.005 - (s.hunger < 20 ? 0.06 : 0) - (s.sick > 50 ? 0.03 : 0) : 0; s._lastW = W; info.wealth = Math.expm1(W); } // servet + hayatta kalma kısıtı
+      else { const W = wellbeing(s); reward = s._lastW != null ? (W - s._lastW) * 10 + 0.02 : 0; s._lastW = W; }
       let a, probs = null;
       if (brain === 'bandit') {
         const B = this.bandits[s.faction] || this.bandits.human;
@@ -96,9 +102,10 @@ export class BrainSystem {
         // Utility AI ön bilgisi + öğrenilen düzeltme (artık): kısa görüşlü öğrenmenin felakete yol açmasını önler
         for (let i = 0; i < ACTIONS.length; i++) if (mask[i]) { const o = B.score(i, obs), v = this.utility(s, ACTIONS[i], ctx) + 0.5 * o.ucb; sc.push({ k: ACTIONS[i], v, m: o.mean }); if (v > bv) { bv = v; bi = i; } }
         a = bi; info.top = sc.sort((x, y) => y.v - x.v).slice(0, 4); info.samples = B.n.reduce((x, y) => x + y, 0);
-      } else { // ppo
-        if (this.trainer) { const r = this.trainer.act(obs, mask); this.trainer.record(s.id, obs, mask, r.a, r.logp, r.v, reward); a = r.a; probs = r.p; info.value = r.v; }
-        else if (this.model) { probs = maskedSoftmax(this.model.predict(obs).map(x => x / this.temp), mask); let rr = this.e.rng.next(); a = -1; for (let i = 0; i < probs.length; i++) if (mask[i]) { a = i; rr -= probs[i]; if (rr <= 0) break; } }
+      } else { // ppo / ppoWealth: her biri kendi modeli ve eğiticisi
+        const T = this.trainers[brain], M = this.models[brain];
+        if (T) { const r = T.act(obs, mask); T.record(s.id, obs, mask, r.a, r.logp, r.v, reward); a = r.a; probs = r.p; info.value = r.v; }
+        else if (M) { probs = maskedSoftmax(M.predict(obs).map(x => x / this.temp), mask); let rr = this.e.rng.next(); a = -1; for (let i = 0; i < probs.length; i++) if (mask[i]) { a = i; rr -= probs[i]; if (rr <= 0) break; } }
         else { info.fallback = true; const sc = uniq.map(c => ({ c, v: this.utility(s, c.key, ctx) })).sort((x, y) => y.v - x.v); a = A_INDEX[sc[0].c.key]; }
         if (probs) info.top = ACTIONS.map((k, i) => ({ k, v: probs[i] })).filter(o => o.v > 0).sort((x, y) => y.v - x.v).slice(0, 4);
       }
@@ -110,7 +117,7 @@ export class BrainSystem {
   }
   onDeath(s) {
     this.deaths[s.brain || 'rules']++;
-    if (s.brain === 'ppo' && this.trainer) this.trainer.terminal(s.id, -3);
+    if (this.isPPO(s.brain) && this.trainers[s.brain]) this.trainers[s.brain].terminal(s.id, s.brain === 'ppoWealth' ? -10 : -3);
     if (s.brain === 'bandit' && s._lastObs && s._lastAct != null) (this.bandits[s.faction] || this.bandits.human).update(s._lastAct, s._lastObs, -3);
   }
   // ---------------- Utility AI ----------------
@@ -173,13 +180,13 @@ export class BrainSystem {
   // ---- izleme: beyin başına karşılaştırmalı istatistik ----
   stats() {
     const e = this.e, out = {};
-    for (const k of BRAIN_KEYS) out[k] = { n: 0, money: 0, hunger: 0, wb: 0, employed: 0, homed: 0, crimes: 0, good: 0, reward: 0, kids: 0, deaths: this.deaths[k] };
+    for (const k of BRAIN_KEYS) out[k] = { n: 0, wealth: 0, money: 0, hunger: 0, wb: 0, employed: 0, homed: 0, crimes: 0, good: 0, reward: 0, kids: 0, deaths: this.deaths[k] };
     for (const s of e.sims) {
       if (s.isChild) continue; const o = out[s.brain || 'rules']; o.n++;
-      o.money += s.money; o.hunger += s.hunger; o.wb += wellbeing(s); o.employed += (s.employerId != null || s.owned.length) ? 1 : 0; o.homed += s.homeId != null ? 1 : 0;
+      o.money += s.money; o.wealth += wealthOf(s, e); o.hunger += s.hunger; o.wb += wellbeing(s); o.employed += (s.employerId != null || s.owned.length) ? 1 : 0; o.homed += s.homeId != null ? 1 : 0;
       o.crimes += s.crimes; o.good += s.goodDeeds; o.reward += s.rewardSum || 0; o.kids += s.children.length;
     }
-    for (const k in out) { const o = out[k], n = Math.max(1, o.n); for (const f of ['money', 'hunger', 'wb', 'employed', 'homed', 'reward', 'kids']) o[f] /= n; }
+    for (const k in out) { const o = out[k], n = Math.max(1, o.n); for (const f of ['money', 'wealth', 'hunger', 'wb', 'employed', 'homed', 'reward', 'kids']) o[f] /= n; }
     return out;
   }
 }

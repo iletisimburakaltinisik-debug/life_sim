@@ -78,6 +78,7 @@ const F = [
   { tab: 'ai', p: 'ai.mix.utility', l: '📈 Utility AI', d: 'İhtiyaç eğrileri + çarpımsal fayda + atalet', min: 0, max: 100, step: 1 },
   { tab: 'ai', p: 'ai.mix.goap', l: '🗺️ GOAP', d: 'Hedef seçimi + A* ile eylem planlama', min: 0, max: 100, step: 1 },
   { tab: 'ai', p: 'ai.mix.ppo', l: '🤖 PPO (RL)', d: 'Önceden eğitilmiş pekiştirmeli öğrenme politikası (çıkarım)', min: 0, max: 100, step: 1 },
+  { tab: 'ai', p: 'ai.mix.ppoWealth', l: '💰 PPO-Servet', d: 'Hedefi yalnızca azami servet olan ayrı eğitilmiş PPO politikası', min: 0, max: 100, step: 1 },
   { tab: 'ai', p: 'ai.mix.bandit', l: '🎰 LinUCB bandit', d: 'Simülasyon sırasında anında öğrenen hızlı model', min: 0, max: 100, step: 1 },
   { tab: 'ai', p: 'ai.inherit', l: 'Beynin çocuğa geçme olasılığı', d: 'Doğan çocuk bu olasılıkla bir ebeveyninin beynini alır', min: 0, max: 1, step: 0.05, f: pct },
   { tab: 'orcs', h: 'Nehrin doğusundaki Orklar' },
