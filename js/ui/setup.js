@@ -12,7 +12,7 @@ const TABS = [
 ];
 const F = [
   { tab: 'general', h: 'Nüfus' },
-  { tab: 'general', p: 'seed', l: 'Dünya tohumu', d: 'Aynı tohum aynı araziyi üretir', type: 'seed' },
+  { tab: 'general', p: 'seed', l: 'Ada tohumu', d: 'Aynı tohum aynı adayı üretir; yaşam yine de her seferinde farklı akar', type: 'seed' },
   { tab: 'general', p: 'names', l: 'İsim kültürü', type: 'select', opts: { mixed: 'Karışık', turkish: 'Türkçe', medieval: 'Ortaçağ Avrupa' } },
   { tab: 'general', p: 'pop.initial', l: 'Başlangıç nüfusu', min: 20, max: 250, step: 5 },
   { tab: 'general', p: 'pop.max', l: 'Ada kapasitesi', d: 'İzole ada: göç yok; nüfus bu sınıra kadar doğumla artar', min: 50, max: 400, step: 10 },
@@ -80,6 +80,10 @@ const F = [
   { tab: 'ai', p: 'ai.mix.ppo', l: '🤖 PPO (RL)', d: 'Önceden eğitilmiş pekiştirmeli öğrenme politikası (çıkarım)', min: 0, max: 100, step: 1 },
   { tab: 'ai', p: 'ai.mix.ppoWealth', l: '💰 PPO-Servet', d: 'Hedefi yalnızca azami servet olan ayrı eğitilmiş PPO politikası', min: 0, max: 100, step: 1 },
   { tab: 'ai', p: 'ai.mix.bandit', l: '🎰 LinUCB bandit', d: 'Simülasyon sırasında anında öğrenen hızlı model', min: 0, max: 100, step: 1 },
+  { tab: 'ai', h: 'Organiklik ve öngörülemezlik' },
+  { tab: 'ai', p: 'chaos.entropy', l: '🎲 Öngörülemez yaşam', d: 'Rastgelelik her saat gerçek (kriptografik) entropiyle karışır; aynı tohum bile farklı hayatlar üretir', type: 'check' },
+  { tab: 'ai', p: 'chaos.individuality', l: '🧬 Bireysellik', d: 'Kişisel eylem eğilimleri, mizaç, ruh hâli, kişisel deneyim ve sıkılma (kural tabanlılar hariç)', min: 0, max: 2, step: 0.05, f: x },
+  { tab: 'ai', p: 'chaos.events', l: '⚡ Dünya olayları', d: 'Şenlik, bereket, kuraklık, kurtlar, define, yangın, ozan, fare salgını', min: 0, max: 3, step: 0.05, f: x },
   { tab: 'ai', p: 'ai.inherit', l: 'Beynin çocuğa geçme olasılığı', d: 'Doğan çocuk bu olasılıkla bir ebeveyninin beynini alır', min: 0, max: 1, step: 0.05, f: pct },
   { tab: 'orcs', h: 'Nehrin doğusundaki Orklar' },
   { tab: 'orcs', p: 'orcs.enabled', l: 'Ork obası', d: 'Nehrin karşı yakasında kendi ekonomisiyle yaşayan ork klanı', type: 'check' },

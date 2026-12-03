@@ -384,7 +384,7 @@ export class AgentAI {
         s.anim = R.anim; s.face = { x: b.cx, z: b.cz }; st.k++; b.activity = e.time;
         if (st.k >= st.dur) {
           s.refund = null;
-          const mult = R.seasonal ? SEASON_FARM[e.season] * (e.weather.kind === 'storm' ? 0.85 : 1) : 1;
+          const mult = R.seasonal ? SEASON_FARM[e.season] * (e.weather.kind === 'storm' ? 0.85 : 1) * e.events.farmMul : 1;
           for (const g in R.out) {
             b.frac[g] = (b.frac[g] || 0) + R.out[g] * mult; let whole = Math.floor(b.frac[g]); b.frac[g] -= whole;
             if (R.reserve && g === 'ironOre') { whole = Math.min(whole, b.reserve); b.reserve -= whole; }

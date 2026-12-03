@@ -9,7 +9,7 @@ const model = existsSync(mp) ? JSON.parse(readFileSync(mp, 'utf8')) : null;
 const wmodel = existsSync('models/ppo_wealth.json') ? JSON.parse(readFileSync('models/ppo_wealth.json', 'utf8')) : null;
 const acc = Object.fromEntries(BRAIN_KEYS.map(k => [k, { n0: 0, alive: 0, deaths: 0, wb: 0, wealth: 0, money: 0, hunger: 0, employed: 0, homed: 0, kids: 0, samples: 0 }]));
 for (let k = 0; k < seeds; k++) {
-  const e = new SimulationEngine({ seed: 9000 + k * 17, ai: { mix: Object.fromEntries(BRAIN_KEYS.map(b => [b, 1])), inherit: 1 } });
+  const e = new SimulationEngine({ seed: 9000 + k * 17, ai: { mix: Object.fromEntries(BRAIN_KEYS.map(b => [b, 1])), inherit: 1 }, chaos: { entropy: false } }); // adil karşılaştırma için entropi kapalı
   e.brains.loadModel(model, 'ppo'); e.brains.loadModel(wmodel, 'ppoWealth');
   for (const s of e.sims) acc[s.brain].n0++;
   for (let d = 0; d < days; d++) {

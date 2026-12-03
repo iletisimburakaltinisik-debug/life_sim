@@ -40,6 +40,15 @@ planlayıp yürütmek yine aynı kodla olur. Böylece:
 İlk sürüm (yalnızca −3 ölüm cezası) en yüksek serveti biriktirdi ama açlıktan öldü — tipik ödül istismarı; hayatta kalma kısıtı bu yüzden eklendi.
 Suç eylemleri yine ahlak sisteminin izin verdiği Sim'lerin maskesinde görünür; servet odaklı ajan kuralları çiğneyemez.
 
+## Organiklik ve öngörülemezlik (tekrarlanabilirlik bilerek yok)
+- **Gerçek entropi:** Ada tohumdan üretilir; yaşam başlarken ve her sim-saatinde rastgele üreteçler işletim sisteminin kriptografik entropisiyle karıştırılır. Aynı tohum aynı adayı, ama her seferinde farklı bir tarihi üretir.
+- **Bireysellik:** Her Sim'in kalıcı kişisel eylem eğilimleri (ebeveynden kısmen geçer) ve bir mizacı (karar sıcaklığı) vardır.
+- **Ruh hâli:** Açlık, hastalık ve yorgunluk kararları daha düzensiz (keşifçi) yapar.
+- **Kişisel deneyim:** Her Sim, hangi eylemin kendisine iyi geldiğini kendi hafızasında biriktirir ve tercihlerini buna göre kaydırır (Utility, GOAP, PPO, bandit).
+- **Sıkılma:** Aynı boş zaman eylemini art arda yapmak çekiciliğini azaltır.
+- **Dünya olayları:** şenlik, bereket, kuraklık, kurt saldırısı, define, yangın, gezgin ozan, fare salgını.
+- Değerlendirme betiği adil karşılaştırma için entropiyi kapatır (`chaos.entropy: false`); oyunun kendisinde varsayılan olarak açıktır.
+
 ## Araçlar
 - `node tools/train_ppo.mjs [dakika] [bölüm günü]` → `models/ppo_policy.json`, `models/training_log.json`
 - `node tools/train_ppo.mjs [dakika] [bölüm günü] wealth` → `models/ppo_wealth.json`, `models/ppo_wealth_log.json`

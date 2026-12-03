@@ -72,9 +72,22 @@ export class BrainSystem {
   loadModel(json, key = 'ppo') { if (!json || !json.pi) return false; this.models[key] = MLP.fromJSON(json.pi); this.metas[key] = json.meta || {}; return true; }
   isPPO(b) { return b === 'ppo' || b === 'ppoWealth'; }
   assign(s, parent) {
-    const rng = this.e.rng;
+    const rng = this.e.rng, I = this.e.cfg.chaos.individuality;
+    // bireysellik: kalıcı kişisel eylem eğilimleri ve mizaç (karar sıcaklığı); çocuk ebeveyninkine benzer
+    s.quirks = ACTIONS.map((_, i) => (parent?.quirks ? parent.quirks[i] * 0.5 : 0) + rng.normal() * 0.35 * I);
+    s.temperament = Math.max(0.35, (parent?.temperament ?? 0.8) * (parent ? 0.5 : 0) + (parent ? 0.4 : 0.8) + rng.normal() * 0.22 * I);
+    s.exp = new Float32Array(ACTIONS.length); s.recentActs = [];
     if (parent && parent.brain && rng.chance(this.cfg.inherit)) { s.brain = parent.brain; return; }
     s.brain = rng.weighted(this.cfg.mix);
+  }
+  // ruh hâli: aç, hasta ya da mağdur Sim'ler daha düzensiz (keşifçi) karar verir
+  moodTemp(s) { return s.temperament * (1 + 0.9 * Math.max(0, 0.45 - s.hunger / 100) + (s.sick > 30 ? 0.3 : 0) + (s.energy < 20 ? 0.2 : 0)); }
+  // kişisel deneyim + sıkılma: organik tercih düzeltmesi
+  organic(s, i) {
+    const I = this.e.cfg.chaos.individuality; if (!I || !s.quirks) return 0;
+    const k = ACTIONS[i], rep = s.recentActs.filter(x => x === k).length;
+    const bored = ['socialize', 'idle', 'learn', 'gather', 'rest', 'forage'].includes(k) ? rep * 0.18 : 0;
+    return (s.quirks[i] * 0.4 + s.exp[i] * 1.5 - bored) * I;
   }
   // ---- ana giriş: aday listesini seçilen beyne göre sırala ----
   rank(s, C, ctx) {
@@ -83,8 +96,11 @@ export class BrainSystem {
     const brain = s.brain || 'rules';
     if (brain === 'rules' || uniq.length < 2) { s.brainInfo = { brain, top: uniq.slice(0, 4).map(c => ({ k: c.key, v: c.score })) }; return uniq; }
     let chosen, info = { brain };
+    if (brain === 'utility' || brain === 'goap') { // bunlar da kendi deneyimini hatırlar (organik tercih)
+      const W = wellbeing(s); if (s._lastW != null && s._lastAct != null && s.exp) s.exp[s._lastAct] = s.exp[s._lastAct] * 0.85 + Math.max(-0.5, Math.min(0.5, (W - s._lastW) * 10)) * 0.15; s._lastW = W;
+    }
     if (brain === 'utility') {
-      const sc = uniq.map(c => ({ c, v: this.utility(s, c.key, ctx) })).sort((a, b) => b.v - a.v);
+      const sc = uniq.map(c => ({ c, v: this.utility(s, c.key, ctx) + this.organic(s, A_INDEX[c.key] ?? 0) * 0.25 })).sort((a, b) => b.v - a.v);
       chosen = sc.map(o => o.c); info.top = sc.slice(0, 4).map(o => ({ k: o.c.key, v: o.v }));
     } else if (brain === 'goap') {
       const r = this.goap(s, uniq, ctx);
@@ -100,18 +116,22 @@ export class BrainSystem {
         if (s._lastObs && s._lastAct != null) B.update(s._lastAct, s._lastObs, Math.max(-1, Math.min(1, reward)));
         let bi = -1, bv = -Infinity; const sc = [];
         // Utility AI ön bilgisi + öğrenilen düzeltme (artık): kısa görüşlü öğrenmenin felakete yol açmasını önler
-        for (let i = 0; i < ACTIONS.length; i++) if (mask[i]) { const o = B.score(i, obs), v = this.utility(s, ACTIONS[i], ctx) + 0.5 * o.ucb; sc.push({ k: ACTIONS[i], v, m: o.mean }); if (v > bv) { bv = v; bi = i; } }
+        for (let i = 0; i < ACTIONS.length; i++) if (mask[i]) { const o = B.score(i, obs), v = this.utility(s, ACTIONS[i], ctx) + 0.5 * o.ucb + this.organic(s, i) * 0.2; sc.push({ k: ACTIONS[i], v, m: o.mean }); if (v > bv) { bv = v; bi = i; } }
         a = bi; info.top = sc.sort((x, y) => y.v - x.v).slice(0, 4); info.samples = B.n.reduce((x, y) => x + y, 0);
       } else { // ppo / ppoWealth: her biri kendi modeli ve eğiticisi
         const T = this.trainers[brain], M = this.models[brain];
         if (T) { const r = T.act(obs, mask); T.record(s.id, obs, mask, r.a, r.logp, r.v, reward); a = r.a; probs = r.p; info.value = r.v; }
-        else if (M) { probs = maskedSoftmax(M.predict(obs).map(x => x / this.temp), mask); let rr = this.e.rng.next(); a = -1; for (let i = 0; i < probs.length; i++) if (mask[i]) { a = i; rr -= probs[i]; if (rr <= 0) break; } }
+        else if (M) { const tt = this.temp * this.moodTemp(s); probs = maskedSoftmax(M.predict(obs).map((x, i) => (x + this.organic(s, i)) / tt), mask); let rr = this.e.rng.next(); a = -1; for (let i = 0; i < probs.length; i++) if (mask[i]) { a = i; rr -= probs[i]; if (rr <= 0) break; } }
         else { info.fallback = true; const sc = uniq.map(c => ({ c, v: this.utility(s, c.key, ctx) })).sort((x, y) => y.v - x.v); a = A_INDEX[sc[0].c.key]; }
         if (probs) info.top = ACTIONS.map((k, i) => ({ k, v: probs[i] })).filter(o => o.v > 0).sort((x, y) => y.v - x.v).slice(0, 4);
       }
+      if (s._lastAct != null && s.exp) s.exp[s._lastAct] = s.exp[s._lastAct] * 0.85 + Math.max(-0.5, Math.min(0.5, reward)) * 0.15; // kişisel deneyim
+      if (s.recentActs) { s.recentActs.push(ACTIONS[a]); if (s.recentActs.length > 6) s.recentActs.shift(); }
+      info.temp = this.moodTemp(s);
       s._lastObs = obs; s._lastAct = a; info.reward = reward; s.rewardSum = (s.rewardSum || 0) + reward;
       const key = ACTIONS[a]; chosen = [best.get(key), ...uniq.filter(c => c.key !== key)].filter(Boolean);
     }
+    if ((brain === 'utility' || brain === 'goap') && chosen[0]) { s._lastAct = A_INDEX[chosen[0].key]; if (s.recentActs) { s.recentActs.push(chosen[0].key); if (s.recentActs.length > 6) s.recentActs.shift(); } }
     s.brainInfo = info;
     return chosen;
   }

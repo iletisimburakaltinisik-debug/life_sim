@@ -17,6 +17,7 @@ import { HealthSystem } from './health.js';
 import { DiplomacySystem } from './war.js';
 import { FamilySystem } from './family.js';
 import { BrainSystem } from '../ai/brains.js';
+import { WorldEvents, entropy32 } from './events.js';
 
 export const WEATHER_TR = { clear: 'Açık', cloudy: 'Bulutlu', rain: 'Yağmurlu', storm: 'Fırtına', snow: 'Karlı', fog: 'Sisli' };
 export const WEATHER_ICON = { clear: '☀️', cloudy: '⛅', rain: '🌧️', storm: '⛈️', snow: '🌨️', fog: '🌫️' };
@@ -49,6 +50,8 @@ export class SimulationEngine {
     this.seed = C.seed; this.rng = new RNG(this.seed);
     this.time = C.time.startHour * 60; this.tickCount = 0;
     this.world = new WorldManager(this.rng, { ...C.world, orcs: C.orcs.enabled });
+    // arazi tohumdan gelir; yaşam gerçek entropiyle başlar (öngörülemezlik)
+    if (C.chaos.entropy) this.rng.s = (this.rng.s ^ entropy32()) >>> 0;
     this.nav = new NavigationSystem(this.world);
     this.log = new EventLogger(this);
     this.economy = new EconomySystem(this);
@@ -61,6 +64,8 @@ export class SimulationEngine {
     this.ai = new AgentAI(this);
     this.morality = new MoralitySystem(this);
     this.weather = new WeatherSystem(this);
+    if (C.chaos.entropy) this.weather.rng.s = (this.weather.rng.s ^ entropy32()) >>> 0;
+    this.events = new WorldEvents(this);
     this.health = new HealthSystem(this);
     this.diplo = new DiplomacySystem(this);
     this.family = new FamilySystem(this);
@@ -182,17 +187,18 @@ export class SimulationEngine {
     for (const nd of W.nodes) {
       if (!nd.alive) continue;
       if (nd.type === 'tree' && nd.amount < nd.max && sea !== 3) { nd.regrowT += 30 * wet; if (nd.regrowT >= 420) { nd.regrowT = 0; nd.amount++; W.markNode(nd); } }
-      else if (nd.type === 'berry' && nd.amount < nd.max && SEASON_BERRY[sea] > 0) { nd.regrowT += 30 * SEASON_BERRY[sea] * wet; if (nd.regrowT >= 340) { nd.regrowT = 0; nd.amount++; W.markNode(nd); } }
+      else if (nd.type === 'berry' && nd.amount < nd.max && SEASON_BERRY[sea] > 0) { nd.regrowT += 30 * SEASON_BERRY[sea] * wet * this.events.berryMul; if (nd.regrowT >= 340) { nd.regrowT = 0; nd.amount++; W.markNode(nd); } }
     }
   }
   hourly() {
     this._factionHunger = {}; for (const f of ['human', 'orc']) { const ss = this.sims.filter(s => s.faction === f); this._factionHunger[f] = ss.length ? ss.reduce((a, s) => a + s.hunger, 0) / ss.length : 50; }
+    this.events.hourly();
     this.business.hourly();
     this.construction.hourlyContracts(); this.health.hourly(); this.diplo.hourly(); this.family.hourly();
     this.recordStats(this.market.hourly());
   }
   daily() {
-    this.business.daily(); this.economy.daily(); this.world.decayWear(); this.morality.daily(); this.health.daily(); this.diplo.daily(); this.family.daily();
+    this.business.daily(); this.economy.daily(); this.world.decayWear(); this.morality.daily(); this.health.daily(); this.diplo.daily(); this.family.daily(); this.events.daily();
     for (const s of this.sims) s.earnedToday = 0;
     if (this.season !== this.lastSeason) {
       this.lastSeason = this.season;

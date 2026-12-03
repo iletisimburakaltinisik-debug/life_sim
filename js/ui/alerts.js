@@ -22,6 +22,7 @@ const RULES = {
   arrive:   { cat: 'life', lvl: 'info', snd: 'alert', agg: 'arrive', title: '🧳 Yeni göçmen', many: n => `🧳 ${n} göçmen geldi` },
   season:   { cat: 'life', lvl: 'info', snd: 'season', title: '🍂 Mevsim değişti' },
   storm:    { cat: 'life', lvl: 'warn', snd: 'warn', title: '⛈️ Fırtına' },
+  event:    { cat: 'life', lvl: 'info', snd: 'alert', title: '🎲 Olay' },
   birth:    { cat: 'life', lvl: 'good', snd: 'good', agg: 'birth', title: '👶 Doğum', many: n => `👶 ${n} bebek doğdu` },
   marriage: { cat: 'life', lvl: 'good', snd: 'good', agg: 'marriage', title: '💍 Düğün', many: n => `💍 ${n} çift evlendi` },
   adult:    { cat: 'life', lvl: 'info', snd: 'alert', agg: 'adult', title: '🎓 Yetişkinlik', many: n => `🎓 ${n} genç yetişkin oldu` },

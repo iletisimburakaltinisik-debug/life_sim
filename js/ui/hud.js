@@ -5,6 +5,7 @@ import { DAY, SEASONS, SKILLS, SKILL_TR, PERS_TR, GOODS, RECIPES, BTYPES, KIND_D
 import { WEATHER_TR, WEATHER_ICON } from '../sim/engine.js';
 import { DIPLO_TR } from '../sim/war.js';
 import { BRAINS, actName } from '../ai/brains.js';
+import { ACTIONS as ACTIONS_UI } from '../ai/features.js';
 import { FACTION, lifeStage } from '../core/constants.js';
 import { ORC_SKIN } from '../render/characters.js';
 import { SHIRT } from '../render/characters.js';
@@ -226,6 +227,10 @@ export class UIManager {
       <div class="kv"><span>Öğrenme</span><b>${B.learn}${br.isPPO(s.brain) && !br.models[s.brain] ? ' <span class="vac">(model yüklenemedi → Utility AI yedeği)</span>' : ''}</b></div><div class="muted small">${B.desc}</div>`;
     if (I.goal) h += `<div class="kv"><span>Hedef</span><b>${esc(I.goal)}</b></div><div class="kv"><span>Plan</span><b>${I.plan && I.plan.length ? I.plan.map(esc).join(' → ') : '—'}</b></div>`;
     if (I.top && I.top.length) h += `<div class="muted small" style="margin-top:4px">${s.brain === 'goap' ? 'Hedef aciliyetleri' : br.isPPO(s.brain) && !I.fallback ? 'Politika olasılıkları' : s.brain === 'bandit' ? 'UCB skorları' : 'Eylem skorları'}</div>` + I.top.map(o => `<div class="kv"><span>${esc(s.brain === 'goap' ? o.k : actName(o.k))}</span><b>${fmtV(o.v)}</b></div>`).join('');
+    if (s.quirks && s.brain !== 'rules') {
+      const q = s.quirks.map((v, i) => ({ k: ACTIONS_UI[i], v })).sort((a, b) => b.v - a.v);
+      h += `<div class="kv"><span>Mizaç / anlık ruh hâli</span><b>${s.temperament.toFixed(2)} / ${(I.temp ?? s.temperament).toFixed(2)}</b></div><div class="kv"><span>Kişisel eğilim</span><b>+${esc(actName(q[0].k))}, +${esc(actName(q[1].k))} · −${esc(actName(q[q.length - 1].k))}</b></div>`;
+    }
     if (I.wealth != null) h += `<div class="kv"><span>Net servet (hedef)</span><b>${fmtMoney(I.wealth)}</b></div>`;
     if (br.isPPO(s.brain) || s.brain === 'bandit') h += `<div class="kv"><span>Son ödül / toplam</span><b>${(I.reward ?? 0).toFixed(3)} / ${(s.rewardSum || 0).toFixed(2)}</b></div>`;
     if (s.brain === 'bandit' && I.samples != null) h += `<div class="kv"><span>Ortak modelin deneyimi</span><b>${I.samples} karar</b></div>`;
