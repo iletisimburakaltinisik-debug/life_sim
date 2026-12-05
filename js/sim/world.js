@@ -6,7 +6,7 @@ import { N, CELL, HALF, Noise, clamp, lerp, smooth, cellX, toCell, idx, dist2 } 
 export class WorldManager {
   constructor(rng, opts = {}) {
     this.rng = rng; this.noise = new Noise(rng); this.noise2 = new Noise(rng);
-    this.opts = Object.assign({ hills: 1, forest: 1, rocks: 150, iron: 4, berries: 170, river: 1 }, opts);
+    this.opts = Object.assign({ hills: 1, forest: 1, rocks: 320, iron: 6, berries: 380, river: 1 }, opts);
     this.vh = new Float32Array((N + 1) * (N + 1));
     this.ch = new Float32Array(N * N);
     this.water = new Uint8Array(N * N);
@@ -43,14 +43,14 @@ export class WorldManager {
   }
   generate() {
     const rng = this.rng, O = this.opts;
-    this.tc = { x: -42, z: 4 }; this.oc = { x: 80, z: -8 }; // insan kasabası / ork obası (nehrin doğusu)
+    this.tc = { x: -62, z: 6 }; this.oc = { x: 112, z: -12 }; // insan kasabası / ork obası (nehrin doğusu)
     for (let vj = 0; vj <= N; vj++) for (let vi = 0; vi <= N; vi++) {
       const x = vi * CELL - HALF, z = vj * CELL - HALF;
       this.vh[vj * (N + 1) + vi] = this.rawHeight(x, z);
     }
     this.recomputeCells(0, 0, N, N);
     // nehir üzerindeki köprüler
-    for (const bz of [-70, 4, 72]) {
+    for (const bz of [-120, -50, 6, 64, 124]) {
       const j = toCell(bz); const rx = this.riverX(cellX(j));
       const cells = [];
       for (let i = 0; i < N; i++) { const x = cellX(i); if (Math.abs(x - rx) < 14 * Math.max(1, O.river)) { const c = idx(i, j); if (this.water[c] || this.ch[c] < 0.6) { this.bridge[c] = 1; cells.push(i); } } }
@@ -89,7 +89,7 @@ export class WorldManager {
     for (let k = 0; k < 4000; k++) {
       const i = rng.int(6, N - 7), j = rng.int(6, N - 7), x = cellX(i), z = cellX(j);
       const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) : 1e9);
-      if (td > 40 && td < 120 && this.ch[idx(i, j)] > 3 * Math.min(1, O.hills)) cands.push({ i, j, h: this.ch[idx(i, j)] + rng.next() * 3 });
+      if (td > 40 && td < 170 && this.ch[idx(i, j)] > 3 * Math.min(1, O.hills)) cands.push({ i, j, h: this.ch[idx(i, j)] + rng.next() * 3 });
     }
     cands.sort((a, b) => b.h - a.h);
     const centers = [];
@@ -103,7 +103,7 @@ export class WorldManager {
     for (let k = 0; k < O.berries * 25 && this.count('berry') < O.berries; k++) {
       const i = rng.int(2, N - 3), j = rng.int(2, N - 3), x = cellX(i), z = cellX(j);
       const td = Math.min(Math.hypot(x - this.tc.x, z - this.tc.z), this.opts.orcs ? Math.hypot(x - this.oc.x, z - this.oc.z) : 1e9);
-      if (td < 14 || td > 95) continue;
+      if (td < 14 || td > 140) continue;
       const dens = n.fbm(x * 0.028 + 100, z * 0.028 - 50, 4);
       if (dens > 0.38 && dens < 0.6) tryNode(i, j, 'berry');
     }

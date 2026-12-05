@@ -2,7 +2,7 @@
 // SABİTLER, TANIMLAR VE YARDIMCI FONKSİYONLAR
 // (simülasyon çekirdeği DOM ve Three.js'den bağımsızdır — Node'da da çalışır)
 // =====================================================================
-export const N = 128, CELL = 2, HALF = N * CELL / 2;
+export const N = 192, CELL = 2, HALF = N * CELL / 2; // ada 192×192 hücre (384×384 birim)
 export const DAY = 1440;
 export const WORK_START = 7 * 60, WORK_END = 18 * 60;
 export const MAX_SIMS = 400; // render tarafındaki instance kapasitesi (mutlak üst sınır)

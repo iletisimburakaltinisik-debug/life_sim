@@ -14,6 +14,7 @@ export class VegetationView {
     const pine = mergeParts([[new THREE.ConeGeometry(1.25, 2.0, 7), trs(0, 1.8, 0)], [new THREE.ConeGeometry(1.0, 1.7, 7), trs(0, 2.9, 0)], [new THREE.ConeGeometry(0.7, 1.4, 7), trs(0, 3.85, 0)]]);
     const oak = mergeParts([[new THREE.IcosahedronGeometry(1.25, 0), trs(0, 2.6, 0)], [new THREE.IcosahedronGeometry(0.95, 0), trs(0.75, 2.2, 0.3)], [new THREE.IcosahedronGeometry(0.9, 0), trs(-0.6, 2.35, -0.4)], [new THREE.IcosahedronGeometry(0.8, 0), trs(0.1, 3.3, -0.2)]]);
     const trunk = new THREE.CylinderGeometry(0.16, 0.24, 1, 6); trunk.translate(0, 0.5, 0);
+    this.geo = { pine, oak, trunk }; this.scene = scene; this.shakes = new Map(); this.falling = []; this.fallImpacts = []; this.prevAmt = new Map();
     const bush = mergeParts([[new THREE.IcosahedronGeometry(0.55, 0), trs(0, 0.4, 0)], [new THREE.IcosahedronGeometry(0.42, 0), trs(0.35, 0.3, 0.2)], [new THREE.IcosahedronGeometry(0.4, 0), trs(-0.3, 0.32, -0.15)]]);
     const berryParts = []; const br = new RNG(3); for (let k = 0; k < 9; k++) { const a = br.next() * 6.28, h = 0.25 + br.next() * 0.45; berryParts.push([new THREE.IcosahedronGeometry(0.08, 0), trs(Math.cos(a) * 0.55, h, Math.sin(a) * 0.55)]); }
     const berries = mergeParts(berryParts);
@@ -71,14 +72,15 @@ export class VegetationView {
     this.flowerMesh.visible = season < 2;
     for (const m of [this.oakMesh, this.pineMesh, this.rockMesh, this.bushMesh, this.berryMesh, this.grassMesh]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
-  updateNode(n) {
+  updateNode(n, tilt = 0) {
     const sl = this.slot.get(n.id); if (!sl) return;
     const W = this.w, y = W.heightAt(n.x, n.z) - 0.05;
     if (n.type === 'tree') {
+      const pa = this.prevAmt.get(n.id); if (pa > 0 && (n.amount <= 0 || !n.alive) && this.ready) this.fell(n, sl[0]); this.prevAmt.set(n.id, n.amount);
       const f = n.alive && n.amount > 0 ? 0.35 + 0.65 * n.amount / n.max : 0;
       const s = n.scale * (this.season === 3 && n.variant === 0 ? 0.75 : 1);
       const mesh = sl[0] === 'pine' ? this.pineMesh : this.oakMesh;
-      _m4.compose(_v.set(n.x, y, n.z), _q.setFromEuler(_e.set(0, n.rot, 0)), _s.set(s * f, s * f, s * f)); mesh.setMatrixAt(sl[1], _m4); mesh.instanceMatrix.needsUpdate = true;
+      _m4.compose(_v.set(n.x, y, n.z), _q.setFromEuler(_e.set(tilt, n.rot, tilt * 0.6, 'YXZ')), _s.set(s * f, s * f, s * f)); mesh.setMatrixAt(sl[1], _m4); mesh.instanceMatrix.needsUpdate = true;
       const th = n.alive ? (n.amount > 0 ? (sl[0] === 'pine' ? 1.3 : 1.7) * n.scale * Math.max(0.5, f) : 0.35) : 0;
       _m4.compose(_v.set(n.x, y, n.z), _q.setFromEuler(_e.set(0, n.rot, 0)), _s.set(n.scale * (n.amount > 0 ? Math.max(0.6, f) : 1.1), th, n.scale * (n.amount > 0 ? Math.max(0.6, f) : 1.1)));
       this.trunkMesh.setMatrixAt(n._trunk, _m4); this.trunkMesh.instanceMatrix.needsUpdate = true;
@@ -92,8 +94,28 @@ export class VegetationView {
       _m4.compose(_v.set(n.x, y, n.z), _q.setFromEuler(_e.set(0, n.rot, 0)), _s.set(b > 0 ? s : 0, b > 0 ? s : 0, b > 0 ? s : 0)); this.berryMesh.setMatrixAt(sl[1], _m4); this.berryMesh.instanceMatrix.needsUpdate = true;
     }
   }
-  update(engine, t, now) {
-    const W = this.w;
+  shake(id) { this.shakes.set(id, 0); }
+  // devrilen ağaç: yerinde bir kopya oluşturulup yer çekimiyle yatırılır, sonra toprağa gömülür
+  fell(n, kind) {
+    const g = new THREE.Group(), y = this.w.heightAt(n.x, n.z) - 0.05;
+    const col = new THREE.Color(kind === 'pine' ? (this.season === 3 ? 0xc8d4d8 : 0x2f5a32) : [0x4f8a34, 0x3f7a2a, 0xc8742a, 0x8a7a6a][this.season]);
+    const fm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85, flatShading: true, transparent: true }), tm = new THREE.MeshStandardMaterial({ color: 0x5a3d24, roughness: 0.9, flatShading: true, transparent: true });
+    const fo = new THREE.Mesh(kind === 'pine' ? this.geo.pine : this.geo.oak, fm), tr = new THREE.Mesh(this.geo.trunk, tm); tr.scale.set(1, kind === 'pine' ? 1.3 : 1.7, 1);
+    fo.castShadow = tr.castShadow = true; g.add(fo, tr); g.scale.setScalar(n.scale); g.position.set(n.x, y + 0.35 * n.scale, n.z); g.rotation.y = n.rot;
+    const dir = Math.random() * Math.PI * 2; this.scene.add(g);
+    this.falling.push({ g, t: 0, dir, mats: [fm, tm], x: n.x, z: n.z, hit: false });
+  }
+  update(engine, t, now, dt = 0.016) {
+    const W = this.w; this.ready = true;
+    for (const [id, tt] of this.shakes) { const nt = tt + dt; const n = W.nodes[id]; if (nt > 0.9 || !n) { this.shakes.delete(id); if (n) this.updateNode(n); continue; } this.shakes.set(id, nt); this.updateNode(n, Math.sin(nt * 32) * 0.06 * Math.exp(-nt * 4.5)); }
+    this.fallImpacts.length = 0;
+    for (const F of this.falling) {
+      F.t += dt; const g = F.g, a = Math.min(Math.PI / 2 - 0.05, Math.pow(F.t / 1.5, 2) * Math.PI / 2);
+      g.rotation.set(Math.cos(F.dir) * a, g.rotation.y, Math.sin(F.dir) * a, 'YXZ');
+      if (!F.hit && a >= Math.PI / 2 - 0.06) { F.hit = true; this.fallImpacts.push({ x: F.x + Math.sin(F.dir) * 2.5, z: F.z + Math.cos(F.dir) * 2.5 }); }
+      if (F.t > 4) { g.position.y -= dt * 0.5; for (const m of F.mats) m.opacity = Math.max(0, 1 - (F.t - 4) / 1.5); }
+    }
+    this.falling = this.falling.filter(F => { if (F.t > 5.5) { this.scene.remove(F.g); for (const m of F.mats) m.dispose(); return false; } return true; });
     if (engine.season !== this.season) { this.recolor(engine.season); for (const n of this.trees) this.updateNode(n); }
     if (W.changedNodes.size) { for (const id of W.changedNodes) this.updateNode(W.nodes[id]); W.changedNodes.clear(); }
     if (W.navVersion !== this.nv && now - (this.lastGrass || 0) > 2) { this.nv = W.navVersion; this.lastGrass = now; this.placeGrass(); }

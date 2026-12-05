@@ -18,16 +18,23 @@ function start(cfg) {
   $('#loading').classList.remove('gone');
   // yükleme ekranının çizilmesine izin ver, sonra ağır kurulumu yap
   requestAnimationFrame(() => setTimeout(async () => {
+    if (cfg.gfx?.backend === 'webgpu') $('#loadMsg').textContent = 'WebGPU başlatılıyor…';
     let engine, r3;
     const [model, wealthModel] = await modelP;
     try { engine = new SimulationEngine(cfg); engine.brains.loadModel(model, 'ppo'); engine.brains.loadModel(wealthModel, 'ppoWealth'); }
     catch (err) { $('#loading').innerHTML = `<div class="err">Simülasyon başlatılamadı: ${esc(err.message)}</div>`; throw err; }
-    try { r3 = new Renderer3D(engine, $('#view'), cfg.gfx); }
-    catch (err) { $('#loading').innerHTML = `<div class="err">WebGL başlatılamadı: ${esc(err.message)}</div>`; throw err; }
+    try { r3 = await Renderer3D.create(engine, $('#view'), cfg.gfx || {}); }
+    catch (err) { $('#loading').innerHTML = `<div class="err">Grafik başlatılamadı: ${esc(err.message)}</div>`; throw err; }
     const app = { speed: 1 };
     const ui = new UIManager(engine, r3, app);
     window.LIVING_WORLD = { engine, r3, ui };
-    $('#seed').textContent = 'Dünya tohumu ' + engine.seed;
+    if (r3.gpu) { // WebGPU çalışma anında hata verirse aynı ayarlarla WebGL'de yeniden başlat
+      let done = false;
+      r3.onGpuError = err => { if (done) return; done = true; const c2 = structuredClone(cfg); c2.gfx = { ...(c2.gfx || {}), backend: 'webgl' }; try { sessionStorage.setItem('lw-autostart', JSON.stringify({ cfg: c2, reason: String(err && err.message || err) })); } catch (e) { /* depolama yok */ } location.reload(); };
+    }
+    if (cfg._gpuFail) engine.log.log('life', `🖥️ WebGPU çalışırken hata verdi; simülasyon WebGL ile yeniden başlatıldı (${cfg._gpuFail}).`);
+    $('#seed').textContent = `Tohum ${engine.seed} · ${r3.backend}`;
+    if (r3.backend !== 'WebGL') engine.log.log('life', `🖥️ Çizim arka ucu: ${r3.backend}.`);
     let acc = 0, last = performance.now();
     function loop(now) {
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -46,8 +53,10 @@ function start(cfg) {
 }
 
 const params = new URLSearchParams(location.search);
-if (params.has('quick')) { // ?quick → ayar ekranını atla (test/sunum için)
+let auto = null; try { auto = JSON.parse(sessionStorage.getItem('lw-autostart') || 'null'); sessionStorage.removeItem('lw-autostart'); } catch (e) { /* depolama yok */ }
+if (auto) { document.getElementById('setup').style.display = 'none'; start({ ...auto.cfg, _gpuFail: auto.reason }); }
+else if (params.has('quick')) { // ?quick → ayar ekranını atla (test/sunum için)
   document.getElementById('setup').style.display = 'none';
   const q = params.get('quality');
-  start({ seed: +(params.get('seed') || 12345), gfx: { quality: q || 'high' } });
+  start({ seed: +(params.get('seed') || 12345), gfx: { quality: q || 'high', backend: params.get('backend') || 'webgl' } });
 } else showSetup(start);

@@ -55,10 +55,11 @@ export class AudioManager {
     s.connect(fl); fl.connect(g); g.connect(bus); s.start(t0, Math.random() * 1.5); s.stop(t0 + dur + 0.05);
   }
   // ---- olay sesleri ----
-  play(type) {
+  play(type, k = 1, gap = 0.7) {
     if (!this.ctx || this.muted) return;
-    const now = performance.now() / 1000; if (now - (this.last[type] || 0) < 0.7) return; this.last[type] = now;
-    const T = (f, d, o) => this.tone(f, d, o);
+    const now = performance.now() / 1000; if (now - (this.last[type] || 0) < gap) return; this.last[type] = now;
+    const T = (f, d, o) => this.tone(f, d, { ...o, vol: (o?.vol ?? 0.2) * k });
+    const Bn = (d, o) => this.burst(d, { ...o, vol: (o?.vol ?? 0.2) * k });
     switch (type) {
       case 'good': T(1046.5, 1.2, { vol: 0.12 }); T(1568, 1.0, { vol: 0.07, at: 0.06 }); T(2093, 0.8, { vol: 0.04, at: 0.12 }); break;
       case 'crime': T(220, 0.35, { type: 'sawtooth', vol: 0.07, slide: -60 }); T(233, 0.35, { type: 'sawtooth', vol: 0.06, at: 0.02, slide: -60 }); break;
@@ -74,6 +75,12 @@ export class AudioManager {
       case 'death': T(196, 2.4, { vol: 0.12 }); T(293.7, 2.0, { vol: 0.05, at: 0.02 }); break;
       case 'burial': this.burst(0.25, { f: 280, vol: 0.18, type: 'lowpass' }); T(392, 1.4, { vol: 0.04, at: 0.2 }); break;
       case 'peace': [392, 493.9, 587.3, 784].forEach((f, k) => T(f, 1.2, { type: 'triangle', vol: 0.07, at: k * 0.14 })); break;
+      case 'thunk': Bn(0.09, { f: 650, q: 1.2, vol: 0.32 }); T(150 + Math.random() * 30, 0.12, { vol: 0.16, slide: -60 }); break; // balta odunda
+      case 'clink': T(2200 + Math.random() * 600, 0.16, { type: 'triangle', vol: 0.07 }); Bn(0.05, { f: 3500, q: 2, vol: 0.12 }); break; // kazma taşta
+      case 'knock': Bn(0.05, { f: 1100, q: 2.5, vol: 0.2 }); T(220, 0.06, { vol: 0.06 }); break; // çekiç
+      case 'dirt': Bn(0.14, { f: 420, q: 0.8, vol: 0.18, type: 'lowpass' }); break; // kürek
+      case 'hit': T(2600 + Math.random() * 900, 0.14, { type: 'square', vol: 0.035 }); Bn(0.06, { f: 4200, q: 2, vol: 0.12 }); Bn(0.08, { f: 300, vol: 0.1, type: 'lowpass' }); break; // kılıç darbesi
+      case 'treeFall': Bn(1.6, { f: 180, vol: 0.45, type: 'lowpass' }); T(320, 0.9, { type: 'sawtooth', vol: 0.03, slide: -200 }); break; // gıcırtı + gümbürtü
       case 'thunder': this.burst(3.2, { f: 140, vol: 0.55, type: 'lowpass', bus: this.amb }); this.burst(1.2, { f: 400, vol: 0.25, type: 'lowpass', at: 0.05, bus: this.amb }); break;
     }
   }
@@ -99,11 +106,9 @@ export class AudioManager {
     const W = engine.world, fd = Math.hypot(tgt.x - W.tc.x, tgt.z - W.tc.z);
     const fireK = clamp(1 - fd / 35, 0, 1) * near * (0.4 + night);
     if (fireK > 0.02 && Math.random() < dt * 9 * fireK) this.burst(0.03 + Math.random() * 0.05, { f: 2500 + Math.random() * 2500, q: 3, vol: 0.05 * fireK, bus: this.amb });
-    // çarpışma sesleri: kameraya yakın dövüşenler
-    if (r3.running && engine.diplo.raid) {
-      let fighters = 0; for (const s of engine.sims) if (s.anim === 'attack' && Math.hypot(s.x - tgt.x, s.z - tgt.z) < 40) fighters++;
-      if (fighters && Math.random() < dt * Math.min(6, fighters * 0.8) * near) { this.last.clash = 0; this.play('clash'); }
-    }
+    // animasyonla eşzamanlı vuruş sesleri (uzaklığa göre kısılır)
+    const SND = { chop: 'thunk', mine: 'clink', hammer: 'knock', build: 'knock', dig: 'dirt', farm: 'dirt', attack: 'hit', treeFall: 'treeFall' };
+    for (const im of r3.lastImpacts || []) { const snd = SND[im.type]; if (!snd) continue; const dd = Math.hypot(im.x - tgt.x, im.z - tgt.z), kk = clamp(1 - dd / 55, 0, 1) * near; if (kk > 0.05) this.play(snd, kk, snd === 'treeFall' ? 0.5 : 0.06); }
     // yakın atölyeler (simülasyon çalışıyorsa)
     this.srcT -= dt;
     if (this.srcT <= 0 && r3.running) {

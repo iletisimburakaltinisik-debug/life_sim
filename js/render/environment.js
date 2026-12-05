@@ -3,6 +3,7 @@
 // =====================================================================
 import * as THREE from 'three';
 import { N, CELL, HALF, RNG, Noise, idx, lerp, smooth, clamp } from '../core/constants.js';
+import { Particles } from './particles.js';
 import { _col, srgb, _m4, _q, _e, _v, _s, mergeParts, trs, addGrain } from './materials.js';
 
 export class TerrainView {
@@ -108,17 +109,69 @@ void main(){
   #include <colorspace_fragment>
 }`;
 export class SkyView {
+  // Gökyüzü: vertex renkli kubbe (WebGL ve WebGPU'da aynı çalışır) + boyalı skybox katmanları:
+  // uzak dağ/ada siluetleri (atmosfer perspektifiyle) ve yüksek bulut kuşağı.
   constructor(scene) {
     this.uniforms = { top: { value: new THREE.Color(0x4a7fc0) }, horizon: { value: new THREE.Color(0xbcd6ea) }, ground: { value: new THREE.Color(0x5a6a5a) },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0xffe2b0) }, glow: { value: 1 } };
-    const mk = () => new THREE.ShaderMaterial({ uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: SKY_VS, fragmentShader: SKY_FS });
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 16), mk()); this.dome.renderOrder = -10; this.dome.frustumCulled = false; scene.add(this.dome);
-    this.envScene = new THREE.Scene(); this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(40, 32, 16), mk()));
-    const sp = [], sz = []; const r = new RNG(9); for (let k = 0; k < 1800; k++) { const u = r.next() * 2 - 1, a = r.next() * 6.283, s = Math.sqrt(1 - u * u); if (u < 0.05) continue; sp.push(Math.cos(a) * s * 650, u * 650, Math.sin(a) * s * 650); }
+    const geo = new THREE.SphereGeometry(700, 40, 20);
+    this.col = new Float32Array(geo.attributes.position.count * 3); geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    this.dirs = []; const P = geo.attributes.position; for (let i = 0; i < P.count; i++) this.dirs.push(new THREE.Vector3(P.getX(i), P.getY(i), P.getZ(i)).normalize());
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
+    this.dome = new THREE.Mesh(geo, mat); this.dome.renderOrder = -10; this.dome.frustumCulled = false; scene.add(this.dome);
+    this.envScene = new THREE.Scene(); const em = new THREE.Mesh(geo, mat); em.scale.setScalar(0.05); this.envScene.add(em);
+    // boyalı skybox katmanları (silindir; u = yön)
+    const band = (h, y, tex, ro) => { const g = new THREE.CylinderGeometry(660, 660, h, 64, 1, true); const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }); const me = new THREE.Mesh(g, m); me.position.y = y; me.renderOrder = ro; me.frustumCulled = false; scene.add(me); return me; };
+    this.far = band(120, 30, this.paintMountains(), -9);
+    this.high = band(320, 170, this.paintClouds(), -8);
+    const sp = []; const r = new RNG(9); for (let k = 0; k < 2200; k++) { const u = r.next() * 2 - 1, a = r.next() * 6.283, s = Math.sqrt(1 - u * u); if (u < 0.05) continue; sp.push(Math.cos(a) * s * 650, u * 650, Math.sin(a) * s * 650); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); this.stars.frustumCulled = false; scene.add(this.stars);
+    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); this.stars.frustumCulled = false; if (!Particles.noPoints) scene.add(this.stars);
     this.sun = new THREE.Mesh(new THREE.SphereGeometry(16, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff1c0).multiplyScalar(6), fog: false, toneMapped: true })); scene.add(this.sun);
     this.moon = new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xdde6f5).multiplyScalar(1.6), fog: false })); scene.add(this.moon);
+    this.tmp = new THREE.Color(); this.tmp2 = new THREE.Color();
+  }
+  paintMountains() { // üç kat uzak dağ/ada silueti: uzaktakiler daha soluk (atmosfer perspektifi)
+    const W = 2048, Hh = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d'), nz = new Noise(new RNG(31));
+    for (const [layer, base, amp, alpha] of [[0, 0.62, 0.35, 0.45], [1, 0.72, 0.28, 0.7], [2, 0.83, 0.18, 1]]) {
+      g.beginPath(); g.moveTo(0, Hh);
+      for (let x = 0; x <= W; x += 4) { const u = x / W * 12 + layer * 5; const h = nz.fbm(u, layer * 3.7, 5); const peak = Math.pow(Math.max(0, h - 0.35), 1.4) * 2.4; const yy = Hh * (base - peak * amp * (x > W * 0.47 && x < W * 0.6 && layer === 2 ? 0.2 : 1)); g.lineTo(x, yy); }
+      g.lineTo(W, Hh); g.closePath(); const v = 255 - layer * 60; g.fillStyle = `rgba(${v * 0.55 | 0},${v * 0.62 | 0},${v * 0.7 | 0},${alpha})`; g.fill();
+    }
+    const grd = g.createLinearGradient(0, Hh * 0.6, 0, Hh); grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(1, 'rgba(230,236,240,0.85)'); g.fillStyle = grd; g.fillRect(0, 0, W, Hh); // deniz pusu
+    const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  paintClouds() { // fırça darbeli sirrus ve kümülüs kuşağı
+    const W = 2048, Hh = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d'), r = new RNG(77), nz = new Noise(new RNG(12));
+    for (let k = 0; k < 260; k++) { // sirrus çizgileri
+      const x = r.next() * W, y = Hh * (0.1 + r.next() * 0.45), len = 60 + r.next() * 220, a = 0.04 + r.next() * 0.1;
+      const grd = g.createLinearGradient(x - len, y, x + len, y); grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.5, `rgba(255,255,255,${a})`); grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.strokeStyle = grd; g.lineWidth = 2 + r.next() * 5; g.beginPath(); g.moveTo(x - len, y); g.quadraticCurveTo(x, y - 8 + r.next() * 16, x + len, y + r.next() * 10 - 5); g.stroke();
+    }
+    for (let k = 0; k < 90; k++) { // alçak kümülüs öbekleri (kuşağın alt kısmı)
+      const cx = r.next() * W, cy = Hh * (0.68 + r.next() * 0.22), n = 5 + r.int(0, 8);
+      for (let j = 0; j < n; j++) { const rx = 18 + r.next() * 40, x = cx + (r.next() - 0.5) * rx * 3, y = cy - r.next() * rx * 0.8; const grd = g.createRadialGradient(x, y, 0, x, y, rx); const a = 0.18 + nz.n(x * 0.01, y * 0.01) * 0.25; grd.addColorStop(0, `rgba(255,255,255,${a})`); grd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.beginPath(); g.arc(x, y, rx, 0, 7); g.fill(); }
+    }
+    const fade = g.createLinearGradient(0, 0, 0, Hh); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.15, 'rgba(0,0,0,0)'); fade.addColorStop(0.92, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = fade; g.fillRect(0, 0, W, Hh); g.globalCompositeOperation = 'source-over';
+    const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  // kubbe renklerini güneş yönüne göre CPU'da hesapla (degrade + güneş halesi + ufuk pusu)
+  refresh(t, wind, day, night) {
+    const U = this.uniforms, top = U.top.value, hor = U.horizon.value, gr = U.ground.value, sd = U.sunDir.value, sc = U.sunCol.value, glow = U.glow.value, c = this.tmp;
+    for (let i = 0; i < this.dirs.length; i++) {
+      const d = this.dirs[i], tt = Math.min(1, Math.max(0, d.y * 1.6 + 0.1));
+      c.copy(hor).lerp(top, Math.pow(tt, 0.7));
+      if (d.y < 0.02) c.lerp(gr, Math.min(1, (0.02 - d.y) / 0.27));
+      const s2 = Math.max(0, d.dot(sd)); const k = (Math.pow(s2, 6) * 0.35 + Math.pow(s2, 64) * 0.6) * glow;
+      const hz = Math.pow(1 - Math.abs(d.y), 8) * 0.12;
+      this.col[i * 3] = c.r + sc.r * k + hor.r * hz; this.col[i * 3 + 1] = c.g + sc.g * k + hor.g * hz; this.col[i * 3 + 2] = c.b + sc.b * k + hor.b * hz;
+    }
+    this.dome.geometry.attributes.color.needsUpdate = true;
+    // skybox katmanları: dağlar ufuk renginin koyusu, bulutlar güneş ışığıyla aydınlanır
+    this.far.material.color.copy(hor).multiplyScalar(0.62 + day * 0.15).lerp(top, 0.15);
+    this.high.material.color.setRGB(1, 1, 1).lerp(sc, 0.35 * (1 - day * 0.6)).multiplyScalar(0.18 + day * 0.85);
+    this.high.material.opacity = 0.85 - night * 0.5; this.high.rotation.y = t * 0.002 * (1 + wind);
   }
 }
 

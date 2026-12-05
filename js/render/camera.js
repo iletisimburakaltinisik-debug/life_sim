@@ -9,7 +9,7 @@ export class CameraController {
   constructor(camera, dom, world) {
     this.cam = camera; this.dom = dom; this.world = world; this.mode = 'orbit'; this.follow = null; this.keys = {};
     this.controls = new OrbitControls(camera, dom);
-    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: 1.45, minDistance: 5, maxDistance: 340, screenSpacePanning: false, zoomSpeed: 1.1, panSpeed: 1.0 });
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: 1.45, minDistance: 5, maxDistance: 520, screenSpacePanning: false, zoomSpeed: 1.1, panSpeed: 1.0 });
     this.controls.target.set(world.tc.x, 2, world.tc.z);
     camera.position.set(world.tc.x + 55, 62, world.tc.z + 70);
     this.yaw = 0; this.pitch = -0.5; this.fly = null;

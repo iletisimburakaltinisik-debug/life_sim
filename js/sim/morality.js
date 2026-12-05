@@ -41,20 +41,24 @@ export class MoralitySystem {
     if (!C.enabled || s.jailed || s.isChild) return;
     const night = ctx.night, poor = s.money < 15, hungry = s.hunger < 40;
     const evil = Math.max(0, -m) / 100, good = Math.max(0, m) / 100;
+    // özgür irade: yapay zekâ beyinlerine (kural tabanlı hariç) iyilik de kötülük de her zaman açıktır;
+    // seçimi beyin yapar, ahlakı da yaptığı seçimlerle şekillenir
+    const free = e.cfg.ai.freeWill !== false && s.brain && s.brain !== 'rules';
+    const evilG = free ? Math.max(evil, 0.65) : evil, goodG = free ? Math.max(good, 0.55) : good;
     const T = s.moralTrait;
     const crime = C.crimeRate;
     // --- KÖTÜ EYLEMLER ---
-    if (evil > 0.15 && !(e.time < (s.cooldown.crime || 0))) {
+    if (evilG > 0.15 && !(e.time < (s.cooldown.crime || 0))) {
       const desperate = (poor ? 1 : 0) + (hungry ? 1 : 0) + (s.homeId == null ? 0.4 : 0);
-      if (!night || evil > 0.4) add((1.2 + evil * 5 + desperate * 1.5 + (T === 'deceitful' ? 1.5 : 0)) * crime - (1 - evil) * 2, 'steal', `Fırsatçı ve ${poor ? 'parasız' : 'açgözlü'} (ahlak ${Math.round(m)}) — birinin kesesine göz dikti.`);
-      if (night && evil > 0.3) add((1.5 + evil * 5 + desperate) * crime + (T === 'deceitful' ? 1 : 0), 'rob', `Gecenin karanlığından yararlanıp bir dükkânı soymayı planlıyor.`);
-      if (!night && (T === 'cruel' || evil > 0.6)) {
+      if (!night || evilG > 0.4) add((1.2 + evil * 5 + desperate * 1.5 + (T === 'deceitful' ? 1.5 : 0)) * crime - (1 - evil) * 2, 'steal', `Fırsatçı ve ${poor ? 'parasız' : 'açgözlü'} (ahlak ${Math.round(m)}) — birinin kesesine göz dikti.`);
+      if (night && evilG > 0.3) add((1.5 + evil * 5 + desperate) * crime + (T === 'deceitful' ? 1 : 0), 'rob', `Gecenin karanlığından yararlanıp bir dükkânı soymayı planlıyor.`);
+      if (!night && (T === 'cruel' || evilG > 0.6)) {
         const enemy = this.enemyNear(s, 40);
         if (enemy) add((1 + evil * 4 + (T === 'cruel' ? 2 : 0)) * crime, 'assault', `${enemy.first} ile arası kötü — kavga çıkarmak istiyor.`), ctx.enemy = enemy;
       }
     }
     // --- İYİ EYLEMLER ---
-    if (good > 0.15 && !night && !(e.time < (s.cooldown.good || 0))) {
+    if (goodG > 0.15 && !night && !(e.time < (s.cooldown.good || 0))) {
       const kindness = C.kindness;
       const needy = this.needyNear(s, 60);
       if (needy && s.money > 30) add((1.2 + good * 4 + (T === 'generous' ? 1.5 : 0)) * kindness - s.tr.save, 'charity', `Cömert davranıp zor durumdaki ${ek(needy.first, 'dat')} yardım etmek istiyor.`), ctx.needy = needy;
@@ -62,7 +66,7 @@ export class MoralitySystem {
       if (hungryOne && s.foodCount() >= 2) add((1.5 + good * 4 + (T === 'compassionate' ? 1.5 : 0)) * kindness, 'feed', `${hungryOne.first} açlıktan kıvranıyor; yiyeceğini paylaşmak istiyor.`), ctx.hungry = hungryOne;
       const site = this.houseSiteNear(s);
       if (site && !(ctx.employed && ctx.workHours)) add((0.8 + good * 3 + (T === 'compassionate' ? 1 : 0)) * kindness, 'volunteer', `Komşusunun evi için gönüllü çalışmak istiyor.`), ctx.volSite = site;
-      if (s.money > 220 && good > 0.5) add((0.6 + good * 2 + (T === 'generous' ? 1 : 0)) * kindness, 'donate', `Varlıklı ve hayırsever — hazineye bağış yapmak istiyor.`);
+      if (s.money > 220 && goodG > 0.5) add((0.6 + good * 2 + (T === 'generous' ? 1 : 0)) * kindness, 'donate', `Varlıklı ve hayırsever — hazineye bağış yapmak istiyor.`);
     }
   }
   enemyNear(s, r) {

@@ -19,10 +19,10 @@ export class DeadView {
     this.graveKey = '';
     this.col = new THREE.Color();
   }
-  update(engine, views) {
+  update(engine, views, dying) {
     const H = engine.health, W = engine.world; let n = 0;
     for (const c of H.corpses) {
-      if (c.carriedBy != null || n >= MAXC) continue;
+      if (c.carriedBy != null || n >= MAXC || (dying && dying.has(c.simId))) continue; // düşüş animasyonu sürerken gizli
       const r = H.rot(c);
       this.col.setHex(c.faction === 'orc' ? 0x6a7a4a : 0xcfc6b0).lerp(C_SRGB(0x3a3a26), r * 0.8);
       this.corpse.setColorAt(n, this.col);

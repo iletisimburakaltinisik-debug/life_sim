@@ -40,6 +40,12 @@ planlayıp yürütmek yine aynı kodla olur. Böylece:
 İlk sürüm (yalnızca −3 ölüm cezası) en yüksek serveti biriktirdi ama açlıktan öldü — tipik ödül istismarı; hayatta kalma kısıtı bu yüzden eklendi.
 Suç eylemleri yine ahlak sisteminin izin verdiği Sim'lerin maskesinde görünür; servet odaklı ajan kuralları çiğneyemez.
 
+## Özgür irade: iyi ya da kötü olmayı ajan seçer
+- `ai.freeWill` (varsayılan açık): kural tabanlı olmayan beyinlerde ahlak eylemlerinin (yankesicilik, soygun, saldırı, sadaka, bağış, gönüllü inşaat…) maske eşikleri gevşetilir. Kötülük için kapı en az 0,65, iyilik için en az 0,55 eğilim düzeyinde açılır, yani aday hemen her zaman maskede görünür.
+- Skorlar gerçek ahlak eğilimini kullanmaya devam eder. Yön; açlık, ödül, kişisel deneyim ve modelin politikasıyla belirlenir; yapılan eylemler de ahlak puanını kaydırır (geri besleme).
+- Gözlem (büyük ada, 6 gün, tohum 777, ilk nesil): öğrenen beyinlerde iki yöne de belirgin kayma oldu (iyiye 5–8, kötüye 3–4 Sim/beyin). PPO-Servet'te iyiye geçen olmadı, ortalama ahlak düştü, yani servet hedefi kendiliğinden kötülüğe itiyor. Kural tabanlılarda ortalama değişim yaklaşık 0.
+- PPO ve PPO-Servet modelleri büyük ada ve özgür irade ile yeniden eğitildi (7'şer dakika). `eval_brains 16 3` sonuçları: PPO en yüksek iyilik hâli (0,82) ve ev sahipliği (%98); PPO-Servet en yüksek servet (292, diğerlerinin yaklaşık 3,6–7 katı), ölüm oranı %4,2.
+
 ## Organiklik ve öngörülemezlik (tekrarlanabilirlik bilerek yok)
 - **Gerçek entropi:** Ada tohumdan üretilir; yaşam başlarken ve her sim-saatinde rastgele üreteçler işletim sisteminin kriptografik entropisiyle karıştırılır. Aynı tohum aynı adayı, ama her seferinde farklı bir tarihi üretir.
 - **Bireysellik:** Her Sim'in kalıcı kişisel eylem eğilimleri (ebeveynden kısmen geçer) ve bir mizacı (karar sıcaklığı) vardır.

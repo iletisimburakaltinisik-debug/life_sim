@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RNG, clamp, lerp } from '../core/constants.js';
 import { _m4, _q, _e, _v, _s, mergeParts, trs } from './materials.js';
+import { Particles } from './particles.js';
 
 const R = 70; // efekt kutusunun yarıçapı (kamera hedefi etrafında)
 
@@ -24,20 +25,20 @@ export class WeatherFX {
     for (let i = 0; i < this.snowN; i++) this.snow.push({ x: r.range(-R, R), y: r.range(0, 50), z: r.range(-R, R), v: r.range(2.2, 4), ph: r.next() * 6.28 });
     this.snowGeo = new THREE.BufferGeometry(); this.snowGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3).setUsage(THREE.DynamicDrawUsage));
     this.snowMesh = new THREE.Points(this.snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.5, transparent: true, opacity: 0, depthWrite: false }));
-    this.snowMesh.frustumCulled = false; scene.add(this.snowMesh);
+    this.snowMesh.frustumCulled = false; if (!Particles.noPoints) scene.add(this.snowMesh);
     // --- ateş böcekleri (yaz/ilkbahar geceleri) ---
     this.flyN = 220; const fp = new Float32Array(this.flyN * 3); this.flies = [];
     for (let i = 0; i < this.flyN; i++) this.flies.push({ x: r.range(-R, R), z: r.range(-R, R), h: r.range(0.4, 2.2), ph: r.next() * 6.28, sp: r.range(0.3, 0.9) });
     this.flyGeo = new THREE.BufferGeometry(); this.flyGeo.setAttribute('position', new THREE.BufferAttribute(fp, 3).setUsage(THREE.DynamicDrawUsage));
     this.flyMesh = new THREE.Points(this.flyGeo, new THREE.PointsMaterial({ color: new THREE.Color(0xd8ff70).multiplyScalar(4), size: 0.22, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: true }));
-    this.flyMesh.frustumCulled = false; scene.add(this.flyMesh);
+    this.flyMesh.frustumCulled = false; if (!Particles.noPoints) scene.add(this.flyMesh);
     // --- sonbahar yaprakları ---
     this.leafN = 500; const lp = new Float32Array(this.leafN * 3), lc = new Float32Array(this.leafN * 3); this.leaves = [];
     const lcol = [0xd9822b, 0xc0501f, 0xe6b33a, 0x9a3a1a].map(h => new THREE.Color(h));
     for (let i = 0; i < this.leafN; i++) { this.leaves.push({ x: r.range(-R, R), y: r.range(0, 14), z: r.range(-R, R), v: r.range(0.6, 1.4), ph: r.next() * 6.28 }); const c = lcol[i % 4]; lc.set([c.r, c.g, c.b], i * 3); }
     this.leafGeo = new THREE.BufferGeometry(); this.leafGeo.setAttribute('position', new THREE.BufferAttribute(lp, 3).setUsage(THREE.DynamicDrawUsage)); this.leafGeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
     this.leafMesh = new THREE.Points(this.leafGeo, new THREE.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true, opacity: 0, depthWrite: false }));
-    this.leafMesh.frustumCulled = false; scene.add(this.leafMesh);
+    this.leafMesh.frustumCulled = false; if (!Particles.noPoints) scene.add(this.leafMesh);
     // --- kuşlar: kanat çırpan V şekilleri ---
     const wing = mergeParts([[new THREE.BoxGeometry(0.9, 0.04, 0.28), trs(0.45, 0, 0)]]);
     const body = new THREE.BoxGeometry(0.14, 0.12, 0.5);

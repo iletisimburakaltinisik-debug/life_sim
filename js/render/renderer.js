@@ -20,10 +20,10 @@ import { DeadView } from './dead.js';
 import { CameraController } from './camera.js';
 
 export const QUALITY = {
-  low:    { name: 'Düşük',  pr: 1,    shadow: 1024, soft: false, bloom: false, grass: 1800, fx: 0.4, cloudShadow: false, envEvery: 6, lights: 2 },
-  medium: { name: 'Orta',   pr: 1.25, shadow: 2048, soft: true,  bloom: true,  grass: 3200, fx: 0.65, cloudShadow: false, envEvery: 4, lights: 4 },
-  high:   { name: 'Yüksek', pr: 1.5,  shadow: 2048, soft: true,  bloom: true,  grass: 5200, fx: 0.85, cloudShadow: true,  envEvery: 2.5, lights: 6 },
-  ultra:  { name: 'Ultra',  pr: 2,    shadow: 4096, soft: true,  bloom: true,  grass: 8000, fx: 1,    cloudShadow: true,  envEvery: 1.5, lights: 8 },
+  low:    { name: 'Düşük',  pr: 1,    shadow: 1024, soft: false, bloom: false, grass: 3000, fx: 0.4, cloudShadow: false, envEvery: 6, lights: 2 },
+  medium: { name: 'Orta',   pr: 1.25, shadow: 2048, soft: true,  bloom: true,  grass: 6000, fx: 0.65, cloudShadow: false, envEvery: 4, lights: 4 },
+  high:   { name: 'Yüksek', pr: 1.5,  shadow: 2048, soft: true,  bloom: true,  grass: 9000, fx: 0.85, cloudShadow: true,  envEvery: 2.5, lights: 6 },
+  ultra:  { name: 'Ultra',  pr: 2,    shadow: 4096, soft: true,  bloom: true,  grass: 14000, fx: 1,    cloudShadow: true,  envEvery: 1.5, lights: 8 },
 };
 
 // Renk derecelendirme: vinyet, doygunluk, kontrast ve günün saatine göre ton (OutputPass sonrası, sRGB uzayında)
@@ -45,10 +45,31 @@ const GradeShader = {
 };
 
 export class Renderer3D {
+  // Arka uç seçimi: 'webgpu' (deneysel; tarayıcı desteklemezse veya hata olursa WebGL'e düşer) ya da 'webgl'
+  static async create(engine, container, gfx = {}) {
+    if (gfx.backend === 'webgpu') {
+      try {
+        if (!navigator.gpu) throw new Error('Bu tarayıcı WebGPU desteklemiyor');
+        const { default: WebGPURenderer } = await import('three/addons/renderers/webgpu/WebGPURenderer.js');
+        const R = new WebGPURenderer({ antialias: true }); await R.init();
+        // ön test: tipik nesnelerle (instanced, vertex renkli, nokta) deneme çizimi; hata verirse WebGL'e düş
+        const ts = new THREE.Scene(), tc = new THREE.PerspectiveCamera(50, 1, 0.1, 100); tc.position.set(0, 0, 5);
+        const sg = new THREE.SphereGeometry(1, 32, 16); sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sg.attributes.position.count * 3).fill(1), 3));
+        ts.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true })));
+        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 64); for (let i = 0; i < 64; i++) im.setColorAt(i, new THREE.Color(1, 1, 1)); ts.add(im, new THREE.DirectionalLight());
+        R.setSize(64, 64); await R.render(ts, tc);
+        sg.dispose();
+        Particles.basic = true; Particles.noPoints = true;
+        const r3 = new Renderer3D(engine, container, { ...gfx, _renderer: R }); r3.backend = 'WebGPU (deneysel)'; return r3;
+      } catch (err) { console.warn('WebGPU başlatılamadı, WebGL kullanılıyor:', err); Particles.basic = false; Particles.noPoints = false; const r3 = new Renderer3D(engine, container, gfx); r3.backend = 'WebGL (WebGPU başarısız: ' + err.message + ')'; return r3; }
+    }
+    const r3 = new Renderer3D(engine, container, gfx); r3.backend = 'WebGL'; return r3;
+  }
   constructor(engine, container, gfx = {}) {
     this.engine = engine; initMaterials(); initGeometries();
     this.gfx = gfx; const Q = this.Q = QUALITY[gfx.quality] || QUALITY.high;
-    const R = this.renderer = new THREE.WebGLRenderer({ antialias: !Q.bloom, powerPreference: 'high-performance' });
+    const R = this.renderer = gfx._renderer || new THREE.WebGLRenderer({ antialias: !Q.bloom, powerPreference: 'high-performance' });
+    this.gpu = !!R.isWebGPURenderer;
     R.setPixelRatio(Math.min(window.devicePixelRatio, Q.pr)); R.setSize(container.clientWidth, container.clientHeight);
     R.shadowMap.enabled = true; R.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
@@ -67,6 +88,8 @@ export class Renderer3D {
     this.chars = new CharacterView(S);
     this.smoke = new Particles(S, 520, 0xb8b4ae, false, true); this.sparks = new Particles(S, 220, new THREE.Color(0xffa040).multiplyScalar(4), true, false);
     this.goodFx = new Particles(S, 260, new THREE.Color(0xffd56a).multiplyScalar(3), true, true); this.crimeFx = new Particles(S, 260, new THREE.Color(0xff3030).multiplyScalar(2.5), true, false); this.loveFx = new Particles(S, 200, new THREE.Color(0xff6fa8).multiplyScalar(2.5), true, true);
+    this.chips = { wood: new Particles(S, 500, 0x9a6a3a, false, false), stone: new Particles(S, 400, 0x8f8a82, false, false), dirt: new Particles(S, 400, 0x5e4630, false, false), blood: new Particles(S, 300, 0x8a1010, false, false) };
+    this.lastImpacts = [];
     this.weatherFx = gfx.weatherFx !== false ? new WeatherFX(S, Q.fx) : null;
     this.views = new Map();
     this.dead = new DeadView(S); this.flies = new Particles(S, 300, 0x141210, false, false);
@@ -83,10 +106,11 @@ export class Renderer3D {
     this.bbox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xffd25a })); this.bbox.visible = false; S.add(this.bbox);
     this.flashes = [];
     // IBL: gökyüzünden ortam haritası
-    this.pmrem = new THREE.PMREMGenerator(R); this.envT = 999; this.envRT = null;
+    this.pmrem = this.gpu ? null : new THREE.PMREMGenerator(R); this.envT = 999; this.envRT = null;
+    if (this.gpu) this.hemi.intensity = 0.6; // WebGPU'da ortam haritası yok: yarımküre ışığı telafi eder
     // post-processing
     this.composer = null;
-    if (Q.bloom && gfx.bloom !== false) {
+    if (Q.bloom && gfx.bloom !== false && !this.gpu) {
       const size = new THREE.Vector2(); R.getSize(size);
       const rt = new THREE.WebGLRenderTarget(size.x * R.getPixelRatio(), size.y * R.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 });
       this.composer = new EffectComposer(R, rt);
@@ -141,6 +165,23 @@ export class Renderer3D {
     list.push([GEO.box, trs(px, y + 0.05, pz, 0, 0, 0, 3.8, 0.1, 1.2)]);
     const m = new THREE.Mesh(mergeParts(list), MAT.pillory); m.castShadow = true; m.receiveShadow = true; this.scene.add(m);
   }
+  // vuruş olayları: yonga, kıvılcım, toz, kan; ağaç sallanması; devrilen ağaç tozu
+  handleImpacts(dt) {
+    const W = this.engine.world, R = (a) => (Math.random() - 0.5) * a;
+    const burst = (P, im, n, sp, up, life, size) => { for (let k = 0; k < n; k++) P.emit(im.x + R(0.3), im.y + R(0.2), im.z + R(0.3), R(sp), up * (0.5 + Math.random()), R(sp), life * (0.6 + Math.random() * 0.6), size); };
+    this.lastImpacts = this.chars.impacts.slice();
+    for (const im of this.chars.impacts) {
+      switch (im.type) {
+        case 'chop': burst(this.chips.wood, im, 9, 3, 3.2, 0.9, 0.13); if (im.face) { const near = W.nodes.find(n => n.type === 'tree' && n.alive && Math.abs(n.x - im.face.x) < 0.6 && Math.abs(n.z - im.face.z) < 0.6); if (near) this.veg.shake(near.id); } break;
+        case 'mine': burst(this.chips.stone, im, 8, 3, 3, 0.8, 0.12); for (let k = 0; k < 4; k++) this.sparks.emit(im.x, im.y + 0.1, im.z, R(4), 2 + Math.random() * 2, R(4), 0.35, 0.1); break;
+        case 'attack': burst(this.chips.blood, im, 5, 2.2, 1.8, 0.6, 0.1); for (let k = 0; k < 6; k++) this.sparks.emit(im.x, im.y, im.z, R(5), 1 + Math.random() * 2.5, R(5), 0.3, 0.09); break;
+        case 'hammer': case 'build': burst(this.chips.wood, im, 3, 1.5, 2, 0.6, 0.09); this.smoke.emit(im.x, im.y, im.z, 0, 0.6, 0, 1.2, 0.5); break;
+        case 'dig': case 'farm': burst(this.chips.dirt, im, 7, 1.8, 2.4, 0.8, 0.12); break;
+        case 'step': if (!this.engine.weather.wet && Math.random() < 0.6) this.smoke.emit(im.x + R(0.3), im.y, im.z + R(0.3), R(0.4), 0.4, R(0.4), 1.0, 0.45); break;
+      }
+    }
+    for (const f of this.veg.fallImpacts) { for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; this.smoke.emit(f.x + Math.cos(a) * 1.5, W.heightAt(f.x, f.z) + 0.3, f.z + Math.sin(a) * 1.5, Math.cos(a) * 1.2, 0.5, Math.sin(a) * 1.2, 2.2, 1.3); } this.lastImpacts.push({ type: 'treeFall', x: f.x, z: f.z }); }
+  }
   flash(b) { this.flashes.push({ x: b.cx, z: b.cz, t: 0 }); }
   pick(e) {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -173,7 +214,7 @@ export class Renderer3D {
     const winter = e.season === 3 ? 1 : 0, wx = this.wx, overcast = clamp(wx.cover - 0.2, 0, 1);
     this.sun.intensity = 2.8 * day * (winter ? 0.8 : 1) * (1 - overcast * 0.62) * (1 - wx.fog * 0.4);
     this.sun.color.setRGB(1, lerp(0.6, 0.96, smooth(0, 0.5, sy)), lerp(0.38, 0.88, smooth(0, 0.5, sy)), THREE.SRGBColorSpace);
-    this.hemi.intensity = (0.08 + 0.28 * day) * (1 + overcast * 0.8) + flash * 3;
+    this.hemi.intensity = (this.gpu ? 0.25 + 0.55 * day : 0.08 + 0.28 * day) * (1 + overcast * 0.8) + flash * 3;
     this.moonLight.intensity = 0.55 * (1 - day) * (1 - overcast * 0.7);
     const grey = overcast * 0.75;
     const top = new THREE.Color().lerpColors(new THREE.Color(0x050a1a), new THREE.Color(winter ? 0x6f8fb0 : 0x3a74c2), day).lerp(new THREE.Color(0x7d8794).multiplyScalar(0.3 + day * 0.7), grey);
@@ -184,12 +225,13 @@ export class Renderer3D {
     const U = this.sky.uniforms;
     U.top.value.copy(top); U.horizon.value.copy(hor); U.ground.value.copy(hor).multiplyScalar(0.55);
     U.sunDir.value.copy(dir); U.sunCol.value.setRGB(1, lerp(0.55, 0.9, smooth(0, 0.5, sy)), lerp(0.3, 0.75, smooth(0, 0.5, sy))); U.glow.value = (day + dusk * 0.8) * (1 - overcast * 0.85);
+    this.sky.refresh(this.time, wx.wind, day, 1 - day);
     this.scene.fog.color.copy(hor);
     const fogNear = lerp(140, 18, wx.fog) * lerp(1, 0.6, clamp(wx.rain + wx.snow, 0, 1)), fogFar = lerp(470, 150, wx.fog) * lerp(1, 0.62, clamp(wx.rain + wx.snow, 0, 1));
     this.scene.fog.near = fogNear; this.scene.fog.far = fogFar;
     this.sky.stars.material.opacity = clamp(1 - day * 1.6, 0, 1) * (1 - overcast);
     const tgt = this.camCtl.controls.target, cp = this.camera.position;
-    this.sky.dome.position.copy(cp); this.sky.stars.position.copy(cp);
+    this.sky.dome.position.copy(cp); this.sky.stars.position.copy(cp); this.sky.far.position.set(cp.x, 30, cp.z); this.sky.high.position.set(cp.x, 170, cp.z);
     this.sky.sun.position.copy(cp).addScaledVector(dir, 600); this.sky.moon.position.copy(cp).addScaledVector(dir, -600);
     this.sky.sun.visible = sy > -0.12 && overcast < 0.7; this.sky.moon.visible = sy < 0.15 && overcast < 0.7;
     // gölge kamerasını yakınlaştırmaya göre sıkılaştır (yakında keskin gölgeler)
@@ -210,7 +252,7 @@ export class Renderer3D {
     }
     // ortam haritasını periyodik yenile
     this.envT += dt;
-    if (this.envT > this.Q.envEvery) {
+    if (this.pmrem && this.envT > this.Q.envEvery) {
       this.envT = 0;
       const rt = this.pmrem.fromScene(this.sky.envScene, 0, 0.1, 100);
       if (this.envRT) this.envRT.dispose(); this.envRT = rt; this.scene.environment = rt.texture;
@@ -233,12 +275,13 @@ export class Renderer3D {
     const flash = this.weatherFx ? this.weatherFx.update(dt, t, { x: tgt.x, y: W.heightAt(tgt.x, tgt.z), z: tgt.z }, wx, { night: this.night || 0, season: e.season, groundAt: (x, z) => W.heightAt(x, z) }) : 0;
     this.flashV = flash; this.running = running;
     this.lighting(alpha, dt, flash);
-    this.terrain.update(e, now); this.water.update(t, wx.wind, clamp(wx.rain, 0, 1)); this.veg.update(e, t, now);
+    this.terrain.update(e, now); this.water.update(t, wx.wind, clamp(wx.rain, 0, 1)); this.veg.update(e, t, now, dt);
     if (this.clouds) this.clouds.update(dt, wx.wind, wx.cover, this.sun.intensity, this.night, wx.storm);
     for (const b of e.buildings) if (!this.views.has(b.id)) this.views.set(b.id, new BuildingView(this, b));
     for (const [id, v] of this.views) { if (!e.buildingById.has(id)) { v.dispose(); this.views.delete(id); continue; } v.update(e, t, dt); }
     this.chars.update(e, alpha, dt, running);
-    this.dead.update(e, this.views);
+    this.dead.update(e, this.views, this.chars.dying);
+    this.handleImpacts(dt);
     if (running) for (const c of e.health.corpses) { const r = e.health.rot(c); if (r > 0 && c.carriedBy == null && Math.random() < dt * 6 * r) this.flies.emit(c.x + (Math.random() - 0.5), W.groundAt(c.x, c.z) + 0.4 + Math.random() * 0.6, c.z + (Math.random() - 0.5), (Math.random() - 0.5) * 2, 0.6 + Math.random(), (Math.random() - 0.5) * 2, 0.8, 0.07); }
     this.flies.update(dt, 0);
     this.updateLightPool(dt);
@@ -263,8 +306,8 @@ export class Renderer3D {
       else for (let k = 0; k < 26; k++) { const a = Math.random() * 6.28; this.crimeFx.emit(f.x, y, f.z, Math.cos(a) * 2.5, 2 + Math.random() * 2.5, Math.sin(a) * 2.5, 0.7 + Math.random() * 0.4, 0.2); }
     }
     const nightK = this.night || 0;
-    this.smoke.points.material.uniforms.color.value.setRGB(lerp(0.48, 0.07, nightK), lerp(0.46, 0.07, nightK), lerp(0.43, 0.08, nightK));
-    this.smoke.update(dt, 0.6 + wx.wind * 1.5); this.sparks.update(dt, 0); this.goodFx.update(dt, 0); this.crimeFx.update(dt, 0); this.loveFx.update(dt, 0);
+    (this.smoke.basic ? this.smoke.points.material.color : this.smoke.points.material.uniforms.color.value).setRGB(lerp(0.48, 0.07, nightK), lerp(0.46, 0.07, nightK), lerp(0.43, 0.08, nightK));
+    this.smoke.update(dt, 0.6 + wx.wind * 1.5); this.sparks.update(dt, 0); this.goodFx.update(dt, 0); this.crimeFx.update(dt, 0); this.loveFx.update(dt, 0); for (const k in this.chips) this.chips[k].update(dt, 0);
     const fl = 0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07;
     for (const F of this.fires) { F.fire.scale.set(0.9 * fl, 1.1 * fl + 0.1, 0.9 * fl); F.light.intensity = (3 + nightK * 32) * fl * (1 - clamp(wx.rain, 0, 1) * 0.4); }
     for (const f of this.flashes) { f.t += dt; if (f.t < 0.05) for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; this.smoke.emit(f.x + Math.cos(a) * 4, W.heightAt(f.x, f.z) + 0.5, f.z + Math.sin(a) * 4, Math.cos(a) * 1.5, 0.8, Math.sin(a) * 1.5, 2.5, 1.6); } }
@@ -286,7 +329,11 @@ export class Renderer3D {
       if (b) { const sz = b.size * CELL + 0.6; this.bbox.visible = true; this.bbox.position.set(b.cx, W.heightAt(b.cx, b.cz) + 3, b.cz); this.bbox.scale.set(sz, 6.5, sz); this.bbox.rotation.y = b.rot * Math.PI / 2; }
     }
     this.camCtl.update(dt, followPos);
-    if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
+    if (this.composer) this.composer.render(dt);
+    else if (this.gpu) { // WebGPU: asenkron hataları yakala → WebGL'e otomatik geçiş
+      try { const pr = this.renderer.render(this.scene, this.camera); if (pr && pr.catch) pr.catch(err => this.onGpuError && this.onGpuError(err)); }
+      catch (err) { if (this.onGpuError) this.onGpuError(err); }
+    } else this.renderer.render(this.scene, this.camera);
   }
   worldToScreen(x, y, z) {
     const v = new THREE.Vector3(x, y, z).project(this.camera), el = this.renderer.domElement;
