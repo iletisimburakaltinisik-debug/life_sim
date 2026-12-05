@@ -10,6 +10,7 @@ import { BRAINS } from '../ai/brains.js';
 import { C_SRGB, _m4, _q, _e, _v, _s, mergeParts, trs, ZERO_M } from './materials.js';
 import { springK, springStep, damp } from './physics/springs.js';
 import { Ragdoll } from './physics/verlet.js';
+import { SkinnedBackend, PartsBackend, buildGeoms } from './sim/rig.js';
 
 export const SKIN = [0xf1c9a5, 0xe0ac84, 0xc68c62, 0x9a6440, 0x6e4528];
 export const SHIRT = [0x7a2e2e, 0x2e4a7a, 0x4a6a2e, 0x8a6a2a, 0x5a3a6a, 0x6a6a6a, 0xa05a2a, 0x2e6a6a, 0x8a2e5a, 0x3e3a2a, 0xb08a4a, 0x4a2e1e];
@@ -87,45 +88,12 @@ export function sizeOf(s) { const L = s.look, kid = s.age < 16 ? 0.48 + 0.52 * M
 const _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _ra = [0, 0, 0];
 
 export class CharacterView {
-  constructor(scene) {
-    const cyl = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg);
-    const G = {
-      hips: mergeParts([[cyl(0.2, 0.215, 0.24), trs(0, 0.0, 0)]]),
-      torso: mergeParts([[cyl(0.235, 0.2, 0.5), trs(0, 0.33, 0)], [cyl(0.265, 0.235, 0.14), trs(0, 0.63, 0)], [new THREE.SphereGeometry(0.12, 8, 5), trs(0, 0.66, 0.0, 0, 0, 0, 2.2, 0.6, 1.0)]]),
-      belt: mergeParts([[cyl(0.218, 0.218, 0.06, 10), trs(0, 0.1, 0)], [new THREE.BoxGeometry(0.07, 0.06, 0.02), trs(0, 0.1, 0.22)]]),
-      neck: mergeParts([[cyl(0.068, 0.075, 0.12, 6), trs(0, 0.74, 0)]]),
-      head: mergeParts([[new THREE.SphereGeometry(0.155, 12, 9), trs(0, 0.15, 0, 0, 0, 0, 0.92, 1.06, 0.98)], [new THREE.ConeGeometry(0.028, 0.07, 5), trs(0, 0.13, 0.155, Math.PI / 2, 0, 0)],
-        [new THREE.SphereGeometry(0.035, 6, 4), trs(0.145, 0.14, 0, 0, 0, 0, 0.5, 1, 0.8)], [new THREE.SphereGeometry(0.035, 6, 4), trs(-0.145, 0.14, 0, 0, 0, 0, 0.5, 1, 0.8)],
-        [new THREE.SphereGeometry(0.08, 8, 5), trs(0, 0.05, 0.06, 0, 0, 0, 1.1, 0.8, 1.0)]]),
-      eyes: mergeParts([[new THREE.SphereGeometry(0.022, 6, 4), trs(0.055, 0.175, 0.135)], [new THREE.SphereGeometry(0.022, 6, 4), trs(-0.055, 0.175, 0.135)],
-        [new THREE.BoxGeometry(0.06, 0.014, 0.02), trs(0.056, 0.212, 0.138, 0, 0, -0.12)], [new THREE.BoxGeometry(0.06, 0.014, 0.02), trs(-0.056, 0.212, 0.138, 0, 0, 0.12)], [new THREE.BoxGeometry(0.05, 0.01, 0.01), trs(0, 0.08, 0.148)]]),
-      hairCap: (() => { const g = new THREE.SphereGeometry(0.168, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.58); g.translate(0, 0.17, -0.012); return g; })(),
-      hairLong: mergeParts([[new THREE.BoxGeometry(0.28, 0.34, 0.08), trs(0, 0.04, -0.13, 0.12, 0, 0)], [new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.62), trs(0, 0.17, -0.02, 0, 0, 0, 1.06, 1, 1.08)]]),
-      beard: mergeParts([[new THREE.SphereGeometry(0.11, 8, 6, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), trs(0, 0.13, 0.03, 0, 0, 0, 1.05, 1.15, 1.1)], [new THREE.BoxGeometry(0.11, 0.025, 0.03), trs(0, 0.105, 0.15)]]),
-      hat: mergeParts([[cyl(0.3, 0.3, 0.025, 12), trs(0, 0.255, 0)], [new THREE.ConeGeometry(0.17, 0.24, 9), trs(0, 0.37, 0)]]),
-      hood: mergeParts([[new THREE.SphereGeometry(0.19, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.68), trs(0, 0.16, -0.025, -0.2, 0, 0, 1, 1.05, 1.08)], [cyl(0.2, 0.25, 0.12, 10), trs(0, -0.02, -0.02)]]),
-      upper: mergeParts([[cyl(0.075, 0.064, 0.32, 7), trs(0, -0.16, 0)], [new THREE.SphereGeometry(0.08, 7, 5), trs(0, 0, 0)]]),
-      fore: mergeParts([[cyl(0.062, 0.05, 0.3, 7), trs(0, -0.15, 0)]]),
-      hand: mergeParts([[new THREE.SphereGeometry(0.058, 7, 5), trs(0, -0.33, 0.01, 0, 0, 0, 0.9, 1.1, 0.8)]]),
-      thigh: mergeParts([[cyl(0.098, 0.08, 0.42, 7), trs(0, -0.21, 0)]]),
-      shin: mergeParts([[cyl(0.078, 0.062, 0.42, 7), trs(0, -0.21, 0)], [cyl(0.085, 0.08, 0.16, 7), trs(0, -0.34, 0)]]),
-      foot: mergeParts([[new THREE.BoxGeometry(0.13, 0.085, 0.25), trs(0, -0.02, 0.055)]]),
-      skirt: (() => { const g = cyl(0.22, 0.4, 0.6, 10); g.translate(0, -0.27, 0); return g; })(),
-      belly: (() => { const g = new THREE.IcosahedronGeometry(0.2, 1); g.translate(0, 0.25, 0.17); return g; })(),
-      handle: (() => { const g = cyl(0.024, 0.024, 1, 5); g.translate(0, 0.5, 0); return g; })(),
-      toolHead: new THREE.BoxGeometry(1, 1, 1),
-      crate: new THREE.BoxGeometry(0.46, 0.38, 0.38),
-      body: mergeParts([[new THREE.BoxGeometry(0.42, 0.32, 1.25), trs(0, 0, 0)], [new THREE.IcosahedronGeometry(0.17, 0), trs(0, 0.05, 0.7)]]),
-      tusk: mergeParts([[new THREE.ConeGeometry(0.024, 0.1, 4), trs(0.065, 0.07, 0.12, -0.5, 0, 0.25)], [new THREE.ConeGeometry(0.024, 0.1, 4), trs(-0.065, 0.07, 0.12, -0.5, 0, -0.25)]]),
-      shield: (() => { const g = mergeParts([[cyl(0.3, 0.3, 0.05, 12), trs(0, 0, 0, 0, 0, Math.PI / 2)], [new THREE.SphereGeometry(0.07, 6, 4), trs(0.04, 0, 0)]]); g.translate(-0.09, -0.18, 0.04); return g; })(),
-    };
-    const mat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true });
-    const mk = (g) => { const m = new THREE.InstancedMesh(g, mat(), MAX_SIMS); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); return m; };
-    this.M = {};
-    for (const k of ['hips', 'torso', 'belt', 'neck', 'head', 'eyes', 'hairCap', 'hairLong', 'beard', 'hat', 'hood', 'skirt', 'belly', 'handle', 'toolHead', 'crate', 'body', 'tusk', 'shield']) this.M[k] = mk(G[k]);
-    for (const k of ['upper', 'fore', 'hand', 'thigh', 'shin', 'foot']) { this.M[k + 'L'] = mk(G[k]); this.M[k + 'R'] = mk(G[k]); }
-    this.M.toolHead.material.metalness = 0.55; this.M.toolHead.material.roughness = 0.4; this.M.eyes.material.roughness = 0.3;
-    for (const k in this.M) { const m = this.M[k]; m.count = MAX_SIMS; for (let i = 0; i < MAX_SIMS; i++) { m.setMatrixAt(i, ZERO_M); m.setColorAt(i, C_SRGB(0xffffff)); } }
+  constructor(scene, opts = {}) {
+    // çizim yolu: iskeletli tek ağ (WebGL2) ya da eski parçalı model (WebGPU / yedek)
+    const skinned = opts.model !== 'parts' && opts.webgl2 !== false;
+    this.B = skinned ? new SkinnedBackend(scene) : new PartsBackend(scene, buildGeoms(0));
+    this.M = this.B.M || null; // yalnızca parçalı yolda
+    this.lodR = opts.lod || [65, 150]; // LOD0 / LOD1 sınırları (kameraya uzaklık, m)
     // ahlak / beyin halkası
     const ringG = new THREE.RingGeometry(0.42, 0.62, 28); ringG.rotateX(-Math.PI / 2);
     this.aura = new THREE.InstancedMesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }), MAX_SIMS);
@@ -136,24 +104,23 @@ export class CharacterView {
     this.rs = new Map(); this.dying = new Map(); this.impacts = [];
     this.T = { root: new THREE.Matrix4(), hips: new THREE.Matrix4(), tor: new THREE.Matrix4(), head: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(), c: new THREE.Matrix4(), d: new THREE.Matrix4() };
   }
-  color(slot, part, hex) { this.M[part].setColorAt(slot, typeof hex === 'number' ? C_SRGB(hex) : hex); }
+  color(slot, part, hex) { this.B.color(slot, part, typeof hex === 'number' ? C_SRGB(hex) : hex); }
   assign(s) {
     const slot = this.free.pop(); this.slots.set(s.id, slot); this.slotSim[slot] = s.id;
-    const L = s.look, M = this.M, orc = L.orc;
+    const L = s.look, orc = L.orc, col = (k, c) => this.B.color(slot, k, c);
     const skin = C_SRGB(orc ? ORC_SKIN[L.skin] : SKIN[L.skin]), shirt = C_SRGB(orc ? ORC_SHIRT[L.shirt] : SHIRT[L.shirt]), pants = C_SRGB(PANTS[L.pants]), hairC = C_SRGB(orc ? 0x1a1410 : HAIR[L.hair]);
-    for (const k of ['torso', 'upperL', 'upperR']) M[k].setColorAt(slot, shirt);
-    for (const k of ['foreL', 'foreR']) M[k].setColorAt(slot, s.sex === 'f' || (s.id % 3) ? shirt : skin); // kısa kollu tunikler
-    for (const k of ['head', 'neck', 'handL', 'handR']) M[k].setColorAt(slot, skin);
-    for (const k of ['hips', 'thighL', 'thighR', 'shinL', 'shinR']) M[k].setColorAt(slot, pants);
+    for (const k of ['torso', 'upperL', 'upperR']) col(k, shirt);
+    for (const k of ['foreL', 'foreR']) col(k, s.sex === 'f' || (s.id % 3) ? shirt : skin); // kısa kollu tunikler
+    for (const k of ['head', 'neck', 'handL', 'handR']) col(k, skin);
+    for (const k of ['hips', 'thighL', 'thighR', 'shinL', 'shinR']) col(k, pants);
     this.color(slot, 'footL', 0x3a2616); this.color(slot, 'footR', 0x3a2616); this.color(slot, 'belt', 0x2e1e12);
     this.color(slot, 'eyes', orc ? 0x6a1a0a : 0x1a1410);
-    for (const k of ['hairCap', 'hairLong', 'beard']) M[k].setColorAt(slot, hairC);
+    for (const k of ['hairCap', 'hairLong', 'beard']) col(k, hairC);
     this.color(slot, 'hat', L.hat === 3 ? 0xc8a860 : [0x6a4a2a, 0x3a4a5a, 0x7a2e2e][L.shirt % 3]);
     this.color(slot, 'hood', orc ? 0x2a2018 : [0x5a4a3a, 0x3a4a3a, 0x4a3a4a][L.pants % 3]);
     this.color(slot, 'handle', 0x6b4a2a); this.color(slot, 'toolHead', 0x5a5f66); this.color(slot, 'crate', 0xa07040); this.color(slot, 'body', 0xcfc6b0); this.color(slot, 'tusk', 0xf0e8d0);
     this.color(slot, 'shield', orc ? 0x4a2e1e : [0x2e4a7a, 0x7a2e2e, 0xb08a4a][s.id % 3]);
-    M.skirt.setColorAt(slot, s.sex === 'f' ? C_SRGB(orc ? ORC_SHIRT[(L.shirt + 2) % 12] : SHIRT[(L.shirt + 5) % 12]) : shirt); M.belly.setColorAt(slot, shirt);
-    for (const k in M) if (M[k].instanceColor) M[k].instanceColor.needsUpdate = true;
+    col('skirt', s.sex === 'f' ? C_SRGB(orc ? ORC_SHIRT[(L.shirt + 2) % 12] : SHIRT[(L.shirt + 5) % 12]) : shirt); col('belly', shirt);
     // görünüş çeşidi: saç (kısa/uzun/kel), sakal, başlık
     const r = (s.id * 2654435761 >>> 0) % 1000 / 1000;
     const look = { long: s.sex === 'f' ? r < 0.8 : r < 0.12, bald: s.sex === 'm' && r > 0.88, beard: s.sex === 'm' && !orc ? r > 0.45 : orc && s.sex === 'm' && r > 0.6, hood: L.hat === 4 || (orc && r < 0.3), hat: !orc && (L.hat === 1 || L.hat === 3), variant: s.id % 2 };
@@ -164,14 +131,14 @@ export class CharacterView {
       hairP: { y: 0, v: 0 }, hairR: { y: 0, v: 0 }, skP: { y: 0, v: 0 }, skR: { y: 0, v: 0 } });
     return slot;
   }
-  hideSlot(slot) { for (const k in this.M) this.M[k].setMatrixAt(slot, ZERO_M); this.aura.setMatrixAt(slot, ZERO_M); }
+  hideSlot(slot) { this.B.hide(slot); this.aura.setMatrixAt(slot, ZERO_M); }
   release(id) { const slot = this.slots.get(id); this.hideSlot(slot); this.slots.delete(id); this.slotSim[slot] = null; this.free.push(slot); this.rs.delete(id); }
   // tek bir karakterin iskeletini poza göre yerleştirir
   // opts.ik: ayak IK (kalça alçalması, diz/uyluk ek bükümü, ayak eğimi); opts.sec: saç/etek yay açıları; opts.capture: eklem konumlarını yaz (ragdoll için)
   draw(slot, s, st, x, y, z, p, anim, opts) {
-    const M = this.M, T = this.T, L = s.look, lk = st.look, ik = opts.ik, sec = opts.sec, J = opts.capture;
+    const B = this.B, T = this.T, L = s.look, lk = st.look, ik = opts.ik, sec = opts.sec, J = opts.capture;
     const { hgt, gir } = sizeOf(s);
-    const set = (k, m) => M[k].setMatrixAt(slot, m);
+    const set = (k, m) => B.set(slot, k, m);
     const cap = (i, m, lx = 0, ly = 0, lz = 0) => { if (J) { _t1.set(lx, ly, lz).applyMatrix4(m); J[i] = [_t1.x, _t1.y, _t1.z]; } };
     // kök: konum, yön, yatma, ölçek; oturma/diz bükümüne göre kalça alçalır
     const kneeDrop = (Math.max(p.kL, p.kR) * 0.12 + Math.abs(p.lL + p.lR) * 0.01) * hgt;
@@ -203,7 +170,7 @@ export class CharacterView {
           const pitch = tool === 'cane' ? Math.PI + 0.2 : Math.PI / 2 + (tool === 'sword' || tool === 'cleaver' ? -0.15 : 0);
           T.d.copy(T.c).multiply(T.a.compose(_v.set(0, -0.33, 0.02), _q.setFromEuler(_e.set(pitch, 0, 0)), _s.set(1, spec[3], 1)));
           set('handle', T.d);
-          const tc = TOOL_COL[tool] || 0x5a5f66; if (st.toolCol !== tc) { st.toolCol = tc; this.color(slot, 'toolHead', tc); M.toolHead.instanceColor.needsUpdate = true; }
+          const tc = TOOL_COL[tool] || 0x5a5f66; if (st.toolCol !== tc) { st.toolCol = tc; this.color(slot, 'toolHead', tc); }
           const hy = tool === 'sword' ? spec[3] + spec[1] / 2 : tool === 'cleaver' ? spec[3] * 0.85 : spec[3] * 0.95;
           T.b.copy(T.c).multiply(T.a.compose(_v.set(0, -0.33, 0.02), _q.setFromEuler(_e.set(pitch, 0, 0)), _s.set(1, 1, 1)));
           set('toolHead', T.b.multiply(T.a.compose(_v.set(0, hy, tool === 'axe' || tool === 'cleaver' ? 0.1 : 0), _q.identity(), _s.set(spec[0], spec[1], spec[2]))));
@@ -225,13 +192,13 @@ export class CharacterView {
     // taşınan sandık / ceset
     if (opts.crate) {
       set('crate', T.b.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.32, 0.38), _q.identity(), _s.set(1, 1, 1))));
-      if (st.crateCol !== opts.crate) { st.crateCol = opts.crate; this.color(slot, 'crate', opts.crate); M.crate.instanceColor.needsUpdate = true; }
+      if (st.crateCol !== opts.crate) { st.crateCol = opts.crate; this.color(slot, 'crate', opts.crate); }
     } else set('crate', ZERO_M);
     set('body', opts.body ? T.b.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.25, 0.45), _q.setFromEuler(_e.set(0, Math.PI / 2, 0)), _s.set(1, 1, 1))) : ZERO_M);
   }
   // baş ve ekleri (göz kırpma: gözler göz hizasında dikey sıkışır; uzun saç başın tepesinden yaylı sallanır)
   drawHead(slot, s, st, head, blink, sec) {
-    const M = this.M, T = this.T, L = s.look, lk = st.look, set = (k, m) => M[k].setMatrixAt(slot, m);
+    const T = this.T, L = s.look, lk = st.look, set = (k, m) => this.B.set(slot, k, m);
     set('head', head);
     if (blink) { T.d.copy(head).multiply(T.a.makeTranslation(0, 0.175, 0)).multiply(_m4.makeScale(1, 0.12, 1)).multiply(T.a.makeTranslation(0, -0.175, 0)); set('eyes', T.d); } else set('eyes', head);
     set('hairCap', lk.bald || lk.hood || lk.hat && !lk.long ? ZERO_M : head);
@@ -246,7 +213,7 @@ export class CharacterView {
   }
   // ragdoll çizimi: her kemik iki eklem arasındaki yöne hizalanır (kemik −Y boyunca uzanır)
   drawRagdoll(slot, s, st, rag) {
-    const M = this.M, T = this.T, set = (k, m) => M[k].setMatrixAt(slot, m), { hgt, gir } = sizeOf(s), J = this.J || (this.J = Array.from({ length: 15 }, () => new THREE.Vector3()));
+    const T = this.T, set = (k, m) => this.B.set(slot, k, m), { hgt, gir } = sizeOf(s), J = this.J || (this.J = Array.from({ length: 15 }, () => new THREE.Vector3()));
     for (let i = 0; i < 15; i++) { rag.get(i, _ra); J[i].set(_ra[0], _ra[1], _ra[2]); }
     const right = _t2.subVectors(J[6], J[3]); if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
     const basis = (out, pos, from, to, sx, sy, sz) => { // Y = from - to
@@ -288,9 +255,10 @@ export class CharacterView {
     st.Kf = springK(6.2 * st.look.vigor * (0.8 + 0.2 * en), 0.62, 0);
   }
   update(engine, alpha, dt, running, ctx = {}) {
-    const M = this.M, W = engine.world, alive = new Set(), phys = ctx.phys ?? 2, cam = ctx.cam || { x: 0, z: 0 }, wind = ctx.wind, now = performance.now() / 1000;
+    const W = engine.world, alive = new Set(), phys = ctx.phys ?? 2, cam = ctx.cam || { x: 0, z: 0 }, wind = ctx.wind, now = performance.now() / 1000;
     const KEYS = AnimationManager.keys;
-    this.impacts.length = 0; this.stats = { near: 0, ik: 0, rag: 0, hes: 0 };
+    this.impacts.length = 0; this.stats = { near: 0, ik: 0, rag: 0, hes: 0, lod: [0, 0, 0] };
+    const eye = ctx.eye || { x: cam.x, y: 40, z: cam.z }, LR = this.lodR;
     // yerel kaçınma için önceki karenin konumlarından ızgara
     const grid = new Map(), gk = (x, z) => ((Math.floor(x) + 512) << 10) | (Math.floor(z) + 512);
     if (phys > 0) for (const st of this.rs.values()) if (st.rx != null && st.sim && !st.sim.hidden) { const k = gk(st.rx, st.rz); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(st); }
@@ -407,7 +375,7 @@ export class CharacterView {
       }
       st.prevPh = st.ph;
       // hastalık rengi
-      const sb = s.sick > 40 ? 1 : 0; if (st.sickB !== sb) { st.sickB = sb; const cc = C_SRGB(s.look.orc ? ORC_SKIN[s.look.skin] : SKIN[s.look.skin]); if (sb) cc.lerp(C_SRGB(0xa8b890), 0.55); for (const kk of ['head', 'handL', 'handR', 'neck']) { M[kk].setColorAt(slot, cc); M[kk].instanceColor.needsUpdate = true; } }
+      const sb = s.sick > 40 ? 1 : 0; if (st.sickB !== sb) { st.sickB = sb; const cc = C_SRGB(s.look.orc ? ORC_SKIN[s.look.skin] : SKIN[s.look.skin]); if (sb) cc.lerp(C_SRGB(0xa8b890), 0.55); for (const kk of ['head', 'handL', 'handR', 'neck']) this.color(slot, kk, cc); }
       // yerel kaçınma + savaşta çevre dönme (yalnızca görüntüde; sim konumu değişmez)
       let ox = 0, oz = 0;
       if (phys > 0 && dist < 150) {
@@ -419,7 +387,10 @@ export class CharacterView {
       const om = Math.hypot(ox, oz); if (om > 0.45) { ox *= 0.45 / om; oz *= 0.45 / om; }
       st.offX += (ox - st.offX) * Math.min(1, dt * 3); st.offZ += (oz - st.offZ) * Math.min(1, dt * 3);
       const rx = x + st.offX, rz = z + st.offZ; st.rx = rx; st.rz = rz;
-      const y = W.groundAt(rx, rz);
+      const y = W.groundAt(rx, rz); st.ry = y;
+      // ayrıntı düzeyi: kameraya uzaklık (histerezisli; sınırda titremez)
+      { const dE = Math.hypot(rx - eye.x, y + 1 - eye.y, rz - eye.z), cur = st.lod ?? 0;
+        const l = dE < LR[0] * (cur === 0 ? 1.08 : 0.92) ? 0 : dE < LR[1] * (cur <= 1 ? 1.08 : 0.92) ? 1 : 2; st.lod = l; this.B.lod(slot, l); this.stats.lod[l]++; }
       if (this.showAura) {
         const al = this.auraMode === 'brain' ? { key: 'b:' + s.brain, color: (BRAINS[s.brain] || BRAINS.rules).color } : alignOf(s.morality);
         if (st.alignKey !== al.key) { st.alignKey = al.key; this.aura.setColorAt(slot, C_SRGB(al.color)); this.aura.instanceColor.needsUpdate = true; }
@@ -491,8 +462,21 @@ export class CharacterView {
       this.draw(D.slot, s, st, st.x, W.groundAt(st.x, st.z) - f * 0.05, st.z, p, 'die', { hurt: 0, elder: false, shield: false, tool: null, crate: 0, body: false });
       if (D.t > 1.4) { this.hideSlot(D.slot); this.free.push(D.slot); this.dying.delete(id); }
     }
-    for (const k in M) M[k].instanceMatrix.needsUpdate = true;
+    let mx = -1; for (const sl of this.slots.values()) if (sl > mx) mx = sl; for (const D of this.dying.values()) if (D.slot > mx) mx = D.slot;
+    this.B.flush(mx); this.stats.gpu = this.B.info();
     this.aura.visible = this.showAura; if (this.showAura) this.aura.instanceMatrix.needsUpdate = true;
   }
   renderPos(id) { return this.rs.get(id); }
+  // seçim: göğüs, baş ve bacak kürelerine ışın testi (iki çizim yolunda da aynı; GPU'daki iskelete bağlı değil)
+  pick(ray) {
+    let best = null, bt = Infinity; const sp = this._sp || (this._sp = new THREE.Sphere());
+    for (const [id, st] of this.rs) {
+      if (st.rx == null || st.ry == null || !st.sim || st.sim.hidden) continue; const { hgt, gir } = sizeOf(st.sim);
+      for (const [hy, r] of [[1.22, 0.42 * gir], [1.8, 0.24], [0.5, 0.3 * gir]]) {
+        sp.center.set(st.rx, st.ry + hy * hgt, st.rz); sp.radius = r;
+        if (ray.intersectSphere(sp, _t1)) { const t = _t1.distanceTo(ray.origin); if (t < bt) { bt = t; best = id; } }
+      }
+    }
+    return best == null ? null : { id: best, t: bt };
+  }
 }

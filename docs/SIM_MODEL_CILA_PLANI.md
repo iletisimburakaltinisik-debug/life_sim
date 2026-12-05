@@ -1,5 +1,7 @@
 # Sim Modelleri Cilalama Planı — görünüş, kimlik ve okunabilirlik
 
+> **Durum:** Aşama 1 (teknik altyapı) uygulandı; ayrıntılar en alttaki "Uygulama durumu" bölümünde. Diğer aşamalar bekliyor.
+
 ## Hedef
 Kamera bir Sim'e yaklaştığında onun **kim olduğu, ne iş yaptığı, ne kadar varlıklı olduğu, nasıl hissettiği ve başından neler geçtiği** etiket okumadan anlaşılabilmeli. Uzaktan bakınca da kalabalık hâlâ çeşitli, canlı ve tutarlı görünmeli. Bunları yaparken şunlar korunacak:
 - 300+ Sim'in akıcı biçimde çizilmesi.
@@ -301,3 +303,44 @@ Her aşama tek başına commitlenebilir ve oyun her adımda çalışır durumda 
 - **Çeşitlilik ve okunabilirlik çatışması.** Çok fazla rastgelelik meslekleri ayırt edilemez hâle getirir. Önlem: meslek parçası her zaman ilk katmanda olur, rastgelelik ikincil renklerle sınırlanır.
 - **Sim alanı eklemek kayıt biçimini değiştirir.** Önlem: yeni alanlar isteğe bağlı olur, eksikse `id`'den türetilir, sürüm numarası artırılır.
 - **İfadelerin yapay görünmesi.** Önlem: ifade geçişleri yaylı olur, mizaca göre abartı katsayısı uygulanır, her Sim'in sabit bir "dinlenme yüzü" vardır.
+
+---
+
+## Uygulama durumu
+
+### Aşama 1 — tamamlandı
+**Dosyalar**
+- `js/render/sim/rig.js`: parça geometrileri (3 LOD), tek ağ birleştirme ve iki çizim yolu.
+  - `SkinnedBackend`: kemik dokusu, shader ekleri, LOD listeleri, gölge vekili.
+  - `PartsBackend`: eski 31 parçalı model.
+- `js/render/characters.js`: Animasyon, IK, ragdoll ve olay kodu aynen duruyor. Matris ve renk yazımı artık arka uç arayüzünden geçiyor (`set`, `color`, `hide`, `lod`, `flush`). LOD seçimi histerezisli. Sim seçimi, GPU'daki iskelete bağlı olmayan küre ışın testiyle yapılıyor.
+- `js/render/renderer.js`: Çizim yolu ve LOD sınırları burada seçiliyor (kalite ön ayarına göre: düşük 40/100 m, orta 52/125 m, yüksek 65/150 m, ultra 90/200 m). Seçim de yeni ışın testini kullanıyor.
+- Ayarlar ve araçlar:
+  - **Grafik → Sim modeli**: İskeletli + LOD ya da Parçalı.
+  - Hızlı başlatmada `?quick&chars=parts` parametresi.
+  - F9 katmanında model, LOD dağılımı, çizim çağrısı ve üçgen sayısı.
+- `tools/test_models.mjs`: eşdeğerlik testleri.
+
+**Nasıl çalışıyor**
+- Her köşe noktası yalnızca parça indeksini taşır. Kemik, malzeme (pürüzlülük/metaliklik) ve görünürlük biti parçadan türetilir.
+- Kemik dokusu 64×400 boyutunda, RGBA32F biçiminde. Her Sim bir satır kullanır: 21 kemik × 3 texel (afin matris satırları) ve 1 texel 31 bitlik görünürlük maskesi. Doku her kare bir kez yüklenir (~410 KB). Eski yolda kare başına 31 instance tamponu, yani ~800 KB yükleniyordu.
+- Renkler ayrı bir 32×400 dokuda tutulur ve yalnızca değiştiğinde yüklenir.
+- Her LOD ağı kendi `aSlot` instance listesini çizer; listeler her kare yeniden doldurulur.
+- LOD0 Sim'lerinin gölgesini LOD1 geometrisiyle bir "gölge vekili" çizer. Vekil, ana geçişte köşeleri kırpma hacminin dışına attığı için ekrana bir şey çizmez.
+
+**Ölçümler (bu ortamda)**
+| Ölçüt | Parçalı (eski) | İskeletli |
+|---|---|---|
+| Görünüş | — | Piksel piksel aynı: tarayıcıda iki yol aynı karede çizildi, fark %0,000. Karşılaştırmanın gerçek olduğunu doğrulamak için karakterler kapatılınca fark %19 çıkıyor. |
+| Karakter çizim çağrısı (gölge dahil) | 62 | 3–7 |
+| Üçgen (300 Sim, karışık görünüm) | ~640k | ~290–560k (kameraya göre) |
+| Sim başına görünen üçgen (LOD0/1/2) | 1411 | 1411 / 617 / 231 |
+| Karakter CPU süresi (Node, 300 Sim) | 2,73 ms | 2,60 ms |
+| `test_models.mjs` | — | 17/17 geçti. Kontrol edilenler: görünürlük, kemik matrisi, renk, köşe konumu (sapma 0), ragdoll, LOD listeleri, seçim. |
+
+**Plandan sapmalar ve açık noktalar**
+- **WebGPU:** TSL ile iskeletli yol yazılmadı. WebGPU'da otomatik olarak parçalı model kullanılıyor. Bu ortamda tarayıcıda WebGPU olmadığı için WebGPU dalı canlı olarak denenemedi; parçalı yolun kendisi `?chars=parts` ile test edildi.
+- **LOD üçgen sayıları:** LOD1'de 617, LOD2'de 231 üçgen kaldı; plandaki 450 ve 90 hedefleri Aşama 2'nin yeni bedenine göre konmuştu. Mevcut parçalarla LOD2'de gözler, eller, dişler ve kemer kaldırıldı, uzuvların uç kapakları açık bırakıldı.
+- **Görünmeyen parçalar** (kapalı başlık, sakal vb.) GPU'da hâlâ köşe işlemesinden geçiyor, ancak tek noktaya çöktükleri için ekrana çizilmiyor. Eski yolda da durum aynıydı.
+- **Eklem harmanlaması:** Kemik başına ağırlık harmanlaması henüz yok; her köşe noktası tek bir kemiğe bağlı. Shader iki kemikli harmanlamaya hazır değil, Aşama 2'de profil tabanlı bedenle birlikte eklenecek.
+- **Kemik dokusu:** Her kare dokunun tamamı yükleniyor. Kullanılan satırları kısmen yüklemek three r160'ta desteklenmiyor.

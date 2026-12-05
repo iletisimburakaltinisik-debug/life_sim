@@ -122,6 +122,7 @@ const F = [
   { tab: 'gfx', p: 'gfx.physics', l: 'Fizik ayrıntısı', d: 'Yaylı animasyon, parçalar, ragdoll, kumaş, ayak IK. Yalnızca görseldir, simülasyonu etkilemez', type: 'select', opts: { high: 'Yüksek', low: 'Düşük (IK, ikincil hareket yok)', off: 'Kapalı (eski animasyon)' } },
   { tab: 'gfx', p: 'gfx.ragdoll', l: 'Ragdoll ölüm', d: 'Ölen Sim son pozundan, darbe yönünde fiziksel olarak yığılır', type: 'check' },
   { tab: 'gfx', p: 'gfx.cloth', l: 'Kumaş (bayraklar)', d: 'Meydan ve pazar bayrakları rüzgârda dalgalanır', type: 'check' },
+  { tab: 'gfx', p: 'gfx.charModel', l: 'Sim modeli', d: 'İskeletli: tüm beden tek ağ, kemikler GPU dokusunda, uzaklığa göre 3 ayrıntı düzeyi (daha az çizim çağrısı). Parçalı: eski 31 parçalı model (WebGPU her zaman bunu kullanır)', type: 'select', opts: { skinned: 'İskeletli + LOD (önerilen)', parts: 'Parçalı (eski, yedek)' } },
   { tab: 'gfx', p: 'gfx.footIK', l: 'Ayak IK', d: 'Eğimli zeminde ayaklar zemine basar, kalça alçalır', type: 'check' },
   { tab: 'gfx', p: 'gfx.backend', l: 'Çizim arka ucu', d: 'WebGPU deneyseldir: bloom, ortam ışığı ve bazı shader efektleri devre dışı kalır; desteklenmezse otomatik WebGL', type: 'select', opts: { webgl: 'WebGL (önerilen)', webgpu: 'WebGPU (deneysel)' } },
   { tab: 'gfx', p: 'gfx.quality', l: 'Kalite ön ayarı', d: 'Gölge çözünürlüğü, çimen yoğunluğu, ışık sayısı', type: 'select', opts: { low: 'Düşük', medium: 'Orta', high: 'Yüksek', ultra: 'Ultra' } },

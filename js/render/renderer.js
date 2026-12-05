@@ -89,7 +89,9 @@ export class Renderer3D {
     this.terrain = new TerrainView(S, W); this.water = new WaterView(S, W); this.sky = new SkyView(S);
     this.clouds = gfx.clouds !== false ? new CloudLayer(S, Q.cloudShadow) : null;
     this.veg = new VegetationView(S, W, Q.grass);
-    this.chars = new CharacterView(S);
+    // Sim modeli: iskeletli tek ağ + LOD (WebGL2); WebGPU'da ya da seçilirse eski parçalı model
+    this.chars = new CharacterView(S, { model: this.gpu ? 'parts' : (gfx.charModel || 'skinned'), webgl2: !this.gpu && !!(R.capabilities && R.capabilities.isWebGL2),
+      lod: { low: [40, 100], medium: [52, 125], high: [65, 150], ultra: [90, 200] }[gfx.quality] });
     this.smoke = new Particles(S, 520, 0xb8b4ae, false, true); this.sparks = new Particles(S, 220, new THREE.Color(0xffa040).multiplyScalar(4), true, false);
     this.goodFx = new Particles(S, 260, new THREE.Color(0xffd56a).multiplyScalar(3), true, true); this.crimeFx = new Particles(S, 260, new THREE.Color(0xff3030).multiplyScalar(2.5), true, false); this.loveFx = new Particles(S, 200, new THREE.Color(0xff6fa8).multiplyScalar(2.5), true, true);
     this.chips = { wood: new Particles(S, 500, 0x9a6a3a, false, false), stone: new Particles(S, 400, 0x8f8a82, false, false), dirt: new Particles(S, 400, 0x5e4630, false, false), blood: new Particles(S, 300, 0x8a1010, false, false) };
@@ -272,12 +274,11 @@ export class Renderer3D {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const m = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(m, this.camera);
-    const C = this.chars.M; C.torso.computeBoundingSphere(); C.head.computeBoundingSphere();
-    const targets = [C.torso, C.head]; for (const v of this.views.values()) targets.push(v.group);
-    const hits = this.raycaster.intersectObjects(targets, true);
-    let sel = null;
+    const targets = []; for (const v of this.views.values()) targets.push(v.group);
+    const hits = this.raycaster.intersectObjects(targets, true), ps = this.chars.pick(this.raycaster.ray);
+    let sel = ps ? { type: 'sim', id: ps.id } : null;
     for (const h of hits) {
-      if ((h.object === C.torso || h.object === C.head) && h.instanceId != null) { const id = this.chars.slotSim[h.instanceId]; if (id != null) { sel = { type: 'sim', id }; break; } }
+      if (ps && ps.t <= h.distance) break; // Sim binadan önce
       let o = h.object; while (o && o.userData.buildingId == null) o = o.parent;
       if (o) { sel = { type: 'building', id: o.userData.buildingId }; break; }
     }
@@ -371,7 +372,7 @@ export class Renderer3D {
       if (this.cloth && !v.flag && v.b.kind === 'market' && v.b.state === 'operational') { const p = v.b.toWorld(4.3, 4.3); v.flag = this.cloth.add(p.x, W.heightAt(p.x, p.z), p.z, [0x2e4a7a, 0x7a2e2e, 0x4a6a2e][v.b.id % 3], { trim: 0xd8c070, pole: 3.8, w: 1.3, h: 0.85, dir: v.b.rot * Math.PI / 2 }); }
     }
     const tA = performance.now();
-    this.chars.update(e, alpha, dt, running, { phys: this.phys, nearR: this.nearR, cam: tgt, wind: this.wind, footIK: this.gfx.footIK, ragdoll: this.gfx.ragdoll, recent: this.lastImpacts });
+    this.chars.update(e, alpha, dt, running, { phys: this.phys, nearR: this.nearR, cam: tgt, eye: this.camera.position, wind: this.wind, footIK: this.gfx.footIK, ragdoll: this.gfx.ragdoll, recent: this.lastImpacts });
     this.dead.update(e, this.views, this.chars.dying);
     this.handleImpacts(dt);
     const tB = performance.now();

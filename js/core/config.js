@@ -22,7 +22,7 @@ export function defaultConfig() {
     health: { disease: 0.7, burialFee: 8, starveHours: 48 },
     audio: { enabled: true, master: 0.7, ambient: 0.6, sfx: 0.7, music: 0.35, musicOn: true, spatial: true, reverb: true, voices: true },
     alerts: { enabled: true, crime: true, good: true, econ: true, life: true, war: true, death: true, thresholds: true, sound: true },
-    gfx: { backend: 'webgl', quality: 'high', bloom: true, weatherFx: true, clouds: true, physics: 'high', ragdoll: true, cloth: true, footIK: true },
+    gfx: { backend: 'webgl', quality: 'high', bloom: true, weatherFx: true, clouds: true, physics: 'high', ragdoll: true, cloth: true, footIK: true, charModel: 'skinned' },
   };
 }
 

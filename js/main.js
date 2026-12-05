@@ -59,6 +59,7 @@ function start(cfg) {
             `CPU: karakter+olay ${(r3.perf?.chars || 0).toFixed(2)} ms · parça+kumaş ${(r3.perf?.fx || 0).toFixed(2)} ms\n` +
             `Fizik: ${['kapalı', 'düşük', 'yüksek'][r3.phys]} · parça ${r3.debris ? r3.debris.active : 0} · bayrak ${r3.cloth ? r3.cloth.flags.length : 0} · ragdoll ${cs.rag || 0}\n` +
             `Karakter: yakın ${cs.near || 0} · ayak IK ${cs.ik || 0} · kararsız ${cs.hes || 0} · olay/kare ${r3.lastImpacts.length}\n` +
+            `Sim modeli: ${cs.gpu ? cs.gpu.model + (cs.gpu.lod ? ' · LOD0/1/2 ' + cs.gpu.lod.join('/') : '') + ' · çizim çağrısı ~' + cs.gpu.calls + ' · üçgen ' + (cs.gpu.tris / 1000).toFixed(0) + 'k' : '-'}\n` +
             `Ses: ${ui.audio.ctx ? 'aktif ses ' + (au.voices || 0) + ' · düşürülen ' + (au.dropped || 0) + ' · müzik ' + (au.music || '-') + ' · yankı ' + (au.env || '-') : 'kapalı (bir tuşa/tıklamaya basın)'}`;
         }
       }
@@ -75,7 +76,7 @@ if (auto) { document.getElementById('setup').style.display = 'none'; start({ ...
 else if (params.has('quick')) { // ?quick → ayar ekranını atla (test/sunum için)
   document.getElementById('setup').style.display = 'none';
   const q = params.get('quality');
-  const cfg = { seed: +(params.get('seed') || 12345), gfx: { quality: q || 'high', backend: params.get('backend') || 'webgl', physics: params.get('physics') || 'high' } };
+  const cfg = { seed: +(params.get('seed') || 12345), gfx: { quality: q || 'high', backend: params.get('backend') || 'webgl', physics: params.get('physics') || 'high', charModel: params.get('chars') || 'skinned' } };
   if (params.has('pop')) cfg.pop = { initial: +params.get('pop') }; // test/sunum: ?quick&pop=250
   start(cfg);
 } else showSetup(start);

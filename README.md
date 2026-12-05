@@ -13,6 +13,7 @@ python3 -m http.server 8000
 Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içindeki import map ile CDN'den (jsDelivr) yüklenir.
 
 - `?quick` parametresi ayar ekranını atlayıp varsayılan senaryoyu başlatır (`?quick&quality=low&seed=42`, WebGPU denemek için `&backend=webgpu`, fizik ayrıntısı için `&physics=off|low|high`, nüfus için `&pop=250`).
+- Sim modeli eşdeğerlik testi (three.js gerekir): `THREE_DIR=/yol/node_modules/three node tools/test_models.mjs`.
 - Fizik ve ses testleri: `node tools/test_physics.mjs`. Tarayıcıda ses öz testi: konsolda `await LIVING_WORLD.ui.audio.selfTest()`.
 
 ## Özellikler
@@ -39,6 +40,7 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 - **Yapay zekâ beyinleri:** Her Sim'in bir karar modeli var ve her yerde etiketli: Kural tabanlı (if-else, orijinal sistem), Utility AI, GOAP (hedef + A* planlama), PPO (iyilik hâline göre önceden eğitilmiş pekiştirmeli öğrenme politikası), PPO-Servet (yalnızca azami servet hedefiyle eğitilmiş ayrı politika) ve LinUCB bandit (oyun sırasında anında öğrenir). Dağılım başlangıç ekranından ayarlanır; denetçi her kararın gerekçesini (skorlar, olasılıklar, GOAP planı, ödül) gösterir; İzleme Merkezi'nde beyinler karşılaştırılır. Ayrıntılar: `docs/YAPAY_ZEKA_PLANI.md`. PPO'yu yeniden eğitmek: `node tools/train_ppo.mjs 8` (servet modeli: `node tools/train_ppo.mjs 8 12 wealth`), karşılaştırmak: `node tools/eval_brains.mjs 20 4`.
 - **Özgür irade (ahlakı kendileri seçer):** Yapay zekâ beyinli Sim'lerde (Utility, GOAP, PPO, PPO-Servet, bandit) suç ve iyilik eylemleri ahlak puanına bakılmaksızın aday listesinde hep açıktır; iyi ya da kötü olmayı karar modelleri ve deneyimleri belirler. Ahlak puanı yalnızca tercihi etkiler, yapılan eylemler de puanı değiştirir. Kural tabanlı Sim'ler eski eşikleri kullanır. Başlangıç ekranındaki **Yapay Zekâ → Özgür irade** ile kapatılabilir.
 - **Organik ve öngörülemez yaşam:** Ada tohumdan gelir ama yaşam gerçek entropiyle akar; aynı tohum bile her seferinde farklı bir tarih üretir. Sim'lerin kişisel eğilimleri, mizaçları, ruh hâlleri, kişisel deneyimleri ve sıkılmaları vardır; şenlik, kuraklık, kurt saldırısı, define, yangın gibi rastgele dünya olayları yaşanır.
+- **Sim modeli altyapısı:** Bütün beden tek ağ olarak çizilir. Kemik matrisleri her kare bir GPU dokusuna yazılır ve kameraya uzaklığa göre 3 ayrıntı düzeyi (LOD) kullanılır. Karakterlerin çizim çağrısı 62'den 3–7'ye iner, görünüş eskisiyle aynı kalır. WebGPU'da ve **Grafik → Sim modeli** ayarıyla eski parçalı model kullanılır. Yol haritası: `docs/SIM_MODEL_CILA_PLANI.md`.
 - **Fizik ve organik animasyon (yalnızca görsel; simülasyonu etkilemez):**
   - Pozlar yaylarla geçer: aşma, gecikmeli takip, geri yaylanma. Gençler çevik, yaşlılar ağır, yorgunlar gecikmeli hareket eder.
   - Adım fazı katedilen mesafeye bağlıdır, ayaklar kaymaz. Eğimde ayak IK devreye girer: kalça alçalır, yukarıdaki ayak dizden bükülür, ayak zemine paralel basar.
@@ -105,6 +107,7 @@ js/sim/               simülasyon (DOM/Three.js bağımsız — Node'da da çal�
   agent.js ai.js      Sim durumu ve fayda tabanlı karar verme
   morality.js         ahlak sistemi
 js/render/            Three.js görünümleri (arazi, su, gökyüzü, bitki, bina, karakter, hava, post-processing)
+  sim/                Sim modeli altyapısı: tek ağ + GPU kemik dokusu + LOD (rig.js), eski parçalı model yedeği
   physics/            görsel fizik: yaylar, rüzgâr alanı, verlet (ragdoll, kumaş), parçalar, su halkası, ayak izi
 js/audio/             ses sentezi (modal, formant, hayvan, çan), uzamsal ses + yankı, uyarlanabilir müzik
 js/ai/                beyinler (Utility, GOAP, PPO, LinUCB), sinir ağı, PPO eğitici
