@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { MAX_SIMS, GOODS, alignOf } from '../core/constants.js';
 import { BRAINS } from '../ai/brains.js';
 import { C_SRGB, _m4, _q, _e, _v, _s, mergeParts, trs, ZERO_M } from './materials.js';
+import { springK, springStep, damp } from './physics/springs.js';
+import { Ragdoll } from './physics/verlet.js';
 
 export const SKIN = [0xf1c9a5, 0xe0ac84, 0xc68c62, 0x9a6440, 0x6e4528];
 export const SHIRT = [0x7a2e2e, 0x2e4a7a, 0x4a6a2e, 0x8a6a2a, 0x5a3a6a, 0x6a6a6a, 0xa05a2a, 0x2e6a6a, 0x8a2e5a, 0x3e3a2a, 0xb08a4a, 0x4a2e1e];
@@ -31,10 +33,10 @@ const mix = (a, b, u) => a + (b - a) * u;
 
 export const AnimationManager = {
   keys: ['aL', 'aR', 'aLz', 'aRz', 'eL', 'eR', 'lL', 'lR', 'kL', 'kR', 'tor', 'head', 'headYaw', 'bob', 'lie', 'sit', 'yaw', 'lean'],
-  pose(anim, ph, t, seed = 0, variant = 0) {
+  pose(anim, ph, t, seed = 0, variant = 0, cyc = null) {
     const S = Math.sin, breath = S(t * 1.6 + seed) * 0.02;
     const p = { aL: 0.05 * S(t * 1.3 + seed), aR: -0.05 * S(t * 1.3 + seed), aLz: 0.1, aRz: -0.1, eL: 0.18, eR: 0.18, lL: 0, lR: 0, kL: 0.04, kR: 0.04, tor: breath, head: 0, headYaw: S(t * 0.37 + seed * 3) * 0.35 * Math.max(0, S(t * 0.13 + seed)), bob: 0, lie: 0, sit: 0, yaw: 0, lean: 0 };
-    const C = CYCLES[anim]; const c = C ? ((t * C.r + seed * 0.37) % 1 + 1) % 1 : 0, u = C ? windup(c, C.imp) : 0;
+    const C = CYCLES[anim]; const c = C ? (cyc != null ? cyc : ((t * C.r + seed * 0.37) % 1 + 1) % 1) : 0, u = C ? windup(c, C.imp) : 0;
     const walkLegs = (amp, knee) => { p.lL = S(ph) * amp; p.lR = -p.lL; p.kL = 0.08 + Math.max(0, S(ph - 1.3)) * knee; p.kR = 0.08 + Math.max(0, S(ph + Math.PI - 1.3)) * knee; };
     switch (anim) {
       case 'walk': walkLegs(0.55, 0.85); p.aL = -p.lL * 0.7; p.aR = -p.lR * 0.7; p.eL = 0.25 + Math.max(0, -S(ph)) * 0.3; p.eR = 0.25 + Math.max(0, S(ph)) * 0.3; p.bob = Math.abs(S(ph)) * 0.045; p.tor = 0.05; p.yaw = S(ph) * 0.07; p.headYaw *= 0.4; break;
@@ -68,11 +70,21 @@ export const AnimationManager = {
       case 'play': { const cc = t * 3.1 + seed; p.bob = Math.abs(S(cc * 2)) * 0.18; p.aL = -2.6 + S(cc) * 0.6; p.aR = -2.6 - S(cc) * 0.6; p.eL = p.eR = 0.3; p.aLz = 0.5; p.aRz = -0.5; walkLegs(0.5, 1.0); p.yaw = S(cc * 0.5) * 0.6; p.head = 0.15; p.headYaw = 0; break; }
       case 'sleep': p.lie = 1; p.aL = 0.1; p.aR = 0.1; p.eL = p.eR = 0.4; p.aLz = 0.15; p.aRz = -0.15; p.kL = 0.5; p.kR = 0.2; p.lL = -0.4; p.tor = breath * 2; p.headYaw = 0; break;
       case 'rest': p.sit = 1; p.lL = p.lR = -1.5; p.kL = p.kR = 1.45; p.aL = p.aR = -0.55; p.eL = p.eR = 0.6; p.tor = -0.06 + breath; break;
+      case 'wipe': p.aR = -2.35 + S(t * 3.2) * 0.12; p.eR = 2.25; p.aRz = -0.55 + S(t * 3.2) * 0.25; p.aL = -0.2; p.eL = 0.5; p.aLz = 0.45; p.tor = -0.08; p.head = 0.18; p.headYaw = S(t * 1.1) * 0.25; p.lL = -0.12; p.lR = 0.1; break; // alın silme / bele dayanma
+      case 'scratch': p.aR = -2.55; p.eR = 2.35 + S(t * 9) * 0.12; p.aRz = -0.35; p.aL = -0.15; p.eL = 0.35; p.head = 0.1 + S(t * 2.1) * 0.06; p.headYaw = S(t * 2.6) * 0.65; p.tor = 0.02; p.yaw = S(t * 1.3) * 0.12; break; // kararsızlık: baş kaşıma, etrafa bakınma
       case 'die': p.lie = 1; p.kL = 0.9; p.kR = 0.4; p.aL = -0.4; p.aR = 0.6; p.aLz = 0.6; p.aRz = -0.9; p.eL = 0.3; p.headYaw = 0; break;
     }
     return { p, c, cycle: C };
   },
 };
+
+const STRIDE = { walk: 0.55, run: 0.95, limp: 0.42, sneak: 0.38, carry: 0.45, play: 0.5 }; // bacak salınım genliği → adım boyu
+const MOVING = new Set(['walk', 'run', 'carry', 'sneak', 'limp', 'play']);
+const TALKY = new Set(['talk', 'give', 'buy', 'sell']);
+const wrapA = a => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+const clampV = (v, a, b) => v < a ? a : v > b ? b : v;
+export function sizeOf(s) { const L = s.look, kid = s.age < 16 ? 0.48 + 0.52 * Math.min(1, s.age / 16) : 1; return { kid, hgt: L.height * kid, gir: L.girth * (s.age < 16 ? 0.75 + 0.25 * kid : 1) }; }
+const _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _ra = [0, 0, 0];
 
 export class CharacterView {
   constructor(scene) {
@@ -145,42 +157,43 @@ export class CharacterView {
     // görünüş çeşidi: saç (kısa/uzun/kel), sakal, başlık
     const r = (s.id * 2654435761 >>> 0) % 1000 / 1000;
     const look = { long: s.sex === 'f' ? r < 0.8 : r < 0.12, bald: s.sex === 'm' && r > 0.88, beard: s.sex === 'm' && !orc ? r > 0.45 : orc && s.sex === 'm' && r > 0.6, hood: L.hat === 4 || (orc && r < 0.3), hat: !orc && (L.hat === 1 || L.hat === 3), variant: s.id % 2 };
-    this.rs.set(s.id, { x: s.x, z: s.z, heading: s.heading, pose: AnimationManager.pose('idle', 0, 0).p, ph: 0, t: s.id * 1.7, crateCol: -1, look, prevC: 0, prevPh: 0 });
+    look.vigor = (orc ? 0.95 : 0.86) + ((s.id * 40503 >>> 0) % 1000) / 1000 * 0.3; // kişiye özgü çalışma temposu
+    const p0 = AnimationManager.pose('idle', 0, 0).p, z0 = {}; for (const k of AnimationManager.keys) z0[k] = 0;
+    this.rs.set(s.id, { x: s.x, z: s.z, heading: s.heading, pose: p0, pv: z0, tpPrev: { ...p0 }, ph: 0, t: s.id * 1.7, crateCol: -1, look, prevC: 0, prevPh: 0,
+      cyc: 0, hold: 0, pause: 0, hes: 0, blockT: 0, kT: 0, lookT: Math.random(), blinkT: Math.random() * 4, blink: 0, offX: 0, offZ: 0, svx: 0, svz: 0,
+      hairP: { y: 0, v: 0 }, hairR: { y: 0, v: 0 }, skP: { y: 0, v: 0 }, skR: { y: 0, v: 0 } });
     return slot;
   }
   hideSlot(slot) { for (const k in this.M) this.M[k].setMatrixAt(slot, ZERO_M); this.aura.setMatrixAt(slot, ZERO_M); }
   release(id) { const slot = this.slots.get(id); this.hideSlot(slot); this.slots.delete(id); this.slotSim[slot] = null; this.free.push(slot); this.rs.delete(id); }
   // tek bir karakterin iskeletini poza göre yerleştirir
+  // opts.ik: ayak IK (kalça alçalması, diz/uyluk ek bükümü, ayak eğimi); opts.sec: saç/etek yay açıları; opts.capture: eklem konumlarını yaz (ragdoll için)
   draw(slot, s, st, x, y, z, p, anim, opts) {
-    const M = this.M, T = this.T, L = s.look, lk = st.look;
-    const kid = s.age < 16 ? 0.48 + 0.52 * Math.min(1, s.age / 16) : 1, hgt = L.height * kid, gir = L.girth * (s.age < 16 ? 0.75 + 0.25 * kid : 1);
+    const M = this.M, T = this.T, L = s.look, lk = st.look, ik = opts.ik, sec = opts.sec, J = opts.capture;
+    const { hgt, gir } = sizeOf(s);
     const set = (k, m) => M[k].setMatrixAt(slot, m);
+    const cap = (i, m, lx = 0, ly = 0, lz = 0) => { if (J) { _t1.set(lx, ly, lz).applyMatrix4(m); J[i] = [_t1.x, _t1.y, _t1.z]; } };
     // kök: konum, yön, yatma, ölçek; oturma/diz bükümüne göre kalça alçalır
     const kneeDrop = (Math.max(p.kL, p.kR) * 0.12 + Math.abs(p.lL + p.lR) * 0.01) * hgt;
     _e.set(-p.lie * Math.PI / 2, st.heading, 0, 'YXZ'); _q.setFromEuler(_e);
-    T.root.compose(_v.set(x, y + p.bob + p.lie * 0.18 - p.sit * 0.55 * hgt - kneeDrop * (1 - p.lie), z), _q, _s.set(gir, hgt, gir));
+    T.root.compose(_v.set(x, y + p.bob + p.lie * 0.18 - p.sit * 0.55 * hgt - kneeDrop * (1 - p.lie) - (ik ? ik.drop : 0), z), _q, _s.set(gir, hgt, gir));
     T.hips.copy(T.root).multiply(T.a.compose(_v.set(0, H, 0), _q.setFromEuler(_e.set(p.lean, p.yaw * 0.3, 0, 'XYZ')), _s.set(1, 1, 1)));
-    set('hips', T.hips);
+    set('hips', T.hips); cap(0, T.hips);
     T.tor.copy(T.hips).multiply(T.a.compose(_v.set(0, 0.04, 0), _q.setFromEuler(_e.set(p.tor - opts.hurt * 0.35 + (opts.elder ? 0.22 : 0), p.yaw * 0.7 + opts.hurt * 0.2, 0, 'XYZ')), _s.set(1, 1, 1)));
-    set('torso', T.tor); set('belt', T.tor); set('neck', T.tor);
-    set('skirt', T.c.copy(T.hips).multiply(T.a.compose(_v.set(0, 0.12, 0), _q.setFromEuler(_e.set(-p.tor * 0.3, 0, 0)), _s.set(1, s.sex === 'f' ? 1.05 : 0.5, 1))));
+    set('torso', T.tor); set('belt', T.tor); set('neck', T.tor); cap(1, T.tor, 0, 0.74, 0);
+    set('skirt', T.c.copy(T.hips).multiply(T.a.compose(_v.set(0, 0.12, 0), _q.setFromEuler(_e.set(-p.tor * 0.3 + (sec ? sec.sp : 0), 0, sec ? sec.sr : 0)), _s.set(1, s.sex === 'f' ? 1.05 : 0.5, 1))));
     set('belly', s.pregnant ? T.tor : ZERO_M);
     // baş
     T.head.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.76, 0.01), _q.setFromEuler(_e.set(p.head - (opts.elder ? 0.1 : 0), p.headYaw, 0, 'YXZ')), _s.set(1 / gir * 0.95 + 0.05, 1 / hgt * 0.9 + 0.1, 1 / gir * 0.95 + 0.05)));
-    set('head', T.head); set('eyes', T.head);
-    set('hairCap', lk.bald || lk.hood || lk.hat && !lk.long ? ZERO_M : T.head);
-    set('hairLong', lk.long && !lk.hood ? T.head : ZERO_M);
-    set('beard', lk.beard ? T.head : ZERO_M);
-    set('hat', lk.hat ? T.c.copy(T.head).multiply(T.a.compose(_v.set(0, 0, 0), _q.identity(), _s.set(L.hat === 3 ? 1.2 : 0.85, 1, L.hat === 3 ? 1.2 : 0.85))) : ZERO_M);
-    set('hood', lk.hood ? T.head : ZERO_M);
-    set('tusk', L.orc ? T.head : ZERO_M);
+    cap(2, T.head, 0, 0.15, 0);
+    this.drawHead(slot, s, st, T.head, opts.blink, sec);
     // kollar: omuz → dirsek → el (+ alet / kalkan)
     for (const side of [-1, 1]) {
-      const R = side > 0, sh = R ? p.aR : p.aL, rz = R ? p.aRz : p.aLz, el = R ? p.eR : p.eL, S_ = R ? 'R' : 'L';
+      const R = side > 0, sh = R ? p.aR : p.aL, rz = R ? p.aRz : p.aLz, el = R ? p.eR : p.eL, S_ = R ? 'R' : 'L', base = R ? 6 : 3;
       T.a.compose(_v.set(side * 0.29, 0.6, 0), _q.setFromEuler(_e.set(sh, 0, rz, 'XYZ')), _s.set(1, 1, 1));
-      T.b.copy(T.tor).multiply(T.a); set('upper' + S_, T.b);
+      T.b.copy(T.tor).multiply(T.a); set('upper' + S_, T.b); cap(base, T.b);
       T.c.copy(T.b).multiply(T.a.compose(_v.set(0, -0.32, 0), _q.setFromEuler(_e.set(-el, 0, 0)), _s.set(1, 1, 1)));
-      set('fore' + S_, T.c); set('hand' + S_, T.c);
+      set('fore' + S_, T.c); set('hand' + S_, T.c); cap(base + 1, T.c); cap(base + 2, T.c, 0, -0.33, 0);
       if (!R) set('shield', opts.shield ? T.c : ZERO_M);
       if (R) {
         const tool = opts.tool;
@@ -193,18 +206,21 @@ export class CharacterView {
           const tc = TOOL_COL[tool] || 0x5a5f66; if (st.toolCol !== tc) { st.toolCol = tc; this.color(slot, 'toolHead', tc); M.toolHead.instanceColor.needsUpdate = true; }
           const hy = tool === 'sword' ? spec[3] + spec[1] / 2 : tool === 'cleaver' ? spec[3] * 0.85 : spec[3] * 0.95;
           T.b.copy(T.c).multiply(T.a.compose(_v.set(0, -0.33, 0.02), _q.setFromEuler(_e.set(pitch, 0, 0)), _s.set(1, 1, 1)));
-          set('toolHead', T.b.multiply(T.a.compose(_v.set(tool === 'axe' || tool === 'cleaver' ? 0 : 0, hy, tool === 'axe' || tool === 'cleaver' ? 0.1 : 0), _q.identity(), _s.set(spec[0], spec[1], spec[2]))));
+          set('toolHead', T.b.multiply(T.a.compose(_v.set(0, hy, tool === 'axe' || tool === 'cleaver' ? 0.1 : 0), _q.identity(), _s.set(spec[0], spec[1], spec[2]))));
         } else { set('handle', ZERO_M); set('toolHead', ZERO_M); }
       }
     }
-    // bacaklar: kalça → diz → bilek (ayak yere paralel kalır)
+    // bacaklar: kalça → diz → bilek; IK: eğimde yukarıdaki ayak dizden bükülür, ayak zemine paralel
     for (const side of [-1, 1]) {
-      const S_ = side < 0 ? 'L' : 'R', th = side < 0 ? p.lL : p.lR, kn = side < 0 ? p.kL : p.kR;
+      const S_ = side < 0 ? 'L' : 'R', base = side < 0 ? 9 : 12;
+      const kx = ik ? (side < 0 ? ik.kL : ik.kR) : 0;
+      const th = (side < 0 ? p.lL : p.lR) - kx * 0.5, kn = (side < 0 ? p.kL : p.kR) + kx;
       T.b.copy(T.hips).multiply(T.a.compose(_v.set(side * 0.11, -0.02, 0), _q.setFromEuler(_e.set(th, 0, side * 0.03)), _s.set(1, 1, 1)));
-      set('thigh' + S_, T.b);
+      set('thigh' + S_, T.b); cap(base, T.b);
       T.c.copy(T.b).multiply(T.a.compose(_v.set(0, -0.42, 0), _q.setFromEuler(_e.set(kn, 0, 0)), _s.set(1, 1, 1)));
-      set('shin' + S_, T.c);
-      set('foot' + S_, T.d.copy(T.c).multiply(T.a.compose(_v.set(0, -0.42, 0), _q.setFromEuler(_e.set(-(th + kn) * (1 - p.lie) * (1 - p.sit * 0.6), 0, 0)), _s.set(1, 1, 1))));
+      set('shin' + S_, T.c); cap(base + 1, T.c);
+      set('foot' + S_, T.d.copy(T.c).multiply(T.a.compose(_v.set(0, -0.42, 0), _q.setFromEuler(_e.set(-(th + kn) * (1 - p.lie) * (1 - p.sit * 0.6) + (ik ? ik.fp : 0), 0, 0)), _s.set(1, 1, 1))));
+      cap(base + 2, T.d);
     }
     // taşınan sandık / ceset
     if (opts.crate) {
@@ -213,66 +229,264 @@ export class CharacterView {
     } else set('crate', ZERO_M);
     set('body', opts.body ? T.b.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.25, 0.45), _q.setFromEuler(_e.set(0, Math.PI / 2, 0)), _s.set(1, 1, 1))) : ZERO_M);
   }
-  update(engine, alpha, dt, running) {
-    const M = this.M, W = engine.world, alive = new Set();
-    this.impacts.length = 0;
+  // baş ve ekleri (göz kırpma: gözler göz hizasında dikey sıkışır; uzun saç başın tepesinden yaylı sallanır)
+  drawHead(slot, s, st, head, blink, sec) {
+    const M = this.M, T = this.T, L = s.look, lk = st.look, set = (k, m) => M[k].setMatrixAt(slot, m);
+    set('head', head);
+    if (blink) { T.d.copy(head).multiply(T.a.makeTranslation(0, 0.175, 0)).multiply(_m4.makeScale(1, 0.12, 1)).multiply(T.a.makeTranslation(0, -0.175, 0)); set('eyes', T.d); } else set('eyes', head);
+    set('hairCap', lk.bald || lk.hood || lk.hat && !lk.long ? ZERO_M : head);
+    if (lk.long && !lk.hood) {
+      if (sec) { T.d.copy(head).multiply(T.a.compose(_v.set(0, 0.22, 0), _q.setFromEuler(_e.set(sec.hp, 0, sec.hr)), _s.set(1, 1, 1))).multiply(T.a.makeTranslation(0, -0.22, 0)); set('hairLong', T.d); }
+      else set('hairLong', head);
+    } else set('hairLong', ZERO_M);
+    set('beard', lk.beard ? head : ZERO_M);
+    set('hat', lk.hat ? T.c.copy(head).multiply(T.a.compose(_v.set(0, 0, 0), _q.identity(), _s.set(L.hat === 3 ? 1.2 : 0.85, 1, L.hat === 3 ? 1.2 : 0.85))) : ZERO_M);
+    set('hood', lk.hood ? head : ZERO_M);
+    set('tusk', L.orc ? head : ZERO_M);
+  }
+  // ragdoll çizimi: her kemik iki eklem arasındaki yöne hizalanır (kemik −Y boyunca uzanır)
+  drawRagdoll(slot, s, st, rag) {
+    const M = this.M, T = this.T, set = (k, m) => M[k].setMatrixAt(slot, m), { hgt, gir } = sizeOf(s), J = this.J || (this.J = Array.from({ length: 15 }, () => new THREE.Vector3()));
+    for (let i = 0; i < 15; i++) { rag.get(i, _ra); J[i].set(_ra[0], _ra[1], _ra[2]); }
+    const right = _t2.subVectors(J[6], J[3]); if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    const basis = (out, pos, from, to, sx, sy, sz) => { // Y = from - to
+      _Y.subVectors(from, to); const len = _Y.length() || 1; _Y.divideScalar(len);
+      _X.copy(right).addScaledVector(_Y, -right.dot(_Y)); if (_X.lengthSq() < 1e-6) _X.set(1, 0, 0).addScaledVector(_Y, -_Y.x); _X.normalize();
+      _Z.crossVectors(_X, _Y); out.makeBasis(_X.multiplyScalar(sx), _Y.multiplyScalar(sy), _Z.multiplyScalar(sz)); out.setPosition(pos); return len;
+    };
+    const orient = (out, pos, dirTo, sx, sy, sz) => { // Y = dirTo yönü (gövde ve baş yukarı doğru uzanır)
+      _Y.copy(dirTo).normalize(); _X.copy(right).addScaledVector(_Y, -right.dot(_Y)); if (_X.lengthSq() < 1e-6) _X.set(1, 0, 0); _X.normalize(); _Z.crossVectors(_X, _Y);
+      out.makeBasis(_X.multiplyScalar(sx), _Y.multiplyScalar(sy), _Z.multiplyScalar(sz)).setPosition(pos);
+    };
+    _t1.subVectors(J[1], J[0]); orient(T.tor, J[0], _t1, gir, _t1.length() / 0.78, gir);
+    set('hips', T.tor); set('torso', T.tor); set('belt', T.tor); set('neck', T.tor);
+    set('skirt', T.c.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.12, 0), _q.identity(), _s.set(1, s.sex === 'f' ? 1.05 : 0.5, 1))));
+    set('belly', s.pregnant ? T.tor : ZERO_M);
+    _t1.subVectors(J[2], J[1]); orient(T.head, J[1], _t1, 0.95 + 0.05 * gir, 0.9 + 0.1 * hgt, 0.95 + 0.05 * gir);
+    this.drawHead(slot, s, st, T.head, true, null);
+    for (const [a, b, c, S_] of [[3, 4, 5, 'L'], [6, 7, 8, 'R']]) {
+      basis(T.b, J[a], J[a], J[b], gir, hgt, gir); set('upper' + S_, T.b);
+      basis(T.c, J[b], J[b], J[c], gir, hgt, gir); set('fore' + S_, T.c); set('hand' + S_, T.c);
+    }
+    for (const [a, b, c, S_] of [[9, 10, 11, 'L'], [12, 13, 14, 'R']]) {
+      basis(T.b, J[a], J[a], J[b], gir, hgt, gir); set('thigh' + S_, T.b);
+      basis(T.c, J[b], J[b], J[c], gir, hgt, gir); set('shin' + S_, T.c);
+      T.d.copy(T.c).setPosition(J[c]); set('foot' + S_, T.d);
+    }
+    for (const k of ['handle', 'toolHead', 'shield', 'crate', 'body']) set(k, ZERO_M);
+  }
+  // görsel tepki: darbe (sarsılma + yön), blok (kalkan kalkar)
+  react(id, kind, dir) {
+    const st = this.rs.get(id); if (!st || !st.pv) return; const v = st.pv;
+    if (kind === 'hit') { v.tor -= 5.5; v.head -= 7; v.lean -= 2.5; v.yaw += (Math.random() - 0.5) * 9; v.aL += 3; v.aR += 3; st.hitDir = dir; st.hitT = performance.now() / 1000; }
+    else if (kind === 'block') { st.blockT = 0.4; v.aL -= 4; v.tor -= 1.5; }
+  }
+  kParams(s, st) { // yay ayarları: yaş, yorgunluk, mizaç
+    const age = s.age, elder = age >= 62, en = Math.min(1, s.energy / 100), temp = s.temperament ?? 0.8;
+    const f = (age < 16 ? 3.0 : age < 30 ? 2.8 : age < 50 ? 2.35 : elder ? 1.5 : 1.9) * (0.7 + 0.3 * en);
+    st.Ks = springK(f, clampV(0.52 + (elder ? 0.25 : 0) - (temp - 0.8) * 0.25, 0.3, 0.95), 0.35 + temp * 0.25);
+    st.Kf = springK(6.2 * st.look.vigor * (0.8 + 0.2 * en), 0.62, 0);
+  }
+  update(engine, alpha, dt, running, ctx = {}) {
+    const M = this.M, W = engine.world, alive = new Set(), phys = ctx.phys ?? 2, cam = ctx.cam || { x: 0, z: 0 }, wind = ctx.wind, now = performance.now() / 1000;
+    const KEYS = AnimationManager.keys;
+    this.impacts.length = 0; this.stats = { near: 0, ik: 0, rag: 0, hes: 0 };
+    // yerel kaçınma için önceki karenin konumlarından ızgara
+    const grid = new Map(), gk = (x, z) => ((Math.floor(x) + 512) << 10) | (Math.floor(z) + 512);
+    if (phys > 0) for (const st of this.rs.values()) if (st.rx != null && st.sim && !st.sim.hidden) { const k = gk(st.rx, st.rz); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(st); }
+    const notable = (ctx.recent || []).filter(ev => ev.type === 'treeFall' || ev.type === 'hit' || ev.type === 'block' || ev.type === 'collapse' || ev.type === 'crime');
     for (const s of engine.sims) {
       alive.add(s.id);
       let slot = this.slots.get(s.id); if (slot === undefined) slot = this.assign(s);
       const st = this.rs.get(s.id); st.sim = s;
-      if (s.hidden) { this.hideSlot(slot); st.x = s.x; st.z = s.z; continue; }
+      if (s.hidden) { this.hideSlot(slot); st.x = s.x; st.z = s.z; st.rx = null; continue; }
       const x = s.prevX + (s.x - s.prevX) * alpha, z = s.prevZ + (s.z - s.prevZ) * alpha;
-      const d = Math.hypot(x - st.x, z - st.z); st.x = x; st.z = z;
-      if (running) { st.t += dt; st.ph += d * 2.4; }
-      const want = s.face ? Math.atan2(s.face.x - x, s.face.z - z) : s.heading;
-      const dh = ((want - st.heading + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-      st.heading += dh * Math.min(1, dt * 10);
+      const d = Math.hypot(x - st.x, z - st.z), vx = dt > 0 ? (x - st.x) / dt : 0, vz = dt > 0 ? (z - st.z) / dt : 0; st.x = x; st.z = z;
+      const dist = Math.hypot(x - cam.x, z - cam.z), near = dist < (ctx.nearR || 60) && phys > 0, full = near && phys > 1; if (near) this.stats.near++;
+      const { hgt, gir } = sizeOf(s);
       let anim = s.anim; const body = s.carryCorpse != null, carrying = !body && s.carrying();
       if ((anim === 'walk' || anim === 'run') && (carrying || body)) anim = 'carry';
       if (anim === 'walk' && (s.hp < 45 || s.sick > 50)) anim = 'limp';
       if (anim === 'idle' && s.sick > 55) anim = 'sick';
       const combat = s.action === 'raid' || s.action === 'defend';
-      if (!running && (anim === 'walk' || anim === 'run' || anim === 'carry' || anim === 'sneak' || anim === 'limp')) anim = 'idle';
-      const res = AnimationManager.pose(anim, st.ph, st.t, s.id * 0.77, st.look.variant), tp = res.p, p = st.pose;
-      const k = 1 - Math.exp(-dt * (res.cycle ? 22 : 9)); // vuruşlu hareketlerde keskin geçiş
-      for (const key of AnimationManager.keys) p[key] += (tp[key] - p[key]) * k;
-      // vuruş olayı: döngü vuruş anını geçince yonga/kıvılcım/ses
-      if (res.cycle && running) {
-        const imp = res.cycle.imp; if ((st.prevC < imp && res.c >= imp) || (st.prevC > res.c && res.c >= imp)) {
-          const hx = x + Math.sin(st.heading) * 0.85, hz = z + Math.cos(st.heading) * 0.85;
-          this.impacts.push({ type: anim, x: hx, z: hz, y: W.groundAt(hx, hz) + (anim === 'chop' ? 0.9 : anim === 'attack' ? 1.2 : 0.2), sim: s, face: s.face });
+      if (!running && MOVING.has(anim) && anim !== 'play') anim = 'idle';
+      // adım kilidi: faz katedilen mesafeyle ve adım boyuyla ilerler (ayak kayması yok)
+      const amp = STRIDE[anim];
+      if (running) { st.t += dt; st.ph += d * (amp && phys > 0 ? Math.PI / (2 * 0.84 * Math.sin(amp) * hgt) : 2.4); }
+      const want = s.face ? Math.atan2(s.face.x - x, s.face.z - z) : s.heading;
+      st.heading += wrapA(want - st.heading) * Math.min(1, dt * (phys > 0 ? 7 : 10));
+      // kararsızlık: yapay zekâ seçenekler arasında kaldıysa kısa duraksama
+      if (s.brainInfo && s.brainInfo !== st.lastInfo) {
+        st.lastInfo = s.brainInfo; const top = s.brainInfo.top;
+        if (phys > 0 && s.brain && s.brain !== 'rules' && !s.moving && top && top.length > 1 && running) {
+          const a = top[0].v, b = top[1].v, ppo = s.brain === 'ppo' || s.brain === 'ppoWealth';
+          const margin = ppo ? a - b : (a - b) / (Math.abs(a) + 1e-6);
+          if (margin < (ppo ? 0.12 : 0.06)) { st.hes = 0.7 + Math.random() * 0.9; st.hesN = (st.hesN || 0) + 1; }
         }
-        st.prevC = res.c;
       }
-      if (anim === 'run' && running && Math.floor(st.ph / Math.PI) !== Math.floor(st.prevPh / Math.PI)) this.impacts.push({ type: 'step', x, z, y: W.groundAt(x, z) + 0.05 });
+      if (running) { st.hes -= dt; st.pause -= dt; st.blockT -= dt; }
+      if (st.hes > 0) this.stats.hes++;
+      // vuruşlu döngü: kişiye özgü hız (enerji, güç), saplanma, ıska, soluklanma
+      const C = CYCLES[anim];
+      if (C) {
+        if (st.cycAnim !== anim) { st.cycAnim = anim; st.cyc = Math.random() * 0.3; st.prevC = st.cyc % 1; }
+        const rate = C.r * (0.7 + 0.5 * Math.min(1, s.energy / 80)) * (phys > 0 ? st.look.vigor : 1);
+        if (running && st.pause <= 0 && st.hes <= 0) { if (st.hold > 0) { st.hold -= dt; if (st.hold <= 0) { st.pv.tor -= 2.2; st.pv.aR -= 1.5; } } else st.cyc += dt * rate; }
+      } else st.cycAnim = null;
+      const c = C ? st.cyc % 1 : 0;
+      const animP = st.hes > 0 && !s.moving && !combat ? 'scratch' : st.pause > 0 && C ? 'wipe' : anim;
+      const res = AnimationManager.pose(animP, st.ph, st.t, s.id * 0.77, st.look.variant, C && animP === anim ? c : null), tp = res.p, p = st.pose;
+      // canlılık: ruh hâli ve ahlak yürüyüşe, yorgunluk nefese yansır
+      if (phys > 0) {
+        const en = Math.min(1, s.energy / 100), mood = (s.hunger + s.energy + s.social) / 300 - (s.sick > 40 ? 0.25 : 0) - (s.homeId == null ? 0.1 : 0);
+        if (MOVING.has(anim) && anim !== 'run') {
+          if (mood < 0.4) { tp.head -= 0.25; tp.tor += 0.1; tp.aL *= 0.7; tp.aR *= 0.7; tp.bob *= 0.6; }
+          else if (mood > 0.75) { tp.bob *= 1.6; tp.head += 0.06; tp.aL *= 1.15; tp.aR *= 1.15; }
+          if (s.morality < -40) { tp.tor += 0.12; tp.head -= 0.08; tp.aLz *= 0.5; tp.aRz *= 0.5; tp.headYaw += Math.sin(st.t * 1.9) * 0.25; }
+          else if (s.morality > 40) { tp.tor -= 0.04; tp.head += 0.05; }
+        }
+        if (!C && !MOVING.has(anim) && anim !== 'sleep' && anim !== 'rest') { // boşta ağırlık aktarma (kişiye özgü gürültü)
+          const w = Math.sin(st.t * 0.31 + s.id) * 0.6 + Math.sin(st.t * 0.73 + s.id * 2.1) * 0.4;
+          tp.yaw += w * 0.05; tp.lL += w * 0.06; tp.lR -= w * 0.03; tp.kL += Math.max(0, w) * 0.12; tp.kR += Math.max(0, -w) * 0.12; tp.bob -= Math.abs(w) * 0.012;
+        }
+        const br = 1.3 + (anim === 'run' ? 3.2 : MOVING.has(anim) ? 0.6 : 0) + (1 - en) * 1.1 + (C ? 1 : 0);
+        st.br = (st.br || 0) + dt * br; tp.tor += Math.sin(st.br) * (0.012 + (1 - en) * 0.02 + (anim === 'run' ? 0.03 : 0));
+        if (en < 0.3 && !C) { tp.tor += 0.1; tp.head -= 0.12; tp.aL *= 0.6; tp.aR *= 0.6; }
+        if (st.blockT > 0) { tp.aL = -1.75; tp.eL = 1.35; tp.aLz = 0.35; tp.tor -= 0.1; }
+      }
+      // bakış: konuşulan kişi, yakın düşman, yeni bir olay, yoldan geçen
+      if (full) {
+        st.lookT -= dt;
+        if (st.lookT <= 0) {
+          st.lookT = 0.35 + Math.random() * 0.45; let best = null, bd = combat ? 49 : TALKY.has(anim) ? 7 : 16;
+          if (st.lookHold > now && st.lookAt) best = st.lookAt;
+          else {
+            for (const ev of notable) { const dd = (ev.x - x) ** 2 + (ev.z - z) ** 2; if (dd < 144) { best = { x: ev.x, z: ev.z }; st.lookHold = now + 1.6; break; } }
+            if (!best && (combat || TALKY.has(anim) || Math.random() < 0.3)) {
+              const cx = Math.floor(x), cz = Math.floor(z), R = combat ? 7 : 4;
+              for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const a = grid.get(gk(cx + i, cz + j)); if (!a) continue; for (const o of a) { if (o === st || (combat && o.sim.faction === s.faction)) continue; const dd = (o.rx - x) ** 2 + (o.rz - z) ** 2; if (dd < bd) { bd = dd; best = { x: o.rx, z: o.rz }; } } }
+            }
+          }
+          st.lookAt = best;
+        }
+        if (st.lookAt) { const yaw = clampV(wrapA(Math.atan2(st.lookAt.x - x, st.lookAt.z - z) - st.heading), -1.2, 1.2); tp.headYaw = C ? tp.headYaw * 0.5 + yaw * 0.3 : yaw * 0.75; if (!C) tp.yaw += yaw * 0.2; }
+      }
+      // yaylı poz geçişi (aşma, gecikmeli takip); fizik kapalıysa eski lerp
+      if (phys === 0 || !st.pv) { const k = 1 - Math.exp(-dt * (res.cycle ? 22 : 9)); for (const key of KEYS) p[key] += (tp[key] - p[key]) * k; }
+      else {
+        if (!st.Ks || (st.kT -= dt) <= 0) { st.kT = 3; this.kParams(s, st); }
+        springStep(KEYS, p, st.pv, tp, st.tpPrev, dt, res.cycle && animP === anim ? st.Kf : st.Ks);
+        p.lie = clampV(p.lie, 0, 1); p.sit = clampV(p.sit, 0, 1);
+      }
+      // vuruş olayları: savuruş (kurulma bitince), vuruş anı; ıska ve saplanma
+      const fx = Math.sin(st.heading), fz = Math.cos(st.heading);
+      if (res.cycle && running && animP === anim) {
+        const imp = res.cycle.imp, crossed = (a) => (st.prevC < a && c >= a) || (st.prevC > c && c >= a);
+        const hx = x + fx * 0.85, hz = z + fz * 0.85, en = Math.min(1, s.energy / 100);
+        if (crossed(imp * 0.78)) this.impacts.push({ type: 'swing', x: hx, z: hz, y: W.groundAt(hx, hz) + 1.2, v: 0.6 + en * 0.5, tool: TOOL_OF[anim] || 'sword', sim: s });
+        if (crossed(imp)) {
+          const miss = phys > 0 && (anim === 'chop' || anim === 'mine' || anim === 'attack') && Math.random() < 0.05 + (1 - en) * 0.08;
+          if (miss) { this.impacts.push({ type: 'swing', x: hx, z: hz, y: W.groundAt(hx, hz) + 0.8, v: 1.3, miss: 1, sim: s }); st.pv.tor += 2.5; st.pv.lean += 1.5; }
+          else {
+            this.impacts.push({ type: anim, x: hx, z: hz, y: W.groundAt(hx, hz) + (anim === 'chop' ? 0.9 : anim === 'attack' ? 1.2 : 0.2), sim: s, face: s.face, dir: { x: fx, z: fz }, v: (0.7 + en * 0.5) * st.look.vigor, grunt: Math.random() < 0.22 });
+            if (phys > 0 && st.pv) {
+              if (anim === 'chop') st.hold = 0.08 + Math.random() * 0.2; // balta odunda saplı kalır
+              else if (anim === 'mine') { st.pv.aL -= 4; st.pv.aR -= 4; st.pv.tor -= 1.5; } // kazma geri teper
+              else if (anim === 'hammer' || anim === 'build') st.pv.aR -= 2.5;
+            }
+            st.cycN = (st.cycN || 0) + 1;
+            if (phys > 0 && anim !== 'attack' && s.energy < 60 && st.cycN > 5 + Math.random() * 10 && Math.random() < 0.45) { st.pause = 1.2 + Math.random() * 1.2; st.cycN = 0; }
+          }
+        }
+        st.prevC = c;
+      }
+      // adımlar: yakındakiler için (ses, toz, su sıçraması, kar izi)
+      if (MOVING.has(anim) && running && (dist < 45 || anim === 'run') && Math.floor(st.ph / Math.PI) !== Math.floor(st.prevPh / Math.PI)) {
+        const side = Math.floor(st.ph / Math.PI) % 2 ? 1 : -1;
+        this.impacts.push({ type: 'step', x, z, y: W.groundAt(x, z) + 0.05, side, run: anim === 'run' ? 1 : 0, heading: st.heading, sim: s, kid: s.age < 16 });
+      }
       st.prevPh = st.ph;
       // hastalık rengi
-      const sb = s.sick > 40 ? 1 : 0; if (st.sickB !== sb) { st.sickB = sb; const c = C_SRGB(s.look.orc ? ORC_SKIN[s.look.skin] : SKIN[s.look.skin]); if (sb) c.lerp(C_SRGB(0xa8b890), 0.55); for (const kk of ['head', 'handL', 'handR', 'neck']) { M[kk].setColorAt(slot, c); M[kk].instanceColor.needsUpdate = true; } }
-      const y = W.groundAt(x, z);
+      const sb = s.sick > 40 ? 1 : 0; if (st.sickB !== sb) { st.sickB = sb; const cc = C_SRGB(s.look.orc ? ORC_SKIN[s.look.skin] : SKIN[s.look.skin]); if (sb) cc.lerp(C_SRGB(0xa8b890), 0.55); for (const kk of ['head', 'handL', 'handR', 'neck']) { M[kk].setColorAt(slot, cc); M[kk].instanceColor.needsUpdate = true; } }
+      // yerel kaçınma + savaşta çevre dönme (yalnızca görüntüde; sim konumu değişmez)
+      let ox = 0, oz = 0;
+      if (phys > 0 && dist < 150) {
+        const a = grid.get(gk(x, z)); const cx = Math.floor(x), cz = Math.floor(z);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const g = grid.get(gk(cx + i, cz + j)); if (!g) continue; for (const o of g) { if (o === st) continue; const dx = x - o.rx, dz = z - o.rz, dd = Math.hypot(dx, dz); if (dd < 0.6 && dd > 1e-4) { ox += dx / dd * (0.6 - dd) * 0.6; oz += dz / dd * (0.6 - dd) * 0.6; } } }
+        if (anim === 'attack') { const lat = Math.sin(st.t * 0.8 + s.id) * 0.3; ox += Math.cos(st.heading) * lat; oz -= Math.sin(st.heading) * lat; }
+        void a;
+      }
+      const om = Math.hypot(ox, oz); if (om > 0.45) { ox *= 0.45 / om; oz *= 0.45 / om; }
+      st.offX += (ox - st.offX) * Math.min(1, dt * 3); st.offZ += (oz - st.offZ) * Math.min(1, dt * 3);
+      const rx = x + st.offX, rz = z + st.offZ; st.rx = rx; st.rz = rz;
+      const y = W.groundAt(rx, rz);
       if (this.showAura) {
         const al = this.auraMode === 'brain' ? { key: 'b:' + s.brain, color: (BRAINS[s.brain] || BRAINS.rules).color } : alignOf(s.morality);
         if (st.alignKey !== al.key) { st.alignKey = al.key; this.aura.setColorAt(slot, C_SRGB(al.color)); this.aura.instanceColor.needsUpdate = true; }
         const pulse = 1 + Math.sin(st.t * 3) * 0.06 * (Math.abs(s.morality) / 100);
-        this.aura.setMatrixAt(slot, _m4.compose(_v.set(x, y + 0.05, z), _q.identity(), _s.setScalar(pulse * (0.8 + Math.abs(s.morality) / 250))));
+        this.aura.setMatrixAt(slot, _m4.compose(_v.set(rx, y + 0.05, rz), _q.identity(), _s.setScalar(pulse * (0.8 + Math.abs(s.morality) / 250))));
+      }
+      // göz kırpma ve ikincil hareket (saç, etek): ivme + rüzgâr
+      let blink = false, sec = null, ik = null;
+      if (near) {
+        st.blinkT -= dt; if (st.blinkT <= 0) { st.blink = 0.13; st.blinkT = 1.8 + Math.random() * 4.5; } if (st.blink > 0) { st.blink -= dt; blink = true; }
+      }
+      if (full) {
+        const svx = st.svx + (vx - st.svx) * Math.min(1, dt * 8), svz = st.svz + (vz - st.svz) * Math.min(1, dt * 8);
+        const ax = dt > 0 ? (svx - st.svx) / dt : 0, az = dt > 0 ? (svz - st.svz) / dt : 0; st.svx = svx; st.svz = svz;
+        const aF = ax * fx + az * fz, aR = ax * fz - az * fx, vF = svx * fx + svz * fz;
+        const wl = wind ? wind.at(x, z) / Math.max(0.05, wind.strength) : 0, wF = wind ? (wind.x * fx + wind.z * fz) * wl : 0, wR = wind ? (wind.x * fz - wind.z * fx) * wl : 0;
+        const hp = damp(st.hairP, clampV(0.15 * vF + 0.03 * aF - 0.55 * wF + 0.06, -0.3, 0.85), dt, 9, 0.28);
+        const hr = damp(st.hairR, clampV(-0.03 * aR + 0.45 * wR + p.yaw * -0.4, -0.5, 0.5), dt, 9, 0.28);
+        const sp = damp(st.skP, clampV(0.07 * vF + 0.02 * aF - 0.35 * wF, -0.2, 0.45), dt, 11, 0.3);
+        const sr = damp(st.skR, clampV(-0.02 * aR + 0.3 * wR + Math.sin(st.ph) * 0.06 * (MOVING.has(anim) ? 1 : 0), -0.35, 0.35), dt, 11, 0.3);
+        sec = { hp, hr, sp, sr };
+        // ayak IK: eğimde kalça alçalır, yukarıdaki ayak dizden bükülür, ayak eğime paralel
+        if (ctx.footIK !== false && dist < (ctx.nearR || 60) * 0.6 && p.lie < 0.2 && p.sit < 0.2 && !body) {
+          const Lg = 0.84 * hgt, rX = fz, rZ = -fx;
+          const fp = (side, th) => { const off = -Math.sin(th) * Lg; return W.groundAt(rx + rX * side * 0.11 * gir + fx * off, rz + rZ * side * 0.11 * gir + fz * off); };
+          const gL = fp(-1, p.lL), gR = fp(1, p.lR), base = Math.min(y, gL, gR), drop = Math.min(0.3 * hgt, y - base);
+          const kap = lift => 2 * Math.acos(clampV(1 - Math.min(0.45 * Lg, Math.max(0, lift)) / Lg, 0.3, 1));
+          const slope = (W.groundAt(rx + fx * 0.3, rz + fz * 0.3) - W.groundAt(rx - fx * 0.3, rz - fz * 0.3)) / 0.6;
+          if (drop > 0.005 || Math.abs(gL - gR) > 0.01 || Math.abs(slope) > 0.05) { ik = { drop, kL: kap(gL - base), kR: kap(gR - base), fp: -Math.atan(slope) * 0.8 }; this.stats.ik++; }
+        }
       }
       const elder = s.age >= 62 && !combat, cane = elder && (anim === 'walk' || anim === 'limp' || anim === 'idle');
       let crate = 0;
       if (carrying && (anim === 'carry' || s.moving)) { const g = Object.keys(s.carry.items)[0] || (s.inv.wood >= 2 ? 'wood' : s.inv.stone >= 2 ? 'stone' : 'ironOre'); crate = GOODS[g] ? GOODS[g].color : 0xa07040; }
-      this.draw(slot, s, st, x, y, z, p, anim, {
+      this.draw(slot, s, st, rx, y, rz, p, anim, {
         hurt: engine.time - (s.hurtT ?? -99) <= 1 ? 1 : 0, elder, shield: combat && !s.look.orc,
-        tool: combat || anim === 'attack' ? (s.look.orc ? 'cleaver' : 'sword') : cane ? 'cane' : TOOL_OF[anim], crate, body,
+        tool: combat || anim === 'attack' ? (s.look.orc ? 'cleaver' : 'sword') : cane ? 'cane' : TOOL_OF[anim], crate, body, ik, sec, blink,
       });
     }
-    // ölüm düşüşü: ölen Sim'in yuvası bir süre "düşme" pozuyla kalır, sonra ceset modeline devreder
+    // ölüm: ragdoll (son pozdan, darbe yönünde yığılır) ya da senaryolu düşüş; ceset taşınınca ya da süre dolunca ceset modeline devreder
     for (const id of [...this.slots.keys()]) if (!alive.has(id)) {
       const st = this.rs.get(id), corpse = st && st.sim && engine.health.corpses.find(c => c.simId === id);
-      if (corpse && !this.dying.has(id)) { this.dying.set(id, { st, slot: this.slots.get(id), t: 0 }); this.slots.delete(id); this.slotSim[this.dying.get(id).slot] = null; this.rs.delete(id); }
-      else if (!corpse) this.release(id);
+      if (corpse && !this.dying.has(id)) {
+        const slot = this.slots.get(id), D = { st, slot, t: 0, rag: null };
+        if (phys > 0 && ctx.ragdoll !== false && st.rx != null) {
+          const J = [], s = st.sim;
+          this.draw(slot, s, st, st.rx, W.groundAt(st.rx, st.rz), st.rz, st.pose, 'idle', { hurt: 0, elder: false, shield: false, tool: null, crate: 0, body: false, capture: J });
+          const recent = st.hitDir && now - (st.hitT || 0) < 3;
+          const dir = recent ? st.hitDir : { x: Math.sin(st.heading) * 0.6 + (Math.random() - 0.5) * 0.4, z: Math.cos(st.heading) * 0.6 + (Math.random() - 0.5) * 0.4 };
+          if (J.length === 15 && J.every(Boolean)) D.rag = new Ragdoll(J, (x, z) => W.groundAt(x, z), dir, recent ? 3.4 : 0.9);
+        }
+        this.dying.set(id, D); this.slots.delete(id); this.slotSim[slot] = null; this.rs.delete(id);
+      } else if (!corpse) this.release(id);
     }
+    if (this.dying.size > 40) { const [id, D] = this.dying.entries().next().value; this.hideSlot(D.slot); this.free.push(D.slot); this.dying.delete(id); }
     for (const [id, D] of this.dying) {
-      D.t += dt; const st = D.st, s = st.sim, p = st.pose, tp = AnimationManager.pose('die', 0, 0).p;
-      const f = ease(clamp01(D.t / 0.9));
-      for (const key of AnimationManager.keys) p[key] += (tp[key] - p[key]) * Math.min(1, dt * 6);
+      D.t += dt; const st = D.st, s = st.sim;
+      if (D.rag) {
+        this.stats.rag++;
+        const corpse = engine.health.corpses.find(c => c.simId === id);
+        if (!corpse || corpse.carriedBy != null || D.t > 40) { this.hideSlot(D.slot); this.free.push(D.slot); this.dying.delete(id); continue; }
+        if (!D.rag.asleep || !D.drawnAsleep) { D.rag.step(dt); this.drawRagdoll(D.slot, s, st, D.rag); if (D.rag.asleep) D.drawnAsleep = true; }
+        for (const ev of D.rag.events) this.impacts.push({ type: 'bodyfall', x: ev.x, y: ev.y, z: ev.z, v: ev.v, sim: s }); D.rag.events.length = 0;
+        continue;
+      }
+      const p = st.pose, tp = AnimationManager.pose('die', 0, 0).p, f = ease(clamp01(D.t / 0.9));
+      for (const key of KEYS) p[key] += (tp[key] - p[key]) * Math.min(1, dt * 6);
       p.lie = f; p.kL = 0.9 * (1 - f) + 0.5 * f;
       this.draw(D.slot, s, st, st.x, W.groundAt(st.x, st.z) - f * 0.05, st.z, p, 'die', { hurt: 0, elder: false, shield: false, tool: null, crate: 0, body: false });
       if (D.t > 1.4) { this.hideSlot(D.slot); this.free.push(D.slot); this.dying.delete(id); }

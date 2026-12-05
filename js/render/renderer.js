@@ -18,6 +18,10 @@ import { Particles } from './particles.js';
 import { WeatherFX } from './weather.js';
 import { DeadView } from './dead.js';
 import { CameraController } from './camera.js';
+import { Debris } from './physics/debris.js';
+import { WindField } from './physics/wind.js';
+import { ClothSet, RippleView, FootprintView } from './physics/worldfx.js';
+import { toCell, idx } from '../core/constants.js';
 
 export const QUALITY = {
   low:    { name: 'Düşük',  pr: 1,    shadow: 1024, soft: false, bloom: false, grass: 3000, fx: 0.4, cloudShadow: false, envEvery: 6, lights: 2 },
@@ -89,7 +93,16 @@ export class Renderer3D {
     this.smoke = new Particles(S, 520, 0xb8b4ae, false, true); this.sparks = new Particles(S, 220, new THREE.Color(0xffa040).multiplyScalar(4), true, false);
     this.goodFx = new Particles(S, 260, new THREE.Color(0xffd56a).multiplyScalar(3), true, true); this.crimeFx = new Particles(S, 260, new THREE.Color(0xff3030).multiplyScalar(2.5), true, false); this.loveFx = new Particles(S, 200, new THREE.Color(0xff6fa8).multiplyScalar(2.5), true, true);
     this.chips = { wood: new Particles(S, 500, 0x9a6a3a, false, false), stone: new Particles(S, 400, 0x8f8a82, false, false), dirt: new Particles(S, 400, 0x5e4630, false, false), blood: new Particles(S, 300, 0x8a1010, false, false) };
-    this.lastImpacts = [];
+    this.lastImpacts = []; this.pendingFx = [];
+    // fizik: 0 kapalı, 1 düşük, 2 yüksek (yalnızca görsel; simülasyonu etkilemez)
+    this.phys = { off: 0, low: 1, high: 2 }[gfx.physics || 'high'] ?? 2;
+    if (gfx.quality === 'low' && this.phys > 1) this.phys = 1; // düşük kalitede IK/ikincil hareket kapalı
+    this.nearR = { low: 40, medium: 50, high: 60, ultra: 80 }[gfx.quality] || 60; // tam ayrıntı yarıçapı
+    this.wind = new WindField();
+    this.debris = this.phys > 0 ? new Debris(S, this.phys > 1 ? 800 : 360) : null;
+    this.cloth = this.phys > 0 && gfx.cloth !== false ? new ClothSet(S) : null;
+    this.ripples = new RippleView(S); this.prints = new FootprintView(S); this.wetK = 0;
+    if (this.cloth) { const fl = (c, col, trim) => this.cloth.add(c.x - 3.2, W.heightAt(c.x - 3.2, c.z - 3.6), c.z - 3.6, col, { trim, pole: 4.6, dir: 0.3 }); fl(W.tc, 0x8a1a1a, 0xd8b040); if (engine.cfg.orcs.enabled) fl(W.oc, 0x2a2018, 0xa02020); }
     this.weatherFx = gfx.weatherFx !== false ? new WeatherFX(S, Q.fx) : null;
     this.views = new Map();
     this.dead = new DeadView(S); this.flies = new Particles(S, 300, 0x141210, false, false);
@@ -165,22 +178,94 @@ export class Renderer3D {
     list.push([GEO.box, trs(px, y + 0.05, pz, 0, 0, 0, 3.8, 0.1, 1.2)]);
     const m = new THREE.Mesh(mergeParts(list), MAT.pillory); m.castShadow = true; m.receiveShadow = true; this.scene.add(m);
   }
-  // vuruş olayları: yonga, kıvılcım, toz, kan; ağaç sallanması; devrilen ağaç tozu
+  // OLAY HATTI: karakter vuruşları, adımlar, ağaç ve parça olayları → görsel etki; aynı liste ses motoruna gider (lastImpacts)
+  nodeNear(p, type) {
+    const W = this.engine.world, id = W.nodeAt[idx(toCell(p.x), toCell(p.z))], n = id >= 0 ? W.nodes[id] : null;
+    if (n && n.alive && (n.type === type || (type === 'rock' && n.type === 'iron'))) return n;
+    return W.nodes.find(m => m.alive && (m.type === type || (type === 'rock' && m.type === 'iron')) && Math.abs(m.x - p.x) < 0.8 && Math.abs(m.z - p.z) < 0.8) || null;
+  }
+  surfaceAt(x, z) {
+    const e = this.engine, W = e.world, c = idx(toCell(x), toCell(z));
+    if (W.bridge[c]) return 'wood';
+    if (e.season === 3 && !e.weather.wet) return 'snow';
+    if (e.weather.wet) return 'mud';
+    if (Math.hypot(x - W.tc.x, z - W.tc.z) < 9 || Math.hypot(x - W.oc.x, z - W.oc.z) < 7) return 'stone';
+    return W.wear[c] > 30 ? 'dirt' : 'grass';
+  }
+  opponentNear(im) {
+    let best = null, bd = 1.8 * 1.8; const me = im.sim;
+    for (const o of this.engine.sims) { if (o === me || o.hidden || o.faction === me.faction) continue; const d = (o.x - im.x) ** 2 + (o.z - im.z) ** 2; if (d < bd) { bd = d; best = o; } }
+    return best;
+  }
+  collapse(v) { // yıkılan/yağmalanan bina: tahta, saman, toz
+    const b = v.b, W = this.engine.world, y = W.heightAt(b.cx, b.cz);
+    if (this.debris) { this.debris.burst('plank', b.cx, y + 1.8, b.cz, 14, 3.2, 4); this.debris.burst('straw', b.cx, y + 2.4, b.cz, 14, 2.5, 3); }
+    for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283; this.smoke.emit(b.cx + Math.cos(a) * 2, y + 0.6, b.cz + Math.sin(a) * 2, Math.cos(a) * 1.6, 0.9, Math.sin(a) * 1.6, 3, 1.8); }
+    this.pendingFx.push({ type: 'collapse', x: b.cx, z: b.cz, y: y + 1 });
+  }
+  lootFx(v) {
+    const b = v.b, W = this.engine.world, y = W.heightAt(b.cx, b.cz), d = b.toWorld(0, b.size * 0.9);
+    if (this.debris) { this.debris.burst('plank', d.x, y + 1, d.z, 4, 2.2, 3, null, 0.6); this.debris.burst('straw', d.x, y + 1.2, d.z, 8, 2, 2.5); }
+    this.pendingFx.push({ type: 'loot', x: d.x, z: d.z, y: y + 1 });
+  }
   handleImpacts(dt) {
-    const W = this.engine.world, R = (a) => (Math.random() - 0.5) * a;
+    const e = this.engine, W = e.world, R = (a) => (Math.random() - 0.5) * a, D = this.debris;
     const burst = (P, im, n, sp, up, life, size) => { for (let k = 0; k < n; k++) P.emit(im.x + R(0.3), im.y + R(0.2), im.z + R(0.3), R(sp), up * (0.5 + Math.random()), R(sp), life * (0.6 + Math.random() * 0.6), size); };
-    this.lastImpacts = this.chars.impacts.slice();
+    const out = this.lastImpacts = []; const add = ev => { if (out.length < 96) out.push(ev); };
+    for (const ev of this.pendingFx) add(ev); this.pendingFx.length = 0;
     for (const im of this.chars.impacts) {
+      const back = im.dir ? { x: -im.dir.x * 0.5, z: -im.dir.z * 0.5 } : null;
       switch (im.type) {
-        case 'chop': burst(this.chips.wood, im, 9, 3, 3.2, 0.9, 0.13); if (im.face) { const near = W.nodes.find(n => n.type === 'tree' && n.alive && Math.abs(n.x - im.face.x) < 0.6 && Math.abs(n.z - im.face.z) < 0.6); if (near) this.veg.shake(near.id); } break;
-        case 'mine': burst(this.chips.stone, im, 8, 3, 3, 0.8, 0.12); for (let k = 0; k < 4; k++) this.sparks.emit(im.x, im.y + 0.1, im.z, R(4), 2 + Math.random() * 2, R(4), 0.35, 0.1); break;
-        case 'attack': burst(this.chips.blood, im, 5, 2.2, 1.8, 0.6, 0.1); for (let k = 0; k < 6; k++) this.sparks.emit(im.x, im.y, im.z, R(5), 1 + Math.random() * 2.5, R(5), 0.3, 0.09); break;
-        case 'hammer': case 'build': burst(this.chips.wood, im, 3, 1.5, 2, 0.6, 0.09); this.smoke.emit(im.x, im.y, im.z, 0, 0.6, 0, 1.2, 0.5); break;
-        case 'dig': case 'farm': burst(this.chips.dirt, im, 7, 1.8, 2.4, 0.8, 0.12); break;
-        case 'step': if (!this.engine.weather.wet && Math.random() < 0.6) this.smoke.emit(im.x + R(0.3), im.y, im.z + R(0.3), R(0.4), 0.4, R(0.4), 1.0, 0.45); break;
+        case 'chop': {
+          const n = im.face && this.nodeNear(im.face, 'tree'); if (n) { this.veg.shake(n.id, { x: im.sim.x, z: im.sim.z }); im.seed = n.id; }
+          im.mat = 'wood';
+          if (D) { D.burst('wood', im.x, im.y, im.z, 5 + (Math.random() * 3 | 0), 2.2, 2.8, back); D.burst('bark', im.x, im.y, im.z, 2, 1.5, 2); if (n && Math.random() < 0.35) D.burst('leaf', n.x, im.y + 2.4, n.z, 3 + (Math.random() * 4 | 0), 0.8, 0.4); }
+          else burst(this.chips.wood, im, 9, 3, 3.2, 0.9, 0.13);
+          break;
+        }
+        case 'mine': {
+          const n = im.face && this.nodeNear(im.face, 'rock'); if (n) { this.veg.shake(n.id); im.seed = n.id; }
+          im.mat = 'stone';
+          if (D) { D.burst(n && n.type === 'iron' ? 'ore' : 'stone', im.x, im.y + 0.1, im.z, 5, 2.6, 3, back); D.burst('spark', im.x, im.y + 0.15, im.z, 4, 3.5, 2.5); }
+          else { burst(this.chips.stone, im, 8, 3, 3, 0.8, 0.12); for (let k = 0; k < 4; k++) this.sparks.emit(im.x, im.y + 0.1, im.z, R(4), 2 + Math.random() * 2, R(4), 0.35, 0.1); }
+          break;
+        }
+        case 'attack': { // hedef bulunursa: kalkanla blok ya da isabet (sarsılma, kan)
+          const o = this.opponentNear(im);
+          if (!o) { add({ type: 'swing', x: im.x, y: im.y, z: im.z, v: 1, miss: 1, sim: im.sim }); continue; }
+          const shield = !o.look.orc && (o.action === 'raid' || o.action === 'defend');
+          if (shield && Math.random() < 0.33) {
+            this.chars.react(o.id, 'block'); add({ type: 'block', x: im.x, y: im.y, z: im.z, v: im.v, sim: o });
+            if (D) D.burst('spark', im.x, im.y, im.z, 7, 3.5, 2); else for (let k = 0; k < 6; k++) this.sparks.emit(im.x, im.y, im.z, R(5), 1 + Math.random() * 2.5, R(5), 0.3, 0.09);
+            continue;
+          }
+          this.chars.react(o.id, 'hit', im.dir); im.target = o;
+          if (D) { D.burst('blood', im.x, im.y, im.z, 6, 1.6, 1.5, im.dir); D.burst('spark', im.x, im.y, im.z, 2, 3, 1.5); }
+          else { burst(this.chips.blood, im, 5, 2.2, 1.8, 0.6, 0.1); for (let k = 0; k < 6; k++) this.sparks.emit(im.x, im.y, im.z, R(5), 1 + Math.random() * 2.5, R(5), 0.3, 0.09); }
+          add({ type: 'hit', x: im.x, y: im.y, z: im.z, v: im.v, sim: o, attacker: im.sim });
+          break;
+        }
+        case 'hammer': case 'build': im.mat = 'wood'; if (D) D.burst('wood', im.x, im.y, im.z, 2, 1.4, 2); else burst(this.chips.wood, im, 3, 1.5, 2, 0.6, 0.09); this.smoke.emit(im.x, im.y, im.z, 0, 0.6, 0, 1.2, 0.5); break;
+        case 'dig': case 'farm': im.mat = 'dirt'; if (D) D.burst('dirt', im.x, im.y, im.z, 6, 1.6, 2.6, back); else burst(this.chips.dirt, im, 7, 1.8, 2.4, 0.8, 0.12); break;
+        case 'step': {
+          const sf = im.surface = this.surfaceAt(im.x, im.z);
+          if (sf === 'snow') { this.prints.add(im.x, im.y, im.z, im.heading, im.side); if (D && im.run && Math.random() < 0.5) D.burst('snow', im.x, im.y, im.z, 2, 0.8, 1.2); }
+          else if (sf === 'mud') { if (D && Math.random() < (im.run ? 0.8 : 0.25)) D.burst('water', im.x, im.y + 0.05, im.z, 3, 0.9, 1.4); }
+          else if (im.run && (sf === 'dirt' || sf === 'grass') && Math.random() < 0.6) this.smoke.emit(im.x + R(0.3), im.y, im.z + R(0.3), R(0.4), 0.4, R(0.4), 1.0, 0.45);
+          break;
+        }
+        case 'bodyfall': if (D) D.burst(e.weather.wet ? 'water' : 'dirt', im.x, im.y, im.z, 4, 1.2, 1.4); this.smoke.emit(im.x, im.y + 0.1, im.z, 0, 0.4, 0, 1.4, 0.8); break;
       }
+      add(im);
     }
-    for (const f of this.veg.fallImpacts) { for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; this.smoke.emit(f.x + Math.cos(a) * 1.5, W.heightAt(f.x, f.z) + 0.3, f.z + Math.sin(a) * 1.5, Math.cos(a) * 1.2, 0.5, Math.sin(a) * 1.2, 2.2, 1.3); } this.lastImpacts.push({ type: 'treeFall', x: f.x, z: f.z }); }
+    for (const ev of this.veg.events) add(ev);
+    for (const f of this.veg.fallImpacts) {
+      const y = W.heightAt(f.x, f.z);
+      if (f.first) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; this.smoke.emit(f.x + Math.cos(a) * 1.5, y + 0.3, f.z + Math.sin(a) * 1.5, Math.cos(a) * 1.2, 0.5, Math.sin(a) * 1.2, 2.2, 1.3); }
+      if (D) { D.burst('leaf', f.x, y + 1.2, f.z, f.first ? 28 : 8, 2.4, 2.2); D.burst('wood', f.x, y + 0.6, f.z, f.first ? 8 : 2, 2.5, 2.5); }
+      add({ type: 'treeFall', x: f.x, z: f.z, y: y + 0.5, v: f.v, first: f.first });
+    }
+    if (D) for (const ev of D.events) { if (ev.type === 'splash') this.ripples.spawn(ev.x, ev.z, 0.35 + Math.min(1, ev.v / 8) * 0.5, 1.2); add(ev); }
   }
   flash(b) { this.flashes.push({ x: b.cx, z: b.cz, t: 0 }); }
   pick(e) {
@@ -274,16 +359,35 @@ export class Renderer3D {
     const W = e.world, tgt = this.camCtl.controls.target;
     const flash = this.weatherFx ? this.weatherFx.update(dt, t, { x: tgt.x, y: W.heightAt(tgt.x, tgt.z), z: tgt.z }, wx, { night: this.night || 0, season: e.season, groundAt: (x, z) => W.heightAt(x, z) }) : 0;
     this.flashV = flash; this.running = running;
+    this.wind.update(dt, wx.wind); GLOBAL_U.uWind.value = this.wind.strength; // esintiler bitki shader'ına da yansır
     this.lighting(alpha, dt, flash);
     this.terrain.update(e, now); this.water.update(t, wx.wind, clamp(wx.rain, 0, 1)); this.veg.update(e, t, now, dt);
     if (this.clouds) this.clouds.update(dt, wx.wind, wx.cover, this.sun.intensity, this.night, wx.storm);
     for (const b of e.buildings) if (!this.views.has(b.id)) this.views.set(b.id, new BuildingView(this, b));
-    for (const [id, v] of this.views) { if (!e.buildingById.has(id)) { v.dispose(); this.views.delete(id); continue; } v.update(e, t, dt); }
-    this.chars.update(e, alpha, dt, running);
+    for (const [id, v] of this.views) {
+      if (!e.buildingById.has(id)) { if (v.b.state !== 'construction') this.collapse(v); if (v.flag) this.cloth.remove(v.flag); v.dispose(); this.views.delete(id); continue; }
+      v.update(e, t, dt);
+      if (v.lootSeen === undefined) v.lootSeen = v.b.lootedAt; else if (v.b.lootedAt !== v.lootSeen) { v.lootSeen = v.b.lootedAt; this.lootFx(v); } // yağma: kırılan sandık, savrulan saman
+      if (this.cloth && !v.flag && v.b.kind === 'market' && v.b.state === 'operational') { const p = v.b.toWorld(4.3, 4.3); v.flag = this.cloth.add(p.x, W.heightAt(p.x, p.z), p.z, [0x2e4a7a, 0x7a2e2e, 0x4a6a2e][v.b.id % 3], { trim: 0xd8c070, pole: 3.8, w: 1.3, h: 0.85, dir: v.b.rot * Math.PI / 2 }); }
+    }
+    const tA = performance.now();
+    this.chars.update(e, alpha, dt, running, { phys: this.phys, nearR: this.nearR, cam: tgt, wind: this.wind, footIK: this.gfx.footIK, ragdoll: this.gfx.ragdoll, recent: this.lastImpacts });
     this.dead.update(e, this.views, this.chars.dying);
     this.handleImpacts(dt);
+    const tB = performance.now();
     if (running) for (const c of e.health.corpses) { const r = e.health.rot(c); if (r > 0 && c.carriedBy == null && Math.random() < dt * 6 * r) this.flies.emit(c.x + (Math.random() - 0.5), W.groundAt(c.x, c.z) + 0.4 + Math.random() * 0.6, c.z + (Math.random() - 0.5), (Math.random() - 0.5) * 2, 0.6 + Math.random(), (Math.random() - 0.5) * 2, 0.8, 0.07); }
     this.flies.update(dt, 0);
+    const tC = performance.now();
+    if (this.debris) this.debris.update(dt, W, this.wind);
+    if (this.cloth) this.cloth.update(dt, this.wind, tgt);
+    const tD = performance.now(); const sm = (a, b) => a == null ? b : a * 0.95 + b * 0.05;
+    this.perf = { chars: sm(this.perf?.chars, tB - tA), fx: sm(this.perf?.fx, tD - tC) };
+    this.ripples.update(dt);
+    if (e.season === 3) this.prints.update(dt); else if (this.prints.items.some(Boolean)) this.prints.clear();
+    // ıslak zemin: yağmurda toprak koyulaşır ve parlar; suya düşen damlalar halka yapar
+    this.wetK += ((e.weather.wet ? 1 : 0) - this.wetK) * Math.min(1, dt * 0.25);
+    const tm = this.terrain.mesh.material; tm.roughness = 0.96 - this.wetK * 0.4; tm.color.setScalar(1 - this.wetK * 0.16);
+    if (wx.rain > 0.15) { const n = Math.min(6, wx.rain * 30 * dt + Math.random()); for (let k = 0; k < n; k++) { const x = tgt.x + (Math.random() - 0.5) * 70, z = tgt.z + (Math.random() - 0.5) * 70, c = idx(toCell(x), toCell(z)); if (W.water[c] && !W.bridge[c]) this.ripples.spawn(x, z, 0.3 + Math.random() * 0.2, 0.9); } }
     this.updateLightPool(dt);
     // efektler
     const winterBoost = e.season === 3 ? 1.6 : 1, mOfDay = e.minuteOfDay;
@@ -293,14 +397,14 @@ export class Renderer3D {
         let rate = 0;
         if (em.kind === 'chimney') rate = b.residents.length && (mOfDay > 17 * 60 || mOfDay < 9 * 60 || e.season === 3) ? 1.6 * winterBoost : 0;
         else if (em.kind === 'forge' || em.kind === 'oven') rate = v.active ? 4 : 0.3;
-        else if (em.kind === 'spark') { if (v.active && Math.random() < dt * 9) for (let k = 0; k < 5; k++) this.sparks.emit(em.x, em.y, em.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.5 + Math.random() * 0.3, 0.12); continue; }
+        else if (em.kind === 'spark') { if (v.active && Math.random() < dt * 9 && Particles.noPoints && this.debris) { this.debris.burst('spark', em.x, em.y, em.z, 3, 1.4, 3); continue; } if (v.active && Math.random() < dt * 9) for (let k = 0; k < 5; k++) this.sparks.emit(em.x, em.y, em.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.5 + Math.random() * 0.3, 0.12); continue; }
         if (Math.random() < rate * dt) this.smoke.emit(em.x + (Math.random() - 0.5) * 0.2, em.y, em.z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.3, 1.1 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 4 + Math.random() * 2, 1.0);
       }
     }
     if (running) for (const F of this.fires) if (Math.random() < dt * 2) { const p = F.fire.position; this.smoke.emit(p.x, p.y + 0.7, p.z, 0, 1.2, 0, 4, 0.8); }
     // ahlak olay efektleri (iyilik: altın kıvılcımlar, suç: kırmızı patlama)
     const fx = e.morality.fx; while (fx.length) {
-      const f = fx.shift(), y = W.groundAt(f.x, f.z) + 1.4;
+      const f = fx.shift(), y = W.groundAt(f.x, f.z) + 1.4; if (this.lastImpacts.length < 96) this.lastImpacts.push({ type: f.type === 'love' ? 'love' : f.type === 'good' ? 'goodDeed' : 'crime', x: f.x, z: f.z, y });
       if (f.type === 'love') for (let k = 0; k < 16; k++) this.loveFx.emit(f.x + (Math.random() - 0.5) * 0.6, y + 0.4, f.z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.5, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.5, 2 + Math.random(), 0.3);
       else if (f.type === 'good') for (let k = 0; k < 22; k++) this.goodFx.emit(f.x + (Math.random() - 0.5) * 0.8, y + Math.random() * 0.6, f.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.6, 1.4 + Math.random(), 0.22);
       else for (let k = 0; k < 26; k++) { const a = Math.random() * 6.28; this.crimeFx.emit(f.x, y, f.z, Math.cos(a) * 2.5, 2 + Math.random() * 2.5, Math.sin(a) * 2.5, 0.7 + Math.random() * 0.4, 0.2); }

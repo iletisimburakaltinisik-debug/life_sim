@@ -130,7 +130,7 @@ export class UIManager {
   }
   frame(now, dt) {
     this.cinematic(dt || 0);
-    this.alerts.frame(now); this.audio.update(dt || 0, this.r, this.e);
+    this.alerts.frame(now); this.audio.update(dt || 0, this.r, this.e, this.app ? this.app.speed : 1);
     if (now - this.lastUI > 250) { this.lastUI = now; this.renderTop(); this.renderInspector(); this.renderLog(false); }
     if (now - this.lastSlow > 1000) { this.lastSlow = now; this.renderOverview(); this.renderCategories(); this.mon.frame(); }
     this.renderLabel();

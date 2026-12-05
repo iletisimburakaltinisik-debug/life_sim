@@ -269,7 +269,16 @@ export class BuildingView {
       for (const part of this.parts) {
         const f = clamp((p - part.t0) / 0.1, 0, 1);
         part.mesh.visible = f > 0.001;
-        if (part.mesh.visible) { part.mesh.scale.set(part.sx, Math.max(0.001, part.sy * f), part.sz); part.mesh.position.y = part.y - part.sy / 2 + part.sy * f / 2; }
+        if (part.mesh.visible) {
+          // yerine oturma: parça biraz yukarıdan düşer, hafifçe seker; oturunca tok ses + toz (fizik açıksa)
+          if (part.appear == null) part.appear = t;
+          let off = 0; const tau = t - part.appear;
+          if (this.r.phys > 0 && tau < 0.8) {
+            off = tau < 0.22 ? 0.35 * (1 - (tau / 0.22) ** 2) : 0.06 * Math.exp(-(tau - 0.22) * 9) * Math.abs(Math.sin((tau - 0.22) * 22));
+            if (!part.landed && tau >= 0.22) { part.landed = true; if (part.sx * part.sy * part.sz > 0.05 && Math.random() < 0.5) { const w = b.toWorld(part.x, part.z); this.r.pendingFx.push({ type: 'land', mat: 'wood', big: 1, v: 3.5, x: w.x, y: this.ground + part.y, z: w.z }); } }
+          }
+          part.mesh.scale.set(part.sx, Math.max(0.001, part.sy * f), part.sz); part.mesh.position.y = part.y - part.sy / 2 + part.sy * f / 2 + off;
+        }
       }
       for (const pl of this.piles) { const fr = b.required[pl.g] ? ((b.delivered[pl.g] || 0) / b.required[pl.g]) * (1 - p) + (p < 1 ? 0.0 : 0) : 0; pl.m.visible = fr >= pl.f * 0.999 - 0.0001 && fr > 0; }
     } else {

@@ -20,9 +20,9 @@ export function defaultConfig() {
     ai: { mix: { rules: 30, utility: 15, goap: 15, ppo: 15, ppoWealth: 10, bandit: 15 }, inherit: 0.7, freeWill: true },
     life: { daysPerYear: 1, fertility: 1, elderAge: 60, maxAge: 85 },
     health: { disease: 0.7, burialFee: 8, starveHours: 48 },
-    audio: { enabled: true, master: 0.7, ambient: 0.6, sfx: 0.7 },
+    audio: { enabled: true, master: 0.7, ambient: 0.6, sfx: 0.7, music: 0.35, musicOn: true, spatial: true, reverb: true, voices: true },
     alerts: { enabled: true, crime: true, good: true, econ: true, life: true, war: true, death: true, thresholds: true, sound: true },
-    gfx: { backend: 'webgl', quality: 'high', bloom: true, weatherFx: true, clouds: true },
+    gfx: { backend: 'webgl', quality: 'high', bloom: true, weatherFx: true, clouds: true, physics: 'high', ragdoll: true, cloth: true, footIK: true },
   };
 }
 

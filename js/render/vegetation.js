@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { N, RNG, idx, cellX } from '../core/constants.js';
 import { GEO, C_SRGB, _m4, _q, _e, _v, _s, mergeParts, trs, swayMaterial } from './materials.js';
 
+const _q2 = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 export class VegetationView {
   constructor(scene, world, grassN = 5200) {
     this.w = world;
@@ -14,7 +15,7 @@ export class VegetationView {
     const pine = mergeParts([[new THREE.ConeGeometry(1.25, 2.0, 7), trs(0, 1.8, 0)], [new THREE.ConeGeometry(1.0, 1.7, 7), trs(0, 2.9, 0)], [new THREE.ConeGeometry(0.7, 1.4, 7), trs(0, 3.85, 0)]]);
     const oak = mergeParts([[new THREE.IcosahedronGeometry(1.25, 0), trs(0, 2.6, 0)], [new THREE.IcosahedronGeometry(0.95, 0), trs(0.75, 2.2, 0.3)], [new THREE.IcosahedronGeometry(0.9, 0), trs(-0.6, 2.35, -0.4)], [new THREE.IcosahedronGeometry(0.8, 0), trs(0.1, 3.3, -0.2)]]);
     const trunk = new THREE.CylinderGeometry(0.16, 0.24, 1, 6); trunk.translate(0, 0.5, 0);
-    this.geo = { pine, oak, trunk }; this.scene = scene; this.shakes = new Map(); this.falling = []; this.fallImpacts = []; this.prevAmt = new Map();
+    this.geo = { pine, oak, trunk }; this.scene = scene; this.shakes = new Map(); this.falling = []; this.fallImpacts = []; this.prevAmt = new Map(); this.lastChop = new Map(); this.events = [];
     const bush = mergeParts([[new THREE.IcosahedronGeometry(0.55, 0), trs(0, 0.4, 0)], [new THREE.IcosahedronGeometry(0.42, 0), trs(0.35, 0.3, 0.2)], [new THREE.IcosahedronGeometry(0.4, 0), trs(-0.3, 0.32, -0.15)]]);
     const berryParts = []; const br = new RNG(3); for (let k = 0; k < 9; k++) { const a = br.next() * 6.28, h = 0.25 + br.next() * 0.45; berryParts.push([new THREE.IcosahedronGeometry(0.08, 0), trs(Math.cos(a) * 0.55, h, Math.sin(a) * 0.55)]); }
     const berries = mergeParts(berryParts);
@@ -64,7 +65,7 @@ export class VegetationView {
     const pineC = season === 3 ? [0xc8d4d8, 0xb8c8cc] : [0x2f5a32, 0x386a3a];
     this.oaks.forEach((n, k) => this.oakMesh.setColorAt(k, C_SRGB(oakC[n.id % 3])));
     this.pines.forEach((n, k) => this.pineMesh.setColorAt(k, C_SRGB(pineC[n.id % 2])));
-    this.rocks.forEach((n, k) => this.rockMesh.setColorAt(k, C_SRGB(n.type === 'iron' ? (n.id % 2 ? 0x8a5040 : 0x7a4436) : (n.id % 3 ? 0x8f8c86 : 0x7d7a74))));
+    this.rocks.forEach((n, k) => { n._dep = -1; this.rockMesh.setColorAt(k, this.rockColor(n)); });
     const bc = [0x3f7a2e, 0x386e28, 0x6b6a2a, 0x5a5a4a][season];
     this.bushes.forEach((n, k) => { this.bushMesh.setColorAt(k, C_SRGB(bc)); this.berryMesh.setColorAt(k, C_SRGB(0xc0203a)); });
     const gc = [[0x5e9a3a, 0x7ab04a], [0x6a9a36, 0x88a844], [0xa89a44, 0xc0a050], [0xb8c0b8, 0xd0d8d4]][season];
@@ -86,7 +87,9 @@ export class VegetationView {
       this.trunkMesh.setMatrixAt(n._trunk, _m4); this.trunkMesh.instanceMatrix.needsUpdate = true;
     } else if (sl[0] === 'rock') {
       const f = n.alive ? 0.45 + 0.55 * n.amount / n.max : 0, s = n.scale * (n.type === 'iron' ? 1.1 : 1.4) * f;
-      _m4.compose(_v.set(n.x, y + 0.1, n.z), _q.setFromEuler(_e.set(0, n.rot, 0)), _s.set(s, s, s)); this.rockMesh.setMatrixAt(sl[1], _m4); this.rockMesh.instanceMatrix.needsUpdate = true;
+      _m4.compose(_v.set(n.x, y + 0.1, n.z), _q.setFromEuler(_e.set(tilt * 0.6, n.rot + tilt * 0.4, tilt * 0.4)), _s.set(s, s, s)); this.rockMesh.setMatrixAt(sl[1], _m4); this.rockMesh.instanceMatrix.needsUpdate = true;
+      // kazıldıkça çatlar ve kararır
+      const dep = n.alive ? 1 - n.amount / n.max : 0; if (Math.abs((n._dep ?? -1) - dep) > 0.04) { n._dep = dep; this.rockMesh.setColorAt(sl[1], this.rockColor(n).lerp(C_SRGB(0x3e3a36), dep * 0.5)); if (this.rockMesh.instanceColor) this.rockMesh.instanceColor.needsUpdate = true; }
     } else if (sl[0] === 'bush') {
       const s = n.alive ? n.scale : 0;
       _m4.compose(_v.set(n.x, y, n.z), _q.setFromEuler(_e.set(0, n.rot, 0)), _s.set(s, s, s)); this.bushMesh.setMatrixAt(sl[1], _m4); this.bushMesh.instanceMatrix.needsUpdate = true;
@@ -94,7 +97,8 @@ export class VegetationView {
       _m4.compose(_v.set(n.x, y, n.z), _q.setFromEuler(_e.set(0, n.rot, 0)), _s.set(b > 0 ? s : 0, b > 0 ? s : 0, b > 0 ? s : 0)); this.berryMesh.setMatrixAt(sl[1], _m4); this.berryMesh.instanceMatrix.needsUpdate = true;
     }
   }
-  shake(id) { this.shakes.set(id, 0); }
+  rockColor(n) { return C_SRGB(n.type === 'iron' ? (n.id % 2 ? 0x8a5040 : 0x7a4436) : (n.id % 3 ? 0x8f8c86 : 0x7d7a74)); }
+  shake(id, from) { this.shakes.set(id, 0); if (from) this.lastChop.set(id, from); }
   // devrilen ağaç: yerinde bir kopya oluşturulup yer çekimiyle yatırılır, sonra toprağa gömülür
   fell(n, kind) {
     const g = new THREE.Group(), y = this.w.heightAt(n.x, n.z) - 0.05;
@@ -102,20 +106,29 @@ export class VegetationView {
     const fm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85, flatShading: true, transparent: true }), tm = new THREE.MeshStandardMaterial({ color: 0x5a3d24, roughness: 0.9, flatShading: true, transparent: true });
     const fo = new THREE.Mesh(kind === 'pine' ? this.geo.pine : this.geo.oak, fm), tr = new THREE.Mesh(this.geo.trunk, tm); tr.scale.set(1, kind === 'pine' ? 1.3 : 1.7, 1);
     fo.castShadow = tr.castShadow = true; g.add(fo, tr); g.scale.setScalar(n.scale); g.position.set(n.x, y + 0.35 * n.scale, n.z); g.rotation.y = n.rot;
-    const dir = Math.random() * Math.PI * 2; this.scene.add(g);
-    this.falling.push({ g, t: 0, dir, mats: [fm, tm], x: n.x, z: n.z, hit: false });
+    // devrilme yönü: kesenin tersi (yoksa rastgele) + küçük sapma
+    const c = this.lastChop.get(n.id), dir = c ? Math.atan2(n.x - c.x, n.z - c.z) + (Math.random() - 0.5) * 0.5 : Math.random() * Math.PI * 2; this.lastChop.delete(n.id);
+    this.scene.add(g);
+    const Lh = (kind === 'pine' ? 4.2 : 3.6) * n.scale;
+    this.falling.push({ g, t: 0, dir, mats: [fm, tm], x: n.x, z: n.z, hit: 0, th: 0.025, w: 0, L: Lh, rot: n.rot, kind, settled: false, cracked: false });
+    this.events.push({ type: 'creak', x: n.x, z: n.z, y: y + 2 });
   }
   update(engine, t, now, dt = 0.016) {
     const W = this.w; this.ready = true;
     for (const [id, tt] of this.shakes) { const nt = tt + dt; const n = W.nodes[id]; if (nt > 0.9 || !n) { this.shakes.delete(id); if (n) this.updateNode(n); continue; } this.shakes.set(id, nt); this.updateNode(n, Math.sin(nt * 32) * 0.06 * Math.exp(-nt * 4.5)); }
     this.fallImpacts.length = 0;
-    for (const F of this.falling) {
-      F.t += dt; const g = F.g, a = Math.min(Math.PI / 2 - 0.05, Math.pow(F.t / 1.5, 2) * Math.PI / 2);
-      g.rotation.set(Math.cos(F.dir) * a, g.rotation.y, Math.sin(F.dir) * a, 'YXZ');
-      if (!F.hit && a >= Math.PI / 2 - 0.06) { F.hit = true; this.fallImpacts.push({ x: F.x + Math.sin(F.dir) * 2.5, z: F.z + Math.cos(F.dir) * 2.5 }); }
-      if (F.t > 4) { g.position.y -= dt * 0.5; for (const m of F.mats) m.opacity = Math.max(0, 1 - (F.t - 4) / 1.5); }
+    this.events.length = 0;
+    for (const F of this.falling) { // pivot dinamiği: θ'' = (3g / 2L)·sin θ; yere çarpınca seker
+      F.t += dt; const g = F.g, lim = Math.PI / 2 - 0.06;
+      if (!F.settled) {
+        const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
+        for (let i = 0; i < n; i++) { F.w += (1.5 * 9.8 / F.L) * Math.sin(F.th) * h; F.th += F.w * h; if (F.th >= lim && F.w > 0) { F.th = lim; const v = F.w * F.L; if (F.hit < 2 && v > 1) { const r = F.L * 0.65; this.fallImpacts.push({ x: F.x + Math.sin(F.dir) * r, z: F.z + Math.cos(F.dir) * r, dir: F.dir, kind: F.kind, v, first: F.hit === 0, L: F.L }); } F.hit++; F.w = -F.w * 0.22; if (Math.abs(F.w) < 0.25) { F.settled = true; F.w = 0; } } }
+        if (!F.cracked && F.th > 0.12) { F.cracked = true; this.events.push({ type: 'crack', x: F.x, z: F.z, y: g.position.y + 1.5 }); }
+      }
+      _v.set(Math.cos(F.dir), 0, -Math.sin(F.dir)); _q.setFromAxisAngle(_v, F.th); g.quaternion.copy(_q).multiply(_q2.setFromAxisAngle(_up, F.rot));
+      if (F.t > 7) { g.position.y -= dt * 0.4; for (const m of F.mats) m.opacity = Math.max(0, 1 - (F.t - 7) / 2); }
     }
-    this.falling = this.falling.filter(F => { if (F.t > 5.5) { this.scene.remove(F.g); for (const m of F.mats) m.dispose(); return false; } return true; });
+    this.falling = this.falling.filter(F => { if (F.t > 9) { this.scene.remove(F.g); for (const m of F.mats) m.dispose(); return false; } return true; });
     if (engine.season !== this.season) { this.recolor(engine.season); for (const n of this.trees) this.updateNode(n); }
     if (W.changedNodes.size) { for (const id of W.changedNodes) this.updateNode(W.nodes[id]); W.changedNodes.clear(); }
     if (W.navVersion !== this.nv && now - (this.lastGrass || 0) > 2) { this.nv = W.navVersion; this.lastGrass = now; this.placeGrass(); }

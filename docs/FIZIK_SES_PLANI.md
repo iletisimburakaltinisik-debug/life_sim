@@ -1,5 +1,7 @@
 # Fizik ve Ses Güncellemesi Planı — organik animasyon ve ses
 
+> **Durum: uygulandı.** Planın 5 aşaması da uygulandı. Sapmalar ve ölçümler en alttaki "Uygulama notları" bölümünde.
+
 ## Hedef
 Hiçbir hareket ve hiçbir ses birebir tekrar etmesin. Her balta darbesi, her adım ve her düşüş o anki koşullardan doğsun: kim vurdu, ne kadar yorgun, neye vurdu, zemin ne, rüzgâr nereden esiyor. Bunu yaparken simülasyonun hızı ve mevcut mimari korunacak.
 
@@ -139,3 +141,32 @@ Hiçbir hareket ve hiçbir ses birebir tekrar etmesin. Her balta darbesi, her ad
 - **Ses yığılması:** Bütçe ve havuz şart; 10× hızda olaylar inceltilecek.
 - **WebGPU:** Instanced parçalar desteklenir. Kumaş için `onBeforeCompile` kullanılmayacak, köşe güncellemesi CPU'da yapılacak.
 - **Mobil:** HRTF pahalıdır; düşük kalitede `StereoPannerNode`'a düşülecek.
+
+---
+
+## Uygulama notları
+
+### Yapılanlar
+| Aşama | Dosyalar |
+|---|---|
+| 1 — Altyapı | `js/render/physics/springs.js`, `wind.js`, `verlet.js`, `debris.js`, `worldfx.js`. Olay hattı: `Renderer3D.handleImpacts` → `lastImpacts` (görüntü ve ses aynı listeden beslenir) |
+| 2 — Karakter | `js/render/characters.js`: yaylı poz, mesafe kilitli adım, ayak IK, saç/etek yayı, göz kırpma, nefes, bakış, ruh hâli/ahlak yürüyüşü, kararsızlık duraksaması, iş temposu, ıska, saplanma, geri tepme, soluklanma, darbe/blok tepkisi, 15 eklemli verlet ragdoll, yerel kaçınma, savaşta çevre dönme |
+| 3 — Dünya | `vegetation.js`: pivot dinamikli ağaç devrilmesi ve kayaların kararması. `worldfx.js`: bayrak, su halkası, kar izi. `renderer.js`: ıslak zemin, yağmur halkaları, yıkım ve yağma parçaları. `buildings.js`: inşaat parçalarının yerine oturması |
+| 4 — Ses | `js/audio/modal.js`, `synth.js`, `spatial.js`, `music.js`; `js/ui/audio.js` (motor) |
+| 5 — Ayar/test | Ayar ekranı (Grafik ve Ses sekmeleri), `F9` katmanı, `tools/test_physics.mjs`, `LIVING_WORLD.ui.audio.selfTest()` |
+
+### Plandan sapmalar
+- **Su halkaları:** Su shader'ı değiştirilmedi; halkalar su yüzeyinde genişleyen halka mesh'leri olarak yapıldı (WebGPU'da da çalışır).
+- **Kaya çatlakları:** Doku kullanılmadı; kazıldıkça renk koyulaşıyor ve her vuruşta kaya sarsılıyor.
+- **Tekneler:** Oyunda sandal ya da tekne modeli olmadığı için kaldırma kuvveti eklenmedi.
+- **Kumaş:** Yalnızca bayraklar yapıldı; çamaşır ipi ve tente kenarı yapılmadı.
+- **HRTF:** Mobilde otomatik geçiş yok; **Ses → Uzamsal ses** kapatılırsa daha hafif stereo kaydırma (equalpower) kullanılır.
+- **Ragdoll:** Ceset taşınınca ya da 40 sn sonra ceset modeline devreder. Aynı anda en fazla 40 ragdoll olur.
+
+### Ölçümler (bu ortamda)
+- **Node (300 Sim, kamera kasaba merkezinde, 255 Sim yakın planda):**
+  - Karakter güncellemesi eski sistemde 2,1–2,4 ms; fizik "yüksek"te 3,7 ms, yani +1,4 ms.
+  - Parça sistemi (400–800 gövde) 0,05–0,15 ms.
+  - Toplam ek maliyet yaklaşık 1,5 ms; plan hedefi 2 ms'nin altında.
+- **Testler:** `node tools/test_physics.mjs` 15/15 geçti. Tarayıcı ses öz testi: 31 sentezin tamamı NaN'sız ve tepe seviyesi sınırda.
+- **Doğrulanamayanlar:** Testler başsız tarayıcıda (yazılımsal GPU) yapıldı. Gerçek ekran kartında kare hızı ve gerçek hoparlörde sesin nasıl duyulduğu burada doğrulanamadı.

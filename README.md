@@ -12,7 +12,8 @@ python3 -m http.server 8000
 
 Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içindeki import map ile CDN'den (jsDelivr) yüklenir.
 
-- `?quick` parametresi ayar ekranını atlayıp varsayılan senaryoyu başlatır (`?quick&quality=low&seed=42`, WebGPU denemek için `&backend=webgpu`).
+- `?quick` parametresi ayar ekranını atlayıp varsayılan senaryoyu başlatır (`?quick&quality=low&seed=42`, WebGPU denemek için `&backend=webgpu`, fizik ayrıntısı için `&physics=off|low|high`, nüfus için `&pop=250`).
+- Fizik ve ses testleri: `node tools/test_physics.mjs`. Tarayıcıda ses öz testi: konsolda `await LIVING_WORLD.ui.audio.selfTest()`.
 
 ## Özellikler
 
@@ -38,7 +39,39 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 - **Yapay zekâ beyinleri:** Her Sim'in bir karar modeli var ve her yerde etiketli: Kural tabanlı (if-else, orijinal sistem), Utility AI, GOAP (hedef + A* planlama), PPO (iyilik hâline göre önceden eğitilmiş pekiştirmeli öğrenme politikası), PPO-Servet (yalnızca azami servet hedefiyle eğitilmiş ayrı politika) ve LinUCB bandit (oyun sırasında anında öğrenir). Dağılım başlangıç ekranından ayarlanır; denetçi her kararın gerekçesini (skorlar, olasılıklar, GOAP planı, ödül) gösterir; İzleme Merkezi'nde beyinler karşılaştırılır. Ayrıntılar: `docs/YAPAY_ZEKA_PLANI.md`. PPO'yu yeniden eğitmek: `node tools/train_ppo.mjs 8` (servet modeli: `node tools/train_ppo.mjs 8 12 wealth`), karşılaştırmak: `node tools/eval_brains.mjs 20 4`.
 - **Özgür irade (ahlakı kendileri seçer):** Yapay zekâ beyinli Sim'lerde (Utility, GOAP, PPO, PPO-Servet, bandit) suç ve iyilik eylemleri ahlak puanına bakılmaksızın aday listesinde hep açıktır; iyi ya da kötü olmayı karar modelleri ve deneyimleri belirler. Ahlak puanı yalnızca tercihi etkiler, yapılan eylemler de puanı değiştirir. Kural tabanlı Sim'ler eski eşikleri kullanır. Başlangıç ekranındaki **Yapay Zekâ → Özgür irade** ile kapatılabilir.
 - **Organik ve öngörülemez yaşam:** Ada tohumdan gelir ama yaşam gerçek entropiyle akar; aynı tohum bile her seferinde farklı bir tarih üretir. Sim'lerin kişisel eğilimleri, mizaçları, ruh hâlleri, kişisel deneyimleri ve sıkılmaları vardır; şenlik, kuraklık, kurt saldırısı, define, yangın gibi rastgele dünya olayları yaşanır.
-- **Ses (dosyasız, Web Audio ile sentezlenir):** hava ve gün saatine bağlı rüzgâr, yağmur, fırtına uğultusu, gök gürültüsü, kuşlar, cırcır böcekleri, kamp ateşi; kameraya yakın örs, balta, çekiç ve kazma sesleri; suç, yakalanma, iyilik, açılış, iflas ve mevsim sesleri.
+- **Fizik ve organik animasyon (yalnızca görsel; simülasyonu etkilemez):**
+  - Pozlar yaylarla geçer: aşma, gecikmeli takip, geri yaylanma. Gençler çevik, yaşlılar ağır, yorgunlar gecikmeli hareket eder.
+  - Adım fazı katedilen mesafeye bağlıdır, ayaklar kaymaz. Eğimde ayak IK devreye girer: kalça alçalır, yukarıdaki ayak dizden bükülür, ayak zemine paralel basar.
+  - Uzun saç ve etek ivmeyle ve rüzgârla sallanır. Göz kırpma, yorgunluğa göre nefes, boşta ağırlık aktarma var.
+  - Baş; konuşulan kişiye, yakındaki düşmana ya da yeni bir olaya döner.
+  - Ruh hâli ve ahlak yürüyüşe yansır: üzgünler başı önde, mutlular zıplayarak, zalimler sinsice yürür.
+  - Yapay zekâ seçenekler arasında kalınca Sim duraksar, başını kaşıyıp etrafına bakınır.
+  - İşte tempo enerjiye göre değişir. Iska, alın silme, odunda saplı kalan balta, taştan geri tepen kazma görülür.
+  - Savaşta darbe yönünde sarsılma ve kalkanla blok var. Ölen Sim 15 eklemli verlet ragdoll ile darbe yönüne yığılır.
+  - Yonga, kabuk, taş, cevher, toprak, yaprak, kan, su damlası, kıvılcım, tahta ve saman fizikli parçalar olarak seker, yuvarlanır, suya düşünce halka yapar.
+  - Ağaçlar pivot dinamiğiyle kesenin tersine devrilir ve seker; kayalar kazıldıkça kararır.
+  - Meydan ve pazar bayrakları verlet kumaştır ve tek bir rüzgâr alanına bağlıdır.
+  - İnşaat parçaları yerine oturur; yağma ve yıkımda tahta ve saman savrulur.
+  - Yağmurda zemin koyulaşıp parlar; çamurda adımlar su sıçratır, karda iz kalır.
+  - Ayrıntı düzeyi ayar ekranından seçilir (**Grafik → Fizik ayrıntısı**, ragdoll, kumaş, ayak IK).
+- **Ses motoru 2.0 (dosyasız, Web Audio ile sentezlenir):**
+  - Her ses kameraya göre konumlanır (HRTF). Uzaklıkla kısılır ve boğuklaşır, bina arkasında örtülür.
+  - Ortama göre yankı vardır: açık arazi, köy, orman, maden.
+  - Vuruşlar malzeme ve darbe gücüyle modal sentezlenir; her ağaç ve kaya kendi tınısıyla çalar.
+  - Adımlar zemin türüne göre değişir: çimen, toprak, taş meydan, köprü tahtası, kar, çamur.
+  - Diğer olay sesleri:
+    - Vuruştan önce savuruş.
+    - Ağaçta gıcırtı, çatırtı ve gümbürtü.
+    - Yere düşen parçaların tıkırtısı ve su sıçraması.
+    - Kalkan bloğu, isabet ve ceset düşüşü.
+    - Yıkım ve yağma.
+  - Formant sentezli insan ve ork sesleri: efor, acı, şaşkınlık, kahkaha, savaş narası, ölüm iniltisi.
+  - Hayvanlar: kurt olayında uluma, çiftliklerde tavuk ve inek, evlerde köpek.
+  - Ortam katmanları: deniz, nehir, yaprak hışırtısı, pazar uğultusu, çatıda yağmur. Fırın, demirhane ve kamp ateşinde çıtırtı duyulur.
+  - Şafakta ve öğlende çan, cenazede yas çanı, obada davul, baskında savaş davulu çalar.
+  - Durumlara göre uyarlanan müzik (gündüz, gece, savaş, yas, şenlik) kod içinde üretilir: Dorian, Mixolydian, Aeolian ve Phrygian modlarında Karplus-Strong lavta, flüt, drone ve davul.
+  - Önemli olaylarda ortam sesi kısılır (ducking). Ses havuzu en fazla 32 eş zamanlı ses çalar ve yüksek hızda olayları inceltir.
+  - Bildirim sesleri (suç, yakalanma, iyilik, açılış, iflas, mevsim) eskisi gibidir.
 - **Uyarılar:** önemli olaylar (yakalanma, soygun, iflas, yeni işletme, sürgün, mevsim, fırtına) ve eşik aşımları (açlık, konut krizi, hazine, suç dalgası, nüfus eşikleri) köşede bildirim olarak çıkar; sık olaylar birleştirilir, tıklayınca kamera olay yerine gider. Kategoriler ve ses düzeyleri ayar ekranından seçilir.
 
 ## Kısayollar
@@ -55,6 +88,7 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 | `F` | Seçili Sim'i takip et |
 | `C` | Yörünge / serbest kamera |
 | `WASD`, `Q`/`E` | Kamera hareketi |
+| `F9` | Hata ayıklama katmanı (kare süresi, fizik gövdeleri, ses havuzu, yankı türü) |
 | `Esc` | Seçimi ve paneli kapat |
 
 ## Kod yapısı
@@ -71,10 +105,12 @@ js/sim/               simülasyon (DOM/Three.js bağımsız — Node'da da çal�
   agent.js ai.js      Sim durumu ve fayda tabanlı karar verme
   morality.js         ahlak sistemi
 js/render/            Three.js görünümleri (arazi, su, gökyüzü, bitki, bina, karakter, hava, post-processing)
+  physics/            görsel fizik: yaylar, rüzgâr alanı, verlet (ragdoll, kumaş), parçalar, su halkası, ayak izi
+js/audio/             ses sentezi (modal, formant, hayvan, çan), uzamsal ses + yankı, uyarlanabilir müzik
 js/ai/                beyinler (Utility, GOAP, PPO, LinUCB), sinir ağı, PPO eğitici
 models/               eğitilmiş PPO politikası ve raporlar
 tools/                eğitim ve değerlendirme betikleri (Node)
-js/ui/                ayar ekranı, HUD/denetçi, izleme merkezi, grafik çizici
+js/ui/                ayar ekranı, HUD/denetçi, izleme merkezi, grafik çizici, ses motoru (audio.js)
 ```
 
 Simülasyon katmanı tarayıcı gerektirmez:
