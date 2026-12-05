@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim Model Galerisi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1916; color: #efe6d2; font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #hud { position: fixed; left: 12px; top: 10px; background: rgba(20, 14, 8, .8); padding: 8px 12px; border-radius: 6px; max-width: 520px; }
+  #hud b { color: #f0c070; }
+</style>
+</head>
+<body>
+<div id="hud"><b>Sim model galerisi</b> — yaş evreleri, beden biçimleri, ırklar, el ve uç pozlar.<br>
+Adres parametreleri: <code>?view=front|side|back|top</code> · <code>&amp;focus=N</code> (yakın plan) · <code>&amp;row=0|1</code> · <code>&amp;lod=0|1|2</code> · <code>&amp;chars=parts</code> (eski model)</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="gallery.js"></script>
+</body>
+</html>

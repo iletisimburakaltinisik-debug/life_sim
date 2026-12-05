@@ -13,7 +13,9 @@ python3 -m http.server 8000
 Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içindeki import map ile CDN'den (jsDelivr) yüklenir.
 
 - `?quick` parametresi ayar ekranını atlayıp varsayılan senaryoyu başlatır (`?quick&quality=low&seed=42`, WebGPU denemek için `&backend=webgpu`, fizik ayrıntısı için `&physics=off|low|high`, nüfus için `&pop=250`).
-- Sim modeli eşdeğerlik testi (three.js gerekir): `THREE_DIR=/yol/node_modules/three node tools/test_models.mjs`.
+- Sim modeli testi (three.js gerekir): `THREE_DIR=/yol/node_modules/three node tools/test_models.mjs`.
+- Sim model galerisi (simülasyonsuz, bütün beden çeşitleri ve uç pozlar): `tools/gallery.html` (`?view=side`, `&focus=N`, `&lod=1` gibi parametrelerle).
+- Doğal seçilim deneyi (beyin türleri soydan soya): `node tools/evolve_brains.mjs [gün=200] [tohum=3] [kalıtım=1] [nüfus=200]`; rapor `models/evolve_report.json`.
 - Fizik ve ses testleri: `node tools/test_physics.mjs`. Tarayıcıda ses öz testi: konsolda `await LIVING_WORLD.ui.audio.selfTest()`.
 
 ## Özellikler
@@ -38,9 +40,11 @@ Ardından `http://localhost:8000` adresini açın. Three.js, `index.html` içind
 - **Ölüm, cenaze ve salgın:** Uzun süre aç kalanlar ve ağır hastalar artık göç etmez, ölür. Cenaze Evi açan Sim'lerin cenazecileri cesetleri mezarlığa gömer; her gömme için ırkın hazinesi ücret öder. Hazine boşsa cesetler sokakta çürür ve çevresine hastalık yayar. Hastalık açlık ve temasla da bulaşır.
 - **Arayüzü düzenleme:** Üst çubuktaki ⚙ ile istenmeyen istatistikler, sol panel bölümleri, denetçi, günlük ve bildirimler gizlenebilir. Sol paneldeki başlıklara tıklayınca bölümler daralır. Seçimler hatırlanır.
 - **Yapay zekâ beyinleri:** Her Sim'in bir karar modeli var ve her yerde etiketli: Kural tabanlı (if-else, orijinal sistem), Utility AI, GOAP (hedef + A* planlama), PPO (iyilik hâline göre önceden eğitilmiş pekiştirmeli öğrenme politikası), PPO-Servet (yalnızca azami servet hedefiyle eğitilmiş ayrı politika) ve LinUCB bandit (oyun sırasında anında öğrenir). Dağılım başlangıç ekranından ayarlanır; denetçi her kararın gerekçesini (skorlar, olasılıklar, GOAP planı, ödül) gösterir; İzleme Merkezi'nde beyinler karşılaştırılır. Ayrıntılar: `docs/YAPAY_ZEKA_PLANI.md`. PPO'yu yeniden eğitmek: `node tools/train_ppo.mjs 8` (servet modeli: `node tools/train_ppo.mjs 8 12 wealth`), karşılaştırmak: `node tools/eval_brains.mjs 20 4`.
+- **Doğal seçilim:** Çocuklar beyin türünü anne ya da babasından alır (olasılık başlangıç ekranındaki **Yapay Zekâ → Beynin çocuğa geçme olasılığı** ile ayarlanır, kalanı rastgele bir türe mutasyondur). Ada dış göçe kapalı olduğundan, uzun simülasyonlarda hangi karar modelinin soyunun büyüdüğü ve hangisinin tükendiği görülür. **İzleme Merkezi → Yapay zekâ** sekmesindeki *Doğal seçilim* kartları soyların nüfus eğrisini, nüfustaki payını ve soy tablosunu gösterir: kurucu sayısı, doğum, ölüm, en ileri nesil ve tükenme günü. 3 tohum × 250 gün, %100 kalıtım ile yapılan denemede PPO soyu nüfusun ortalama %96,5'ini oluşturdu ve her tohumda birinci oldu. Utility AI ve GOAP soyları her tohumda tükendi.
 - **Özgür irade (ahlakı kendileri seçer):** Yapay zekâ beyinli Sim'lerde (Utility, GOAP, PPO, PPO-Servet, bandit) suç ve iyilik eylemleri ahlak puanına bakılmaksızın aday listesinde hep açıktır; iyi ya da kötü olmayı karar modelleri ve deneyimleri belirler. Ahlak puanı yalnızca tercihi etkiler, yapılan eylemler de puanı değiştirir. Kural tabanlı Sim'ler eski eşikleri kullanır. Başlangıç ekranındaki **Yapay Zekâ → Özgür irade** ile kapatılabilir.
 - **Organik ve öngörülemez yaşam:** Ada tohumdan gelir ama yaşam gerçek entropiyle akar; aynı tohum bile her seferinde farklı bir tarih üretir. Sim'lerin kişisel eğilimleri, mizaçları, ruh hâlleri, kişisel deneyimleri ve sıkılmaları vardır; şenlik, kuraklık, kurt saldırısı, define, yangın gibi rastgele dünya olayları yaşanır.
 - **Sim modeli altyapısı:** Bütün beden tek ağ olarak çizilir. Kemik matrisleri her kare bir GPU dokusuna yazılır ve kameraya uzaklığa göre 3 ayrıntı düzeyi (LOD) kullanılır. Karakterlerin çizim çağrısı 62'den 3–7'ye iner, görünüş eskisiyle aynı kalır. WebGPU'da ve **Grafik → Sim modeli** ayarıyla eski parçalı model kullanılır. Yol haritası: `docs/SIM_MODEL_CILA_PLANI.md`.
+- **Anatomi (Sim modeli Aşama 2):** Gövde, kollar ve bacaklar eklemlerde iki kemikle harmanlanan kesintisiz tüplerdir. Kas, kilo, kadın, yaş ve gebelik biçimleri Sim'in becerisinden, beslenmesinden ve yaşından gelir. Ellerde parmaklar var: alet tutarken kavrar, savaşta yumruk yapar, konuşurken işaret eder. Ayakkabı ya da çıplak ayak, ayrı boyun, ork başı ve üç tür ork dişi var. Bebekler kundakta, annesinin kucağında ya da sırtında taşınır.
 - **Fizik ve organik animasyon (yalnızca görsel; simülasyonu etkilemez):**
   - Pozlar yaylarla geçer: aşma, gecikmeli takip, geri yaylanma. Gençler çevik, yaşlılar ağır, yorgunlar gecikmeli hareket eder.
   - Adım fazı katedilen mesafeye bağlıdır, ayaklar kaymaz. Eğimde ayak IK devreye girer: kalça alçalır, yukarıdaki ayak dizden bükülür, ayak zemine paralel basar.
@@ -107,7 +111,7 @@ js/sim/               simülasyon (DOM/Three.js bağımsız — Node'da da çal�
   agent.js ai.js      Sim durumu ve fayda tabanlı karar verme
   morality.js         ahlak sistemi
 js/render/            Three.js görünümleri (arazi, su, gökyüzü, bitki, bina, karakter, hava, post-processing)
-  sim/                Sim modeli altyapısı: tek ağ + GPU kemik dokusu + LOD (rig.js), eski parçalı model yedeği
+  sim/                Sim modeli: tek ağ + GPU kemik dokusu + LOD (rig.js), prosedürel beden (bodygen.js), eski parçalı model yedeği
   physics/            görsel fizik: yaylar, rüzgâr alanı, verlet (ragdoll, kumaş), parçalar, su halkası, ayak izi
 js/audio/             ses sentezi (modal, formant, hayvan, çan), uzamsal ses + yankı, uyarlanabilir müzik
 js/ai/                beyinler (Utility, GOAP, PPO, LinUCB), sinir ağı, PPO eğitici

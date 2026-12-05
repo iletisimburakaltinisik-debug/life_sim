@@ -17,7 +17,7 @@ export function defaultConfig() {
     weather: { enabled: true, rain: 1 },
     orcs: { enabled: true, initial: 50, meanWealth: 24, treasury: 600, relation: -12, aggression: 1, humanAggression: 0.5 },
     chaos: { entropy: true, individuality: 1, events: 1 },
-    ai: { mix: { rules: 30, utility: 15, goap: 15, ppo: 15, ppoWealth: 10, bandit: 15 }, inherit: 0.7, freeWill: true },
+    ai: { mix: { rules: 30, utility: 15, goap: 15, ppo: 15, ppoWealth: 10, bandit: 15 }, inherit: 1, freeWill: true },
     life: { daysPerYear: 1, fertility: 1, elderAge: 60, maxAge: 85 },
     health: { disease: 0.7, burialFee: 8, starveHours: 48 },
     audio: { enabled: true, master: 0.7, ambient: 0.6, sfx: 0.7, music: 0.35, musicOn: true, spatial: true, reverb: true, voices: true },

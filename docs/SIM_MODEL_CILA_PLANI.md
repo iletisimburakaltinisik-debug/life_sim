@@ -1,6 +1,6 @@
 # Sim Modelleri Cilalama Planı — görünüş, kimlik ve okunabilirlik
 
-> **Durum:** Aşama 1 (teknik altyapı) uygulandı; ayrıntılar en alttaki "Uygulama durumu" bölümünde. Diğer aşamalar bekliyor.
+> **Durum:** Aşama 1 (teknik altyapı) ve Aşama 2 (anatomi ve silüet) uygulandı; ayrıntılar en alttaki "Uygulama durumu" bölümünde. Diğer aşamalar bekliyor.
 
 ## Hedef
 Kamera bir Sim'e yaklaştığında onun **kim olduğu, ne iş yaptığı, ne kadar varlıklı olduğu, nasıl hissettiği ve başından neler geçtiği** etiket okumadan anlaşılabilmeli. Uzaktan bakınca da kalabalık hâlâ çeşitli, canlı ve tutarlı görünmeli. Bunları yaparken şunlar korunacak:
@@ -344,3 +344,54 @@ Her aşama tek başına commitlenebilir ve oyun her adımda çalışır durumda 
 - **Görünmeyen parçalar** (kapalı başlık, sakal vb.) GPU'da hâlâ köşe işlemesinden geçiyor, ancak tek noktaya çöktükleri için ekrana çizilmiyor. Eski yolda da durum aynıydı.
 - **Eklem harmanlaması:** Kemik başına ağırlık harmanlaması henüz yok; her köşe noktası tek bir kemiğe bağlı. Shader iki kemikli harmanlamaya hazır değil, Aşama 2'de profil tabanlı bedenle birlikte eklenecek.
 - **Kemik dokusu:** Her kare dokunun tamamı yükleniyor. Kullanılan satırları kısmen yüklemek three r160'ta desteklenmiyor.
+
+### Aşama 2 — tamamlandı
+**Dosyalar**
+- `js/render/sim/bodygen.js` (yeni): prosedürel beden üreticisi.
+  - `MeshBuilder`: köşe başına 2 kemik + ağırlık, parça, parmak grubu ve 5 biçim kanalı farkı yazar. Üçgen yönünü köşe normallerinden kendisi düzeltir.
+  - `tube()`: halka listesinden kesit tüpü üretir. Halkalarda elips yarıçapı, kayma, süperelips köşeliği, ön/arka şişkinlik ve kanal başına farklar var.
+  - `buildBody()`: leğen + gövde, boyun, kollar, eller, bacaklar, ayakkabı ve çıplak ayak, etek, insan ve ork başı, kundak. Saç, şapka, sakal, diş ve aletler eski sert parçalar olarak aynı geometriye eklenir.
+- `js/render/sim/rig.js`: 38 parça, 22 kemik. Kemik dokusu satırı 72 texel: 66 matris + 2 maske (64 bit) + 2 biçim + 2 el. Deri matrisi = güncel × bağlama⁻¹; bağlama pozu nötr bir Sim çizilerek yakalanır.
+- `js/render/characters.js`: `morphOf()` (biçim ağırlıkları), el pozları, ork duruşu, yaşa göre ayak, kundak taşıma, kadınlarda daha dar omuz.
+- `tools/gallery.html` + `tools/gallery.js` (yeni): simülasyonsuz model galerisi. 15 beden çeşidi ve 15 uç poz. Parametreler: `?view=front|side|back|top|three`, `&focus=N`, `&row=0|1`, `&lod=0|1|2`, `&chars=parts`.
+- `tools/test_models.mjs`: Aşama 2'ye göre yeniden yazıldı.
+
+**Ne yapıldı**
+1. **Sürekli beden.** Gövde, kollar ve bacaklar tek tüplerdir. Bel (kalça → gövde), omuz (gövde → üst kol), dirsek, kalça, diz, bilek ve boyunda iki kemik yumuşak geçişle harmanlanır. Yüzeyler yumuşak gölgelidir (`flatShading` kapalı).
+2. **Biçim kanalları** (vertex shader'da, instance başına): kas, kilo, kadın, yaş (yaşlı +, çocuk −), gebelik.
+   - Kas: madencilik, odunculuk, demircilik ve inşaat becerilerinin en yükseği; orklarda 0,85'ten başlar.
+   - Kilo: `look.girth`, uzun açlıkta azalır; çocuklarda tombulluk.
+   - Kadın: kalça, göğüs ve dar omuz. Çocuklarda 9–16 yaş arası yavaş yavaş belirir.
+   - Gebelik: karın biçimi; eski ayrı karın parçasının yerine geçer.
+3. **Eller.** LOD0'da avuç, başparmak, işaret parmağı ve üç parmak grubu; LOD1'de eldiven biçimi, LOD2'de el yok. Parmak kıvrılması shader'da yapılır. Pozlar: gevşek, kavrama (alet), yumruk (savaş), işaret (konuşma), taşıma ve ragdoll'da gevşek. Pozlar arası geçiş yumuşatılır.
+4. **Ayaklar.** Topuklu, burunlu ayakkabı. 13 yaş altı çocukların bir kısmı çıplak ayak.
+5. **Boyun.** Gövdeden başa harmanlanan ayrı tüp; çene–boyun kopukluğu kapandı.
+6. **Yaş evreleri.** 2,5 yaşından küçük bebek kundak olarak çizilir. Annesi 6 m içindeyse onun kucağında, anne çalışıyorsa sırtında taşınır; bebeğin kendi yuvası gizlenir. Çocuk ve yaşlı oranları yaş kanalından gelir.
+7. **Ork anatomisi.** Ayrı baş (geniş çene, basık burun, sivri kulak), öne eğik duruş ve kalın boyun. Üç diş biçimi var: normal, iri ve kırık.
+
+**Ölçümler (bu ortamda)**
+| Ölçüt | Aşama 1 | Aşama 2 |
+|---|---|---|
+| Sim başına köşe işlenen üçgen (LOD0/1/2)* | 1411 / 617 / 231 | 5011 / 2376 / 983 |
+| Geometri üretim süresi (3 LOD) | — | ~95 ms (açılışta bir kez) |
+| Karakter CPU süresi (Node, 300 Sim) | 2,60 ms | 3,23 ms (parçalı yol 3,68 ms) |
+| Karakter çizim çağrısı | 3–7 | 3–7 |
+| `test_models.mjs` | 17/17 | 21/21 |
+
+\* Görünmeyen seçenekler (ork/insan başı, ayakkabı/çıplak ayak, saç türleri, kundak) de aynı geometride ve köşe işlemesinden geçer. Ekranda tek bir Sim'in gerçekten görünen kısmı bunun yaklaşık yarısıdır.
+
+`test_models.mjs` neyi kontrol ediyor:
+- Bütün LOD'larda köşeler sonlu, kemik ve parça indeksleri geçerli, ağırlıklar [0,1].
+- Shader JS'de birebir taklit ediliyor. Bağlama pozunda çizilen köşe = yazılan köşe (sapma ~1e-16 m).
+- Dirsek, diz ve bel dikişlerindeki 62 köşe çifti 3 zorlayıcı pozda ve 32 biçim birleşiminde açılmıyor (açıklık 0).
+- Uç birleşimlerde beden dağılmıyor. Yumruk parmakları kıvırıyor.
+- Canlı Sim'ler ve ragdoll'da çizilen bütün köşeler sonlu ve Sim'in yakınında.
+- LOD listeleri, gizleme ve seçim.
+
+**Plandan sapmalar ve açık noktalar**
+- Eski parçalı yol ile birebir görünüş eşdeğerliği artık yok; parçalı model yalnızca WebGPU yedeği olarak kalıyor. Yeni parçalar (ork başı, çıplak ayak, iri dişler) orada eski karşılıklarıyla çizilir, kundak çizilmez.
+- Göz, kaş, saç, şapka ve sakal henüz eski sert parçalar; yüz Aşama 3'ün, saç Aşama 4'ün işi. Gözler yeni başta biraz önde duruyor.
+- Görünmeyen seçenekler yüzünden köşe yükü arttı. GPU'da darboğaz olursa ilk adım baş ve ayak seçeneklerini ayrı alt ağlara bölmek olur.
+- Kendi içine geçme yalnızca seçili pozlarda gözle (galeri) ve dikiş testiyle kontrol edildi; otomatik bir kesişim testi yok.
+- Kumaş kıvrımları için sert kenar bırakılmadı; bütün beden yumuşak gölgeli.
+

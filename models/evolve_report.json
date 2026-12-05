@@ -1,0 +1,8546 @@
+{
+ "days": 250,
+ "seeds": 3,
+ "inherit": 1,
+ "pop": 200,
+ "date": "2026-12-05T18:52:51.252Z",
+ "summary": {
+  "Kural tabanlı": {
+   "ort. son pay": "1.0%",
+   "birinci": "0/3",
+   "hayatta kaldı": "1/3",
+   "kurucu": 123,
+   "son": 7,
+   "doğum": 162,
+   "ölüm": 260,
+   "büyüme": "×0.06"
+  },
+  "Utility AI": {
+   "ort. son pay": "0.0%",
+   "birinci": "0/3",
+   "hayatta kaldı": "0/3",
+   "kurucu": 122,
+   "son": 0,
+   "doğum": 176,
+   "ölüm": 281,
+   "büyüme": "×0.00"
+  },
+  "GOAP": {
+   "ort. son pay": "0.0%",
+   "birinci": "0/3",
+   "hayatta kaldı": "0/3",
+   "kurucu": 123,
+   "son": 0,
+   "doğum": 236,
+   "ölüm": 323,
+   "büyüme": "×0.00"
+  },
+  "PPO (RL)": {
+   "ort. son pay": "96.5%",
+   "birinci": "3/3",
+   "hayatta kaldı": "3/3",
+   "kurucu": 122,
+   "son": 712,
+   "doğum": 3247,
+   "ölüm": 2633,
+   "büyüme": "×5.84"
+  },
+  "PPO-Servet": {
+   "ort. son pay": "1.8%",
+   "birinci": "0/3",
+   "hayatta kaldı": "2/3",
+   "kurucu": 114,
+   "son": 13,
+   "doğum": 250,
+   "ölüm": 282,
+   "büyüme": "×0.11"
+  },
+  "LinUCB bandit": {
+   "ort. son pay": "0.7%",
+   "birinci": "0/3",
+   "hayatta kaldı": "1/3",
+   "kurucu": 146,
+   "son": 5,
+   "doğum": 280,
+   "ölüm": 371,
+   "büyüme": "×0.03"
+  }
+ },
+ "runs": [
+  {
+   "seed": 4100,
+   "days": 251,
+   "total": 215,
+   "mutations": 0,
+   "res": {
+    "rules": {
+     "kurucu": 36,
+     "son": 0,
+     "pay": 0,
+     "doğum": 19,
+     "ölüm": 53,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 213
+    },
+    "utility": {
+     "kurucu": 35,
+     "son": 0,
+     "pay": 0,
+     "doğum": 72,
+     "ölüm": 100,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 210
+    },
+    "goap": {
+     "kurucu": 48,
+     "son": 0,
+     "pay": 0,
+     "doğum": 85,
+     "ölüm": 120,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 194
+    },
+    "ppo": {
+     "kurucu": 55,
+     "son": 215,
+     "pay": 1,
+     "doğum": 1264,
+     "ölüm": 1100,
+     "enİleriNesil": 9,
+     "tükendiğiGün": null
+    },
+    "ppoWealth": {
+     "kurucu": 31,
+     "son": 0,
+     "pay": 0,
+     "doğum": 1,
+     "ölüm": 26,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 53
+    },
+    "bandit": {
+     "kurucu": 45,
+     "son": 0,
+     "pay": 0,
+     "doğum": 39,
+     "ölüm": 78,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 122
+    }
+   },
+   "curve": [
+    {
+     "day": 1,
+     "n": {
+      "rules": 36,
+      "utility": 35,
+      "goap": 48,
+      "ppo": 55,
+      "ppoWealth": 31,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 2,
+     "n": {
+      "rules": 36,
+      "utility": 35,
+      "goap": 48,
+      "ppo": 55,
+      "ppoWealth": 31,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 3,
+     "n": {
+      "rules": 36,
+      "utility": 37,
+      "goap": 49,
+      "ppo": 56,
+      "ppoWealth": 31,
+      "bandit": 47
+     }
+    },
+    {
+     "day": 4,
+     "n": {
+      "rules": 36,
+      "utility": 39,
+      "goap": 50,
+      "ppo": 57,
+      "ppoWealth": 31,
+      "bandit": 47
+     }
+    },
+    {
+     "day": 5,
+     "n": {
+      "rules": 38,
+      "utility": 41,
+      "goap": 51,
+      "ppo": 59,
+      "ppoWealth": 32,
+      "bandit": 52
+     }
+    },
+    {
+     "day": 6,
+     "n": {
+      "rules": 39,
+      "utility": 44,
+      "goap": 54,
+      "ppo": 61,
+      "ppoWealth": 32,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 7,
+     "n": {
+      "rules": 41,
+      "utility": 46,
+      "goap": 58,
+      "ppo": 63,
+      "ppoWealth": 32,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 8,
+     "n": {
+      "rules": 41,
+      "utility": 47,
+      "goap": 61,
+      "ppo": 65,
+      "ppoWealth": 31,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 9,
+     "n": {
+      "rules": 40,
+      "utility": 47,
+      "goap": 61,
+      "ppo": 65,
+      "ppoWealth": 31,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 10,
+     "n": {
+      "rules": 40,
+      "utility": 48,
+      "goap": 61,
+      "ppo": 65,
+      "ppoWealth": 31,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 11,
+     "n": {
+      "rules": 40,
+      "utility": 47,
+      "goap": 61,
+      "ppo": 65,
+      "ppoWealth": 31,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 12,
+     "n": {
+      "rules": 40,
+      "utility": 46,
+      "goap": 62,
+      "ppo": 66,
+      "ppoWealth": 31,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 13,
+     "n": {
+      "rules": 40,
+      "utility": 46,
+      "goap": 62,
+      "ppo": 66,
+      "ppoWealth": 31,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 14,
+     "n": {
+      "rules": 39,
+      "utility": 47,
+      "goap": 62,
+      "ppo": 65,
+      "ppoWealth": 31,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 15,
+     "n": {
+      "rules": 39,
+      "utility": 46,
+      "goap": 62,
+      "ppo": 65,
+      "ppoWealth": 31,
+      "bandit": 57
+     }
+    },
+    {
+     "day": 16,
+     "n": {
+      "rules": 38,
+      "utility": 46,
+      "goap": 62,
+      "ppo": 65,
+      "ppoWealth": 31,
+      "bandit": 57
+     }
+    },
+    {
+     "day": 17,
+     "n": {
+      "rules": 37,
+      "utility": 46,
+      "goap": 61,
+      "ppo": 64,
+      "ppoWealth": 30,
+      "bandit": 54
+     }
+    },
+    {
+     "day": 18,
+     "n": {
+      "rules": 35,
+      "utility": 45,
+      "goap": 61,
+      "ppo": 63,
+      "ppoWealth": 30,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 19,
+     "n": {
+      "rules": 32,
+      "utility": 43,
+      "goap": 59,
+      "ppo": 63,
+      "ppoWealth": 26,
+      "bandit": 48
+     }
+    },
+    {
+     "day": 20,
+     "n": {
+      "rules": 26,
+      "utility": 32,
+      "goap": 52,
+      "ppo": 54,
+      "ppoWealth": 20,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 21,
+     "n": {
+      "rules": 21,
+      "utility": 22,
+      "goap": 41,
+      "ppo": 46,
+      "ppoWealth": 17,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 22,
+     "n": {
+      "rules": 20,
+      "utility": 17,
+      "goap": 34,
+      "ppo": 43,
+      "ppoWealth": 14,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 23,
+     "n": {
+      "rules": 19,
+      "utility": 15,
+      "goap": 30,
+      "ppo": 42,
+      "ppoWealth": 14,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 24,
+     "n": {
+      "rules": 16,
+      "utility": 13,
+      "goap": 26,
+      "ppo": 41,
+      "ppoWealth": 13,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 25,
+     "n": {
+      "rules": 13,
+      "utility": 11,
+      "goap": 23,
+      "ppo": 41,
+      "ppoWealth": 12,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 26,
+     "n": {
+      "rules": 11,
+      "utility": 9,
+      "goap": 22,
+      "ppo": 41,
+      "ppoWealth": 12,
+      "bandit": 8
+     }
+    },
+    {
+     "day": 27,
+     "n": {
+      "rules": 10,
+      "utility": 9,
+      "goap": 20,
+      "ppo": 39,
+      "ppoWealth": 12,
+      "bandit": 7
+     }
+    },
+    {
+     "day": 28,
+     "n": {
+      "rules": 10,
+      "utility": 9,
+      "goap": 19,
+      "ppo": 39,
+      "ppoWealth": 12,
+      "bandit": 7
+     }
+    },
+    {
+     "day": 29,
+     "n": {
+      "rules": 9,
+      "utility": 10,
+      "goap": 21,
+      "ppo": 38,
+      "ppoWealth": 12,
+      "bandit": 7
+     }
+    },
+    {
+     "day": 30,
+     "n": {
+      "rules": 9,
+      "utility": 10,
+      "goap": 22,
+      "ppo": 40,
+      "ppoWealth": 11,
+      "bandit": 8
+     }
+    },
+    {
+     "day": 31,
+     "n": {
+      "rules": 9,
+      "utility": 11,
+      "goap": 23,
+      "ppo": 39,
+      "ppoWealth": 11,
+      "bandit": 7
+     }
+    },
+    {
+     "day": 32,
+     "n": {
+      "rules": 8,
+      "utility": 13,
+      "goap": 23,
+      "ppo": 41,
+      "ppoWealth": 11,
+      "bandit": 7
+     }
+    },
+    {
+     "day": 33,
+     "n": {
+      "rules": 8,
+      "utility": 14,
+      "goap": 24,
+      "ppo": 44,
+      "ppoWealth": 11,
+      "bandit": 7
+     }
+    },
+    {
+     "day": 34,
+     "n": {
+      "rules": 8,
+      "utility": 14,
+      "goap": 25,
+      "ppo": 46,
+      "ppoWealth": 10,
+      "bandit": 8
+     }
+    },
+    {
+     "day": 35,
+     "n": {
+      "rules": 8,
+      "utility": 15,
+      "goap": 26,
+      "ppo": 50,
+      "ppoWealth": 10,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 36,
+     "n": {
+      "rules": 8,
+      "utility": 15,
+      "goap": 26,
+      "ppo": 51,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 37,
+     "n": {
+      "rules": 8,
+      "utility": 16,
+      "goap": 27,
+      "ppo": 52,
+      "ppoWealth": 8,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 38,
+     "n": {
+      "rules": 8,
+      "utility": 17,
+      "goap": 27,
+      "ppo": 57,
+      "ppoWealth": 8,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 39,
+     "n": {
+      "rules": 8,
+      "utility": 16,
+      "goap": 30,
+      "ppo": 58,
+      "ppoWealth": 8,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 40,
+     "n": {
+      "rules": 8,
+      "utility": 17,
+      "goap": 30,
+      "ppo": 61,
+      "ppoWealth": 8,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 41,
+     "n": {
+      "rules": 6,
+      "utility": 18,
+      "goap": 29,
+      "ppo": 63,
+      "ppoWealth": 8,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 42,
+     "n": {
+      "rules": 6,
+      "utility": 18,
+      "goap": 31,
+      "ppo": 66,
+      "ppoWealth": 7,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 43,
+     "n": {
+      "rules": 6,
+      "utility": 18,
+      "goap": 31,
+      "ppo": 66,
+      "ppoWealth": 7,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 44,
+     "n": {
+      "rules": 8,
+      "utility": 19,
+      "goap": 32,
+      "ppo": 68,
+      "ppoWealth": 7,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 45,
+     "n": {
+      "rules": 9,
+      "utility": 18,
+      "goap": 31,
+      "ppo": 71,
+      "ppoWealth": 7,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 46,
+     "n": {
+      "rules": 8,
+      "utility": 19,
+      "goap": 31,
+      "ppo": 75,
+      "ppoWealth": 7,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 47,
+     "n": {
+      "rules": 8,
+      "utility": 20,
+      "goap": 32,
+      "ppo": 76,
+      "ppoWealth": 7,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 48,
+     "n": {
+      "rules": 8,
+      "utility": 21,
+      "goap": 33,
+      "ppo": 77,
+      "ppoWealth": 5,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 49,
+     "n": {
+      "rules": 8,
+      "utility": 23,
+      "goap": 34,
+      "ppo": 78,
+      "ppoWealth": 4,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 50,
+     "n": {
+      "rules": 8,
+      "utility": 23,
+      "goap": 35,
+      "ppo": 82,
+      "ppoWealth": 3,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 51,
+     "n": {
+      "rules": 7,
+      "utility": 23,
+      "goap": 36,
+      "ppo": 82,
+      "ppoWealth": 2,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 52,
+     "n": {
+      "rules": 7,
+      "utility": 23,
+      "goap": 37,
+      "ppo": 82,
+      "ppoWealth": 1,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 53,
+     "n": {
+      "rules": 6,
+      "utility": 23,
+      "goap": 36,
+      "ppo": 83,
+      "ppoWealth": 0,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 54,
+     "n": {
+      "rules": 5,
+      "utility": 22,
+      "goap": 36,
+      "ppo": 85,
+      "ppoWealth": 0,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 55,
+     "n": {
+      "rules": 5,
+      "utility": 22,
+      "goap": 35,
+      "ppo": 85,
+      "ppoWealth": 0,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 56,
+     "n": {
+      "rules": 5,
+      "utility": 25,
+      "goap": 36,
+      "ppo": 88,
+      "ppoWealth": 0,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 57,
+     "n": {
+      "rules": 5,
+      "utility": 25,
+      "goap": 38,
+      "ppo": 91,
+      "ppoWealth": 0,
+      "bandit": 17
+     }
+    },
+    {
+     "day": 58,
+     "n": {
+      "rules": 5,
+      "utility": 27,
+      "goap": 38,
+      "ppo": 96,
+      "ppoWealth": 0,
+      "bandit": 17
+     }
+    },
+    {
+     "day": 59,
+     "n": {
+      "rules": 5,
+      "utility": 28,
+      "goap": 42,
+      "ppo": 103,
+      "ppoWealth": 0,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 60,
+     "n": {
+      "rules": 5,
+      "utility": 28,
+      "goap": 45,
+      "ppo": 112,
+      "ppoWealth": 0,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 61,
+     "n": {
+      "rules": 5,
+      "utility": 30,
+      "goap": 45,
+      "ppo": 120,
+      "ppoWealth": 0,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 62,
+     "n": {
+      "rules": 4,
+      "utility": 33,
+      "goap": 48,
+      "ppo": 131,
+      "ppoWealth": 0,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 63,
+     "n": {
+      "rules": 4,
+      "utility": 34,
+      "goap": 49,
+      "ppo": 144,
+      "ppoWealth": 0,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 64,
+     "n": {
+      "rules": 4,
+      "utility": 34,
+      "goap": 52,
+      "ppo": 156,
+      "ppoWealth": 0,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 65,
+     "n": {
+      "rules": 4,
+      "utility": 36,
+      "goap": 53,
+      "ppo": 170,
+      "ppoWealth": 0,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 66,
+     "n": {
+      "rules": 4,
+      "utility": 37,
+      "goap": 53,
+      "ppo": 174,
+      "ppoWealth": 0,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 67,
+     "n": {
+      "rules": 4,
+      "utility": 37,
+      "goap": 52,
+      "ppo": 176,
+      "ppoWealth": 0,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 68,
+     "n": {
+      "rules": 4,
+      "utility": 36,
+      "goap": 52,
+      "ppo": 176,
+      "ppoWealth": 0,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 69,
+     "n": {
+      "rules": 4,
+      "utility": 34,
+      "goap": 49,
+      "ppo": 171,
+      "ppoWealth": 0,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 70,
+     "n": {
+      "rules": 4,
+      "utility": 31,
+      "goap": 41,
+      "ppo": 156,
+      "ppoWealth": 0,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 71,
+     "n": {
+      "rules": 4,
+      "utility": 27,
+      "goap": 38,
+      "ppo": 132,
+      "ppoWealth": 0,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 72,
+     "n": {
+      "rules": 4,
+      "utility": 23,
+      "goap": 30,
+      "ppo": 117,
+      "ppoWealth": 0,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 73,
+     "n": {
+      "rules": 4,
+      "utility": 18,
+      "goap": 29,
+      "ppo": 103,
+      "ppoWealth": 0,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 74,
+     "n": {
+      "rules": 4,
+      "utility": 18,
+      "goap": 27,
+      "ppo": 100,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 75,
+     "n": {
+      "rules": 5,
+      "utility": 17,
+      "goap": 26,
+      "ppo": 106,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 76,
+     "n": {
+      "rules": 5,
+      "utility": 17,
+      "goap": 29,
+      "ppo": 114,
+      "ppoWealth": 0,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 77,
+     "n": {
+      "rules": 5,
+      "utility": 19,
+      "goap": 29,
+      "ppo": 126,
+      "ppoWealth": 0,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 78,
+     "n": {
+      "rules": 6,
+      "utility": 19,
+      "goap": 29,
+      "ppo": 136,
+      "ppoWealth": 0,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 79,
+     "n": {
+      "rules": 6,
+      "utility": 19,
+      "goap": 29,
+      "ppo": 150,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 80,
+     "n": {
+      "rules": 6,
+      "utility": 20,
+      "goap": 29,
+      "ppo": 154,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 81,
+     "n": {
+      "rules": 6,
+      "utility": 20,
+      "goap": 30,
+      "ppo": 167,
+      "ppoWealth": 0,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 82,
+     "n": {
+      "rules": 6,
+      "utility": 22,
+      "goap": 34,
+      "ppo": 179,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 83,
+     "n": {
+      "rules": 6,
+      "utility": 24,
+      "goap": 34,
+      "ppo": 194,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 84,
+     "n": {
+      "rules": 6,
+      "utility": 25,
+      "goap": 36,
+      "ppo": 204,
+      "ppoWealth": 0,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 85,
+     "n": {
+      "rules": 6,
+      "utility": 26,
+      "goap": 37,
+      "ppo": 219,
+      "ppoWealth": 0,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 86,
+     "n": {
+      "rules": 6,
+      "utility": 26,
+      "goap": 37,
+      "ppo": 218,
+      "ppoWealth": 0,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 87,
+     "n": {
+      "rules": 6,
+      "utility": 26,
+      "goap": 36,
+      "ppo": 220,
+      "ppoWealth": 0,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 88,
+     "n": {
+      "rules": 6,
+      "utility": 26,
+      "goap": 36,
+      "ppo": 220,
+      "ppoWealth": 0,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 89,
+     "n": {
+      "rules": 6,
+      "utility": 25,
+      "goap": 36,
+      "ppo": 219,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 90,
+     "n": {
+      "rules": 5,
+      "utility": 23,
+      "goap": 35,
+      "ppo": 215,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 91,
+     "n": {
+      "rules": 5,
+      "utility": 22,
+      "goap": 34,
+      "ppo": 205,
+      "ppoWealth": 0,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 92,
+     "n": {
+      "rules": 5,
+      "utility": 21,
+      "goap": 34,
+      "ppo": 193,
+      "ppoWealth": 0,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 93,
+     "n": {
+      "rules": 5,
+      "utility": 21,
+      "goap": 33,
+      "ppo": 190,
+      "ppoWealth": 0,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 94,
+     "n": {
+      "rules": 5,
+      "utility": 18,
+      "goap": 31,
+      "ppo": 180,
+      "ppoWealth": 0,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 95,
+     "n": {
+      "rules": 5,
+      "utility": 15,
+      "goap": 27,
+      "ppo": 167,
+      "ppoWealth": 0,
+      "bandit": 7
+     }
+    },
+    {
+     "day": 96,
+     "n": {
+      "rules": 4,
+      "utility": 13,
+      "goap": 24,
+      "ppo": 151,
+      "ppoWealth": 0,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 97,
+     "n": {
+      "rules": 3,
+      "utility": 12,
+      "goap": 22,
+      "ppo": 146,
+      "ppoWealth": 0,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 98,
+     "n": {
+      "rules": 2,
+      "utility": 12,
+      "goap": 21,
+      "ppo": 142,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 99,
+     "n": {
+      "rules": 2,
+      "utility": 13,
+      "goap": 21,
+      "ppo": 154,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 100,
+     "n": {
+      "rules": 2,
+      "utility": 13,
+      "goap": 21,
+      "ppo": 169,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 101,
+     "n": {
+      "rules": 2,
+      "utility": 14,
+      "goap": 20,
+      "ppo": 187,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 102,
+     "n": {
+      "rules": 2,
+      "utility": 15,
+      "goap": 21,
+      "ppo": 205,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 103,
+     "n": {
+      "rules": 2,
+      "utility": 15,
+      "goap": 21,
+      "ppo": 227,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 104,
+     "n": {
+      "rules": 3,
+      "utility": 16,
+      "goap": 23,
+      "ppo": 245,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 105,
+     "n": {
+      "rules": 3,
+      "utility": 17,
+      "goap": 22,
+      "ppo": 253,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 106,
+     "n": {
+      "rules": 4,
+      "utility": 18,
+      "goap": 22,
+      "ppo": 251,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 107,
+     "n": {
+      "rules": 4,
+      "utility": 18,
+      "goap": 22,
+      "ppo": 251,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 108,
+     "n": {
+      "rules": 3,
+      "utility": 19,
+      "goap": 21,
+      "ppo": 252,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 109,
+     "n": {
+      "rules": 4,
+      "utility": 17,
+      "goap": 21,
+      "ppo": 254,
+      "ppoWealth": 0,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 110,
+     "n": {
+      "rules": 4,
+      "utility": 17,
+      "goap": 20,
+      "ppo": 253,
+      "ppoWealth": 0,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 111,
+     "n": {
+      "rules": 4,
+      "utility": 17,
+      "goap": 20,
+      "ppo": 256,
+      "ppoWealth": 0,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 112,
+     "n": {
+      "rules": 4,
+      "utility": 15,
+      "goap": 20,
+      "ppo": 256,
+      "ppoWealth": 0,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 113,
+     "n": {
+      "rules": 4,
+      "utility": 15,
+      "goap": 19,
+      "ppo": 257,
+      "ppoWealth": 0,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 114,
+     "n": {
+      "rules": 4,
+      "utility": 14,
+      "goap": 21,
+      "ppo": 257,
+      "ppoWealth": 0,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 115,
+     "n": {
+      "rules": 4,
+      "utility": 14,
+      "goap": 20,
+      "ppo": 258,
+      "ppoWealth": 0,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 116,
+     "n": {
+      "rules": 4,
+      "utility": 14,
+      "goap": 19,
+      "ppo": 257,
+      "ppoWealth": 0,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 117,
+     "n": {
+      "rules": 4,
+      "utility": 14,
+      "goap": 18,
+      "ppo": 259,
+      "ppoWealth": 0,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 118,
+     "n": {
+      "rules": 4,
+      "utility": 14,
+      "goap": 18,
+      "ppo": 257,
+      "ppoWealth": 0,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 119,
+     "n": {
+      "rules": 4,
+      "utility": 14,
+      "goap": 17,
+      "ppo": 251,
+      "ppoWealth": 0,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 120,
+     "n": {
+      "rules": 4,
+      "utility": 11,
+      "goap": 16,
+      "ppo": 233,
+      "ppoWealth": 0,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 121,
+     "n": {
+      "rules": 4,
+      "utility": 7,
+      "goap": 11,
+      "ppo": 171,
+      "ppoWealth": 0,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 122,
+     "n": {
+      "rules": 3,
+      "utility": 7,
+      "goap": 9,
+      "ppo": 144,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 123,
+     "n": {
+      "rules": 3,
+      "utility": 7,
+      "goap": 8,
+      "ppo": 150,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 124,
+     "n": {
+      "rules": 3,
+      "utility": 7,
+      "goap": 8,
+      "ppo": 158,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 125,
+     "n": {
+      "rules": 3,
+      "utility": 7,
+      "goap": 8,
+      "ppo": 168,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 126,
+     "n": {
+      "rules": 3,
+      "utility": 7,
+      "goap": 9,
+      "ppo": 180,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 127,
+     "n": {
+      "rules": 4,
+      "utility": 6,
+      "goap": 9,
+      "ppo": 189,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 128,
+     "n": {
+      "rules": 5,
+      "utility": 7,
+      "goap": 9,
+      "ppo": 199,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 129,
+     "n": {
+      "rules": 5,
+      "utility": 8,
+      "goap": 9,
+      "ppo": 204,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 130,
+     "n": {
+      "rules": 5,
+      "utility": 8,
+      "goap": 10,
+      "ppo": 216,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 131,
+     "n": {
+      "rules": 5,
+      "utility": 8,
+      "goap": 10,
+      "ppo": 225,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 132,
+     "n": {
+      "rules": 7,
+      "utility": 7,
+      "goap": 10,
+      "ppo": 238,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 133,
+     "n": {
+      "rules": 7,
+      "utility": 7,
+      "goap": 10,
+      "ppo": 249,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 134,
+     "n": {
+      "rules": 7,
+      "utility": 7,
+      "goap": 11,
+      "ppo": 265,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 135,
+     "n": {
+      "rules": 7,
+      "utility": 8,
+      "goap": 11,
+      "ppo": 270,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 136,
+     "n": {
+      "rules": 7,
+      "utility": 8,
+      "goap": 11,
+      "ppo": 274,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 137,
+     "n": {
+      "rules": 7,
+      "utility": 8,
+      "goap": 11,
+      "ppo": 272,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 138,
+     "n": {
+      "rules": 7,
+      "utility": 8,
+      "goap": 10,
+      "ppo": 270,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 139,
+     "n": {
+      "rules": 7,
+      "utility": 8,
+      "goap": 9,
+      "ppo": 259,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 140,
+     "n": {
+      "rules": 7,
+      "utility": 7,
+      "goap": 9,
+      "ppo": 242,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 141,
+     "n": {
+      "rules": 7,
+      "utility": 6,
+      "goap": 10,
+      "ppo": 229,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 142,
+     "n": {
+      "rules": 7,
+      "utility": 6,
+      "goap": 10,
+      "ppo": 211,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 143,
+     "n": {
+      "rules": 7,
+      "utility": 6,
+      "goap": 10,
+      "ppo": 180,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 144,
+     "n": {
+      "rules": 4,
+      "utility": 6,
+      "goap": 9,
+      "ppo": 169,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 145,
+     "n": {
+      "rules": 3,
+      "utility": 6,
+      "goap": 7,
+      "ppo": 156,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 146,
+     "n": {
+      "rules": 3,
+      "utility": 4,
+      "goap": 6,
+      "ppo": 152,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 147,
+     "n": {
+      "rules": 4,
+      "utility": 4,
+      "goap": 6,
+      "ppo": 162,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 148,
+     "n": {
+      "rules": 4,
+      "utility": 4,
+      "goap": 6,
+      "ppo": 169,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 149,
+     "n": {
+      "rules": 5,
+      "utility": 4,
+      "goap": 6,
+      "ppo": 181,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 150,
+     "n": {
+      "rules": 5,
+      "utility": 4,
+      "goap": 6,
+      "ppo": 195,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 151,
+     "n": {
+      "rules": 5,
+      "utility": 4,
+      "goap": 6,
+      "ppo": 207,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 152,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 6,
+      "ppo": 218,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 153,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 6,
+      "ppo": 223,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 154,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 232,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 155,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 242,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 156,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 246,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 157,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 252,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 158,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 262,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 159,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 271,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 160,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 282,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 161,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 285,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 162,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 284,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 163,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 284,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 164,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 285,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 165,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 4,
+      "ppo": 282,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 166,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 3,
+      "ppo": 277,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 167,
+     "n": {
+      "rules": 5,
+      "utility": 6,
+      "goap": 3,
+      "ppo": 266,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 168,
+     "n": {
+      "rules": 4,
+      "utility": 6,
+      "goap": 3,
+      "ppo": 246,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 169,
+     "n": {
+      "rules": 4,
+      "utility": 5,
+      "goap": 3,
+      "ppo": 213,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 170,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 201,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 171,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 204,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 172,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 214,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 173,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 228,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 174,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 235,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 175,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 248,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 176,
+     "n": {
+      "rules": 3,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 255,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 177,
+     "n": {
+      "rules": 3,
+      "utility": 1,
+      "goap": 3,
+      "ppo": 262,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 178,
+     "n": {
+      "rules": 3,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 268,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 179,
+     "n": {
+      "rules": 3,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 279,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 180,
+     "n": {
+      "rules": 3,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 287,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 181,
+     "n": {
+      "rules": 3,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 293,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 182,
+     "n": {
+      "rules": 2,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 295,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 183,
+     "n": {
+      "rules": 2,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 295,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 184,
+     "n": {
+      "rules": 2,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 294,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 185,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 2,
+      "ppo": 294,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 186,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 297,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 187,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 294,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 188,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 295,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 189,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 292,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 190,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 288,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 191,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 270,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 192,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 227,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 193,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 1,
+      "ppo": 189,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 194,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 181,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 195,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 186,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 196,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 202,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 197,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 209,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 198,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 225,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 199,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 236,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 200,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 247,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 201,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 256,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 202,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 269,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 203,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 273,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 204,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 280,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 205,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 290,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 206,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 297,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 207,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 298,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 208,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 296,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 209,
+     "n": {
+      "rules": 1,
+      "utility": 1,
+      "goap": 0,
+      "ppo": 298,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 210,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 297,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 211,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 299,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 212,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 297,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 213,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 296,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 214,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 293,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 215,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 286,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 216,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 259,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 217,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 228,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 218,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 211,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 219,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 210,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 220,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 218,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 221,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 229,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 222,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 236,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 223,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 251,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 224,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 259,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 225,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 264,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 226,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 274,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 227,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 277,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 228,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 289,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 229,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 296,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 230,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 298,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 231,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 298,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 232,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 299,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 233,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 298,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 234,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 297,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 235,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 295,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 236,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 286,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 237,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 267,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 238,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 240,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 239,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 216,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 240,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 195,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 241,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 173,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 242,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 165,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 243,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 170,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 244,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 174,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 245,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 183,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 246,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 191,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 247,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 200,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 248,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 202,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 249,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 209,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 250,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 209,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 251,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 216,
+      "ppoWealth": 0,
+      "bandit": 0
+     }
+    }
+   ]
+  },
+  {
+   "seed": 4131,
+   "days": 251,
+   "total": 223,
+   "mutations": 0,
+   "res": {
+    "rules": {
+     "kurucu": 41,
+     "son": 7,
+     "pay": 0.03139013452914798,
+     "doğum": 117,
+     "ölüm": 137,
+     "enİleriNesil": 8,
+     "tükendiğiGün": null
+    },
+    "utility": {
+     "kurucu": 45,
+     "son": 0,
+     "pay": 0,
+     "doğum": 79,
+     "ölüm": 119,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 189
+    },
+    "goap": {
+     "kurucu": 42,
+     "son": 0,
+     "pay": 0,
+     "doğum": 97,
+     "ölüm": 124,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 219
+    },
+    "ppo": {
+     "kurucu": 35,
+     "son": 203,
+     "pay": 0.9103139013452914,
+     "doğum": 973,
+     "ölüm": 797,
+     "enİleriNesil": 9,
+     "tükendiğiGün": null
+    },
+    "ppoWealth": {
+     "kurucu": 36,
+     "son": 8,
+     "pay": 0.03587443946188341,
+     "doğum": 115,
+     "ölüm": 98,
+     "enİleriNesil": 9,
+     "tükendiğiGün": null
+    },
+    "bandit": {
+     "kurucu": 51,
+     "son": 5,
+     "pay": 0.02242152466367713,
+     "doğum": 99,
+     "ölüm": 135,
+     "enİleriNesil": 7,
+     "tükendiğiGün": null
+    }
+   },
+   "curve": [
+    {
+     "day": 1,
+     "n": {
+      "rules": 41,
+      "utility": 45,
+      "goap": 42,
+      "ppo": 35,
+      "ppoWealth": 36,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 2,
+     "n": {
+      "rules": 41,
+      "utility": 45,
+      "goap": 42,
+      "ppo": 35,
+      "ppoWealth": 36,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 3,
+     "n": {
+      "rules": 41,
+      "utility": 45,
+      "goap": 42,
+      "ppo": 35,
+      "ppoWealth": 36,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 4,
+     "n": {
+      "rules": 45,
+      "utility": 49,
+      "goap": 44,
+      "ppo": 36,
+      "ppoWealth": 39,
+      "bandit": 54
+     }
+    },
+    {
+     "day": 5,
+     "n": {
+      "rules": 46,
+      "utility": 50,
+      "goap": 44,
+      "ppo": 37,
+      "ppoWealth": 40,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 6,
+     "n": {
+      "rules": 48,
+      "utility": 50,
+      "goap": 46,
+      "ppo": 38,
+      "ppoWealth": 42,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 7,
+     "n": {
+      "rules": 49,
+      "utility": 55,
+      "goap": 47,
+      "ppo": 41,
+      "ppoWealth": 44,
+      "bandit": 57
+     }
+    },
+    {
+     "day": 8,
+     "n": {
+      "rules": 49,
+      "utility": 56,
+      "goap": 48,
+      "ppo": 42,
+      "ppoWealth": 44,
+      "bandit": 61
+     }
+    },
+    {
+     "day": 9,
+     "n": {
+      "rules": 49,
+      "utility": 56,
+      "goap": 48,
+      "ppo": 42,
+      "ppoWealth": 44,
+      "bandit": 61
+     }
+    },
+    {
+     "day": 10,
+     "n": {
+      "rules": 49,
+      "utility": 56,
+      "goap": 48,
+      "ppo": 42,
+      "ppoWealth": 44,
+      "bandit": 60
+     }
+    },
+    {
+     "day": 11,
+     "n": {
+      "rules": 48,
+      "utility": 56,
+      "goap": 48,
+      "ppo": 42,
+      "ppoWealth": 45,
+      "bandit": 61
+     }
+    },
+    {
+     "day": 12,
+     "n": {
+      "rules": 48,
+      "utility": 55,
+      "goap": 48,
+      "ppo": 40,
+      "ppoWealth": 44,
+      "bandit": 61
+     }
+    },
+    {
+     "day": 13,
+     "n": {
+      "rules": 48,
+      "utility": 56,
+      "goap": 48,
+      "ppo": 42,
+      "ppoWealth": 43,
+      "bandit": 62
+     }
+    },
+    {
+     "day": 14,
+     "n": {
+      "rules": 48,
+      "utility": 55,
+      "goap": 48,
+      "ppo": 42,
+      "ppoWealth": 43,
+      "bandit": 61
+     }
+    },
+    {
+     "day": 15,
+     "n": {
+      "rules": 48,
+      "utility": 55,
+      "goap": 46,
+      "ppo": 42,
+      "ppoWealth": 43,
+      "bandit": 61
+     }
+    },
+    {
+     "day": 16,
+     "n": {
+      "rules": 46,
+      "utility": 55,
+      "goap": 42,
+      "ppo": 44,
+      "ppoWealth": 42,
+      "bandit": 62
+     }
+    },
+    {
+     "day": 17,
+     "n": {
+      "rules": 46,
+      "utility": 55,
+      "goap": 41,
+      "ppo": 44,
+      "ppoWealth": 41,
+      "bandit": 59
+     }
+    },
+    {
+     "day": 18,
+     "n": {
+      "rules": 46,
+      "utility": 53,
+      "goap": 40,
+      "ppo": 43,
+      "ppoWealth": 40,
+      "bandit": 58
+     }
+    },
+    {
+     "day": 19,
+     "n": {
+      "rules": 44,
+      "utility": 52,
+      "goap": 37,
+      "ppo": 43,
+      "ppoWealth": 39,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 20,
+     "n": {
+      "rules": 42,
+      "utility": 48,
+      "goap": 34,
+      "ppo": 41,
+      "ppoWealth": 38,
+      "bandit": 52
+     }
+    },
+    {
+     "day": 21,
+     "n": {
+      "rules": 42,
+      "utility": 47,
+      "goap": 32,
+      "ppo": 40,
+      "ppoWealth": 35,
+      "bandit": 50
+     }
+    },
+    {
+     "day": 22,
+     "n": {
+      "rules": 39,
+      "utility": 46,
+      "goap": 28,
+      "ppo": 39,
+      "ppoWealth": 32,
+      "bandit": 47
+     }
+    },
+    {
+     "day": 23,
+     "n": {
+      "rules": 36,
+      "utility": 37,
+      "goap": 22,
+      "ppo": 36,
+      "ppoWealth": 28,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 24,
+     "n": {
+      "rules": 31,
+      "utility": 30,
+      "goap": 17,
+      "ppo": 35,
+      "ppoWealth": 24,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 25,
+     "n": {
+      "rules": 27,
+      "utility": 22,
+      "goap": 14,
+      "ppo": 34,
+      "ppoWealth": 24,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 26,
+     "n": {
+      "rules": 27,
+      "utility": 21,
+      "goap": 14,
+      "ppo": 34,
+      "ppoWealth": 23,
+      "bandit": 29
+     }
+    },
+    {
+     "day": 27,
+     "n": {
+      "rules": 26,
+      "utility": 21,
+      "goap": 13,
+      "ppo": 34,
+      "ppoWealth": 25,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 28,
+     "n": {
+      "rules": 25,
+      "utility": 20,
+      "goap": 14,
+      "ppo": 34,
+      "ppoWealth": 25,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 29,
+     "n": {
+      "rules": 25,
+      "utility": 20,
+      "goap": 14,
+      "ppo": 31,
+      "ppoWealth": 25,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 30,
+     "n": {
+      "rules": 25,
+      "utility": 17,
+      "goap": 15,
+      "ppo": 32,
+      "ppoWealth": 26,
+      "bandit": 31
+     }
+    },
+    {
+     "day": 31,
+     "n": {
+      "rules": 25,
+      "utility": 17,
+      "goap": 14,
+      "ppo": 31,
+      "ppoWealth": 26,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 32,
+     "n": {
+      "rules": 25,
+      "utility": 18,
+      "goap": 14,
+      "ppo": 29,
+      "ppoWealth": 28,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 33,
+     "n": {
+      "rules": 23,
+      "utility": 21,
+      "goap": 13,
+      "ppo": 29,
+      "ppoWealth": 29,
+      "bandit": 31
+     }
+    },
+    {
+     "day": 34,
+     "n": {
+      "rules": 24,
+      "utility": 20,
+      "goap": 13,
+      "ppo": 30,
+      "ppoWealth": 30,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 35,
+     "n": {
+      "rules": 22,
+      "utility": 20,
+      "goap": 15,
+      "ppo": 27,
+      "ppoWealth": 30,
+      "bandit": 31
+     }
+    },
+    {
+     "day": 36,
+     "n": {
+      "rules": 21,
+      "utility": 20,
+      "goap": 15,
+      "ppo": 27,
+      "ppoWealth": 31,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 37,
+     "n": {
+      "rules": 22,
+      "utility": 21,
+      "goap": 15,
+      "ppo": 28,
+      "ppoWealth": 30,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 38,
+     "n": {
+      "rules": 21,
+      "utility": 22,
+      "goap": 16,
+      "ppo": 27,
+      "ppoWealth": 31,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 39,
+     "n": {
+      "rules": 22,
+      "utility": 22,
+      "goap": 16,
+      "ppo": 26,
+      "ppoWealth": 32,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 40,
+     "n": {
+      "rules": 21,
+      "utility": 24,
+      "goap": 17,
+      "ppo": 28,
+      "ppoWealth": 33,
+      "bandit": 34
+     }
+    },
+    {
+     "day": 41,
+     "n": {
+      "rules": 21,
+      "utility": 24,
+      "goap": 19,
+      "ppo": 31,
+      "ppoWealth": 33,
+      "bandit": 34
+     }
+    },
+    {
+     "day": 42,
+     "n": {
+      "rules": 21,
+      "utility": 24,
+      "goap": 19,
+      "ppo": 32,
+      "ppoWealth": 33,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 43,
+     "n": {
+      "rules": 21,
+      "utility": 23,
+      "goap": 20,
+      "ppo": 35,
+      "ppoWealth": 35,
+      "bandit": 37
+     }
+    },
+    {
+     "day": 44,
+     "n": {
+      "rules": 23,
+      "utility": 23,
+      "goap": 20,
+      "ppo": 35,
+      "ppoWealth": 35,
+      "bandit": 39
+     }
+    },
+    {
+     "day": 45,
+     "n": {
+      "rules": 23,
+      "utility": 22,
+      "goap": 20,
+      "ppo": 36,
+      "ppoWealth": 37,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 46,
+     "n": {
+      "rules": 23,
+      "utility": 24,
+      "goap": 21,
+      "ppo": 40,
+      "ppoWealth": 36,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 47,
+     "n": {
+      "rules": 24,
+      "utility": 26,
+      "goap": 22,
+      "ppo": 41,
+      "ppoWealth": 37,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 48,
+     "n": {
+      "rules": 26,
+      "utility": 26,
+      "goap": 23,
+      "ppo": 40,
+      "ppoWealth": 37,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 49,
+     "n": {
+      "rules": 27,
+      "utility": 26,
+      "goap": 25,
+      "ppo": 40,
+      "ppoWealth": 39,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 50,
+     "n": {
+      "rules": 27,
+      "utility": 26,
+      "goap": 25,
+      "ppo": 37,
+      "ppoWealth": 38,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 51,
+     "n": {
+      "rules": 26,
+      "utility": 25,
+      "goap": 25,
+      "ppo": 36,
+      "ppoWealth": 37,
+      "bandit": 37
+     }
+    },
+    {
+     "day": 52,
+     "n": {
+      "rules": 23,
+      "utility": 23,
+      "goap": 25,
+      "ppo": 35,
+      "ppoWealth": 38,
+      "bandit": 37
+     }
+    },
+    {
+     "day": 53,
+     "n": {
+      "rules": 22,
+      "utility": 24,
+      "goap": 25,
+      "ppo": 36,
+      "ppoWealth": 37,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 54,
+     "n": {
+      "rules": 23,
+      "utility": 24,
+      "goap": 25,
+      "ppo": 40,
+      "ppoWealth": 38,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 55,
+     "n": {
+      "rules": 23,
+      "utility": 27,
+      "goap": 26,
+      "ppo": 43,
+      "ppoWealth": 39,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 56,
+     "n": {
+      "rules": 23,
+      "utility": 29,
+      "goap": 28,
+      "ppo": 48,
+      "ppoWealth": 39,
+      "bandit": 46
+     }
+    },
+    {
+     "day": 57,
+     "n": {
+      "rules": 25,
+      "utility": 30,
+      "goap": 29,
+      "ppo": 51,
+      "ppoWealth": 44,
+      "bandit": 48
+     }
+    },
+    {
+     "day": 58,
+     "n": {
+      "rules": 27,
+      "utility": 32,
+      "goap": 31,
+      "ppo": 51,
+      "ppoWealth": 45,
+      "bandit": 49
+     }
+    },
+    {
+     "day": 59,
+     "n": {
+      "rules": 27,
+      "utility": 33,
+      "goap": 31,
+      "ppo": 57,
+      "ppoWealth": 46,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 60,
+     "n": {
+      "rules": 28,
+      "utility": 34,
+      "goap": 32,
+      "ppo": 64,
+      "ppoWealth": 47,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 61,
+     "n": {
+      "rules": 29,
+      "utility": 37,
+      "goap": 34,
+      "ppo": 69,
+      "ppoWealth": 49,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 62,
+     "n": {
+      "rules": 30,
+      "utility": 39,
+      "goap": 35,
+      "ppo": 74,
+      "ppoWealth": 50,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 63,
+     "n": {
+      "rules": 32,
+      "utility": 41,
+      "goap": 36,
+      "ppo": 80,
+      "ppoWealth": 51,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 64,
+     "n": {
+      "rules": 32,
+      "utility": 41,
+      "goap": 38,
+      "ppo": 81,
+      "ppoWealth": 52,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 65,
+     "n": {
+      "rules": 32,
+      "utility": 41,
+      "goap": 38,
+      "ppo": 81,
+      "ppoWealth": 51,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 66,
+     "n": {
+      "rules": 32,
+      "utility": 41,
+      "goap": 39,
+      "ppo": 82,
+      "ppoWealth": 51,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 67,
+     "n": {
+      "rules": 32,
+      "utility": 41,
+      "goap": 39,
+      "ppo": 81,
+      "ppoWealth": 50,
+      "bandit": 54
+     }
+    },
+    {
+     "day": 68,
+     "n": {
+      "rules": 31,
+      "utility": 40,
+      "goap": 40,
+      "ppo": 83,
+      "ppoWealth": 50,
+      "bandit": 54
+     }
+    },
+    {
+     "day": 69,
+     "n": {
+      "rules": 30,
+      "utility": 39,
+      "goap": 40,
+      "ppo": 81,
+      "ppoWealth": 49,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 70,
+     "n": {
+      "rules": 29,
+      "utility": 39,
+      "goap": 39,
+      "ppo": 81,
+      "ppoWealth": 48,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 71,
+     "n": {
+      "rules": 29,
+      "utility": 38,
+      "goap": 39,
+      "ppo": 80,
+      "ppoWealth": 46,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 72,
+     "n": {
+      "rules": 24,
+      "utility": 29,
+      "goap": 36,
+      "ppo": 74,
+      "ppoWealth": 35,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 73,
+     "n": {
+      "rules": 21,
+      "utility": 25,
+      "goap": 34,
+      "ppo": 66,
+      "ppoWealth": 30,
+      "bandit": 37
+     }
+    },
+    {
+     "day": 74,
+     "n": {
+      "rules": 19,
+      "utility": 22,
+      "goap": 34,
+      "ppo": 61,
+      "ppoWealth": 26,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 75,
+     "n": {
+      "rules": 17,
+      "utility": 22,
+      "goap": 35,
+      "ppo": 65,
+      "ppoWealth": 26,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 76,
+     "n": {
+      "rules": 18,
+      "utility": 20,
+      "goap": 39,
+      "ppo": 71,
+      "ppoWealth": 26,
+      "bandit": 34
+     }
+    },
+    {
+     "day": 77,
+     "n": {
+      "rules": 18,
+      "utility": 21,
+      "goap": 40,
+      "ppo": 79,
+      "ppoWealth": 27,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 78,
+     "n": {
+      "rules": 19,
+      "utility": 23,
+      "goap": 42,
+      "ppo": 81,
+      "ppoWealth": 28,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 79,
+     "n": {
+      "rules": 20,
+      "utility": 24,
+      "goap": 42,
+      "ppo": 87,
+      "ppoWealth": 28,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 80,
+     "n": {
+      "rules": 20,
+      "utility": 23,
+      "goap": 44,
+      "ppo": 96,
+      "ppoWealth": 29,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 81,
+     "n": {
+      "rules": 19,
+      "utility": 25,
+      "goap": 46,
+      "ppo": 107,
+      "ppoWealth": 29,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 82,
+     "n": {
+      "rules": 19,
+      "utility": 25,
+      "goap": 46,
+      "ppo": 114,
+      "ppoWealth": 30,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 83,
+     "n": {
+      "rules": 20,
+      "utility": 26,
+      "goap": 48,
+      "ppo": 119,
+      "ppoWealth": 29,
+      "bandit": 34
+     }
+    },
+    {
+     "day": 84,
+     "n": {
+      "rules": 24,
+      "utility": 26,
+      "goap": 48,
+      "ppo": 126,
+      "ppoWealth": 30,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 85,
+     "n": {
+      "rules": 24,
+      "utility": 26,
+      "goap": 49,
+      "ppo": 131,
+      "ppoWealth": 31,
+      "bandit": 34
+     }
+    },
+    {
+     "day": 86,
+     "n": {
+      "rules": 24,
+      "utility": 26,
+      "goap": 48,
+      "ppo": 130,
+      "ppoWealth": 31,
+      "bandit": 34
+     }
+    },
+    {
+     "day": 87,
+     "n": {
+      "rules": 24,
+      "utility": 26,
+      "goap": 48,
+      "ppo": 130,
+      "ppoWealth": 30,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 88,
+     "n": {
+      "rules": 23,
+      "utility": 24,
+      "goap": 45,
+      "ppo": 121,
+      "ppoWealth": 30,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 89,
+     "n": {
+      "rules": 20,
+      "utility": 21,
+      "goap": 36,
+      "ppo": 109,
+      "ppoWealth": 28,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 90,
+     "n": {
+      "rules": 18,
+      "utility": 18,
+      "goap": 34,
+      "ppo": 100,
+      "ppoWealth": 26,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 91,
+     "n": {
+      "rules": 18,
+      "utility": 20,
+      "goap": 32,
+      "ppo": 105,
+      "ppoWealth": 28,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 92,
+     "n": {
+      "rules": 19,
+      "utility": 21,
+      "goap": 33,
+      "ppo": 106,
+      "ppoWealth": 29,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 93,
+     "n": {
+      "rules": 19,
+      "utility": 21,
+      "goap": 33,
+      "ppo": 107,
+      "ppoWealth": 29,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 94,
+     "n": {
+      "rules": 19,
+      "utility": 21,
+      "goap": 33,
+      "ppo": 107,
+      "ppoWealth": 28,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 95,
+     "n": {
+      "rules": 18,
+      "utility": 20,
+      "goap": 33,
+      "ppo": 106,
+      "ppoWealth": 28,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 96,
+     "n": {
+      "rules": 18,
+      "utility": 19,
+      "goap": 32,
+      "ppo": 102,
+      "ppoWealth": 25,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 97,
+     "n": {
+      "rules": 17,
+      "utility": 18,
+      "goap": 29,
+      "ppo": 96,
+      "ppoWealth": 22,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 98,
+     "n": {
+      "rules": 16,
+      "utility": 14,
+      "goap": 27,
+      "ppo": 88,
+      "ppoWealth": 19,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 99,
+     "n": {
+      "rules": 16,
+      "utility": 12,
+      "goap": 26,
+      "ppo": 90,
+      "ppoWealth": 18,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 100,
+     "n": {
+      "rules": 17,
+      "utility": 13,
+      "goap": 27,
+      "ppo": 100,
+      "ppoWealth": 18,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 101,
+     "n": {
+      "rules": 18,
+      "utility": 15,
+      "goap": 29,
+      "ppo": 108,
+      "ppoWealth": 18,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 102,
+     "n": {
+      "rules": 18,
+      "utility": 16,
+      "goap": 29,
+      "ppo": 115,
+      "ppoWealth": 17,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 103,
+     "n": {
+      "rules": 19,
+      "utility": 18,
+      "goap": 30,
+      "ppo": 123,
+      "ppoWealth": 18,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 104,
+     "n": {
+      "rules": 19,
+      "utility": 18,
+      "goap": 32,
+      "ppo": 129,
+      "ppoWealth": 18,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 105,
+     "n": {
+      "rules": 19,
+      "utility": 19,
+      "goap": 36,
+      "ppo": 135,
+      "ppoWealth": 18,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 106,
+     "n": {
+      "rules": 20,
+      "utility": 20,
+      "goap": 36,
+      "ppo": 141,
+      "ppoWealth": 18,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 107,
+     "n": {
+      "rules": 21,
+      "utility": 21,
+      "goap": 40,
+      "ppo": 147,
+      "ppoWealth": 17,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 108,
+     "n": {
+      "rules": 22,
+      "utility": 21,
+      "goap": 40,
+      "ppo": 152,
+      "ppoWealth": 18,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 109,
+     "n": {
+      "rules": 22,
+      "utility": 21,
+      "goap": 40,
+      "ppo": 162,
+      "ppoWealth": 18,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 110,
+     "n": {
+      "rules": 22,
+      "utility": 21,
+      "goap": 42,
+      "ppo": 166,
+      "ppoWealth": 19,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 111,
+     "n": {
+      "rules": 22,
+      "utility": 21,
+      "goap": 40,
+      "ppo": 166,
+      "ppoWealth": 20,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 112,
+     "n": {
+      "rules": 22,
+      "utility": 21,
+      "goap": 40,
+      "ppo": 165,
+      "ppoWealth": 20,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 113,
+     "n": {
+      "rules": 22,
+      "utility": 21,
+      "goap": 41,
+      "ppo": 167,
+      "ppoWealth": 19,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 114,
+     "n": {
+      "rules": 20,
+      "utility": 21,
+      "goap": 40,
+      "ppo": 160,
+      "ppoWealth": 17,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 115,
+     "n": {
+      "rules": 19,
+      "utility": 21,
+      "goap": 39,
+      "ppo": 155,
+      "ppoWealth": 16,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 116,
+     "n": {
+      "rules": 18,
+      "utility": 21,
+      "goap": 39,
+      "ppo": 154,
+      "ppoWealth": 15,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 117,
+     "n": {
+      "rules": 18,
+      "utility": 21,
+      "goap": 37,
+      "ppo": 151,
+      "ppoWealth": 15,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 118,
+     "n": {
+      "rules": 18,
+      "utility": 21,
+      "goap": 37,
+      "ppo": 150,
+      "ppoWealth": 15,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 119,
+     "n": {
+      "rules": 18,
+      "utility": 20,
+      "goap": 36,
+      "ppo": 143,
+      "ppoWealth": 14,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 120,
+     "n": {
+      "rules": 18,
+      "utility": 18,
+      "goap": 32,
+      "ppo": 129,
+      "ppoWealth": 14,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 121,
+     "n": {
+      "rules": 17,
+      "utility": 14,
+      "goap": 27,
+      "ppo": 119,
+      "ppoWealth": 13,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 122,
+     "n": {
+      "rules": 17,
+      "utility": 12,
+      "goap": 23,
+      "ppo": 111,
+      "ppoWealth": 13,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 123,
+     "n": {
+      "rules": 16,
+      "utility": 12,
+      "goap": 23,
+      "ppo": 112,
+      "ppoWealth": 12,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 124,
+     "n": {
+      "rules": 18,
+      "utility": 11,
+      "goap": 24,
+      "ppo": 119,
+      "ppoWealth": 12,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 125,
+     "n": {
+      "rules": 18,
+      "utility": 11,
+      "goap": 23,
+      "ppo": 123,
+      "ppoWealth": 11,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 126,
+     "n": {
+      "rules": 18,
+      "utility": 11,
+      "goap": 22,
+      "ppo": 128,
+      "ppoWealth": 12,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 127,
+     "n": {
+      "rules": 18,
+      "utility": 12,
+      "goap": 22,
+      "ppo": 135,
+      "ppoWealth": 11,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 128,
+     "n": {
+      "rules": 18,
+      "utility": 12,
+      "goap": 22,
+      "ppo": 139,
+      "ppoWealth": 11,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 129,
+     "n": {
+      "rules": 19,
+      "utility": 11,
+      "goap": 22,
+      "ppo": 147,
+      "ppoWealth": 11,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 130,
+     "n": {
+      "rules": 19,
+      "utility": 12,
+      "goap": 22,
+      "ppo": 151,
+      "ppoWealth": 12,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 131,
+     "n": {
+      "rules": 20,
+      "utility": 14,
+      "goap": 21,
+      "ppo": 154,
+      "ppoWealth": 13,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 132,
+     "n": {
+      "rules": 22,
+      "utility": 14,
+      "goap": 21,
+      "ppo": 163,
+      "ppoWealth": 13,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 133,
+     "n": {
+      "rules": 22,
+      "utility": 14,
+      "goap": 20,
+      "ppo": 169,
+      "ppoWealth": 14,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 134,
+     "n": {
+      "rules": 23,
+      "utility": 15,
+      "goap": 21,
+      "ppo": 180,
+      "ppoWealth": 15,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 135,
+     "n": {
+      "rules": 23,
+      "utility": 15,
+      "goap": 22,
+      "ppo": 188,
+      "ppoWealth": 15,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 136,
+     "n": {
+      "rules": 22,
+      "utility": 16,
+      "goap": 22,
+      "ppo": 197,
+      "ppoWealth": 15,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 137,
+     "n": {
+      "rules": 22,
+      "utility": 16,
+      "goap": 22,
+      "ppo": 202,
+      "ppoWealth": 14,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 138,
+     "n": {
+      "rules": 23,
+      "utility": 16,
+      "goap": 22,
+      "ppo": 207,
+      "ppoWealth": 15,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 139,
+     "n": {
+      "rules": 23,
+      "utility": 16,
+      "goap": 21,
+      "ppo": 213,
+      "ppoWealth": 15,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 140,
+     "n": {
+      "rules": 23,
+      "utility": 16,
+      "goap": 21,
+      "ppo": 210,
+      "ppoWealth": 14,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 141,
+     "n": {
+      "rules": 23,
+      "utility": 16,
+      "goap": 21,
+      "ppo": 209,
+      "ppoWealth": 14,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 142,
+     "n": {
+      "rules": 22,
+      "utility": 16,
+      "goap": 21,
+      "ppo": 206,
+      "ppoWealth": 14,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 143,
+     "n": {
+      "rules": 20,
+      "utility": 16,
+      "goap": 20,
+      "ppo": 191,
+      "ppoWealth": 12,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 144,
+     "n": {
+      "rules": 18,
+      "utility": 16,
+      "goap": 19,
+      "ppo": 172,
+      "ppoWealth": 10,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 145,
+     "n": {
+      "rules": 17,
+      "utility": 14,
+      "goap": 15,
+      "ppo": 145,
+      "ppoWealth": 7,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 146,
+     "n": {
+      "rules": 16,
+      "utility": 11,
+      "goap": 13,
+      "ppo": 124,
+      "ppoWealth": 7,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 147,
+     "n": {
+      "rules": 16,
+      "utility": 11,
+      "goap": 12,
+      "ppo": 126,
+      "ppoWealth": 7,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 148,
+     "n": {
+      "rules": 17,
+      "utility": 11,
+      "goap": 12,
+      "ppo": 130,
+      "ppoWealth": 8,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 149,
+     "n": {
+      "rules": 18,
+      "utility": 11,
+      "goap": 12,
+      "ppo": 135,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 150,
+     "n": {
+      "rules": 19,
+      "utility": 12,
+      "goap": 12,
+      "ppo": 140,
+      "ppoWealth": 8,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 151,
+     "n": {
+      "rules": 20,
+      "utility": 12,
+      "goap": 12,
+      "ppo": 145,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 152,
+     "n": {
+      "rules": 20,
+      "utility": 11,
+      "goap": 12,
+      "ppo": 151,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 153,
+     "n": {
+      "rules": 21,
+      "utility": 12,
+      "goap": 12,
+      "ppo": 155,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 154,
+     "n": {
+      "rules": 23,
+      "utility": 12,
+      "goap": 13,
+      "ppo": 161,
+      "ppoWealth": 8,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 155,
+     "n": {
+      "rules": 24,
+      "utility": 12,
+      "goap": 14,
+      "ppo": 169,
+      "ppoWealth": 8,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 156,
+     "n": {
+      "rules": 25,
+      "utility": 12,
+      "goap": 13,
+      "ppo": 172,
+      "ppoWealth": 9,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 157,
+     "n": {
+      "rules": 27,
+      "utility": 12,
+      "goap": 13,
+      "ppo": 181,
+      "ppoWealth": 9,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 158,
+     "n": {
+      "rules": 28,
+      "utility": 12,
+      "goap": 14,
+      "ppo": 184,
+      "ppoWealth": 10,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 159,
+     "n": {
+      "rules": 28,
+      "utility": 13,
+      "goap": 14,
+      "ppo": 188,
+      "ppoWealth": 11,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 160,
+     "n": {
+      "rules": 29,
+      "utility": 12,
+      "goap": 13,
+      "ppo": 190,
+      "ppoWealth": 13,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 161,
+     "n": {
+      "rules": 31,
+      "utility": 12,
+      "goap": 12,
+      "ppo": 194,
+      "ppoWealth": 13,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 162,
+     "n": {
+      "rules": 32,
+      "utility": 12,
+      "goap": 12,
+      "ppo": 197,
+      "ppoWealth": 14,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 163,
+     "n": {
+      "rules": 32,
+      "utility": 12,
+      "goap": 12,
+      "ppo": 199,
+      "ppoWealth": 15,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 164,
+     "n": {
+      "rules": 32,
+      "utility": 12,
+      "goap": 11,
+      "ppo": 199,
+      "ppoWealth": 14,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 165,
+     "n": {
+      "rules": 31,
+      "utility": 12,
+      "goap": 11,
+      "ppo": 195,
+      "ppoWealth": 14,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 166,
+     "n": {
+      "rules": 27,
+      "utility": 11,
+      "goap": 10,
+      "ppo": 185,
+      "ppoWealth": 12,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 167,
+     "n": {
+      "rules": 25,
+      "utility": 10,
+      "goap": 10,
+      "ppo": 171,
+      "ppoWealth": 12,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 168,
+     "n": {
+      "rules": 23,
+      "utility": 9,
+      "goap": 9,
+      "ppo": 152,
+      "ppoWealth": 10,
+      "bandit": 11
+     }
+    },
+    {
+     "day": 169,
+     "n": {
+      "rules": 20,
+      "utility": 3,
+      "goap": 9,
+      "ppo": 134,
+      "ppoWealth": 10,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 170,
+     "n": {
+      "rules": 15,
+      "utility": 3,
+      "goap": 9,
+      "ppo": 125,
+      "ppoWealth": 9,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 171,
+     "n": {
+      "rules": 15,
+      "utility": 3,
+      "goap": 9,
+      "ppo": 133,
+      "ppoWealth": 10,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 172,
+     "n": {
+      "rules": 15,
+      "utility": 3,
+      "goap": 10,
+      "ppo": 140,
+      "ppoWealth": 10,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 173,
+     "n": {
+      "rules": 16,
+      "utility": 3,
+      "goap": 10,
+      "ppo": 155,
+      "ppoWealth": 11,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 174,
+     "n": {
+      "rules": 15,
+      "utility": 3,
+      "goap": 9,
+      "ppo": 163,
+      "ppoWealth": 12,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 175,
+     "n": {
+      "rules": 16,
+      "utility": 3,
+      "goap": 8,
+      "ppo": 174,
+      "ppoWealth": 12,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 176,
+     "n": {
+      "rules": 16,
+      "utility": 3,
+      "goap": 8,
+      "ppo": 183,
+      "ppoWealth": 12,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 177,
+     "n": {
+      "rules": 16,
+      "utility": 3,
+      "goap": 8,
+      "ppo": 195,
+      "ppoWealth": 13,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 178,
+     "n": {
+      "rules": 16,
+      "utility": 3,
+      "goap": 7,
+      "ppo": 199,
+      "ppoWealth": 12,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 179,
+     "n": {
+      "rules": 17,
+      "utility": 3,
+      "goap": 8,
+      "ppo": 206,
+      "ppoWealth": 13,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 180,
+     "n": {
+      "rules": 17,
+      "utility": 3,
+      "goap": 8,
+      "ppo": 209,
+      "ppoWealth": 13,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 181,
+     "n": {
+      "rules": 18,
+      "utility": 3,
+      "goap": 9,
+      "ppo": 216,
+      "ppoWealth": 13,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 182,
+     "n": {
+      "rules": 18,
+      "utility": 2,
+      "goap": 9,
+      "ppo": 221,
+      "ppoWealth": 13,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 183,
+     "n": {
+      "rules": 18,
+      "utility": 2,
+      "goap": 9,
+      "ppo": 224,
+      "ppoWealth": 13,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 184,
+     "n": {
+      "rules": 18,
+      "utility": 2,
+      "goap": 9,
+      "ppo": 223,
+      "ppoWealth": 12,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 185,
+     "n": {
+      "rules": 16,
+      "utility": 2,
+      "goap": 8,
+      "ppo": 221,
+      "ppoWealth": 12,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 186,
+     "n": {
+      "rules": 15,
+      "utility": 2,
+      "goap": 7,
+      "ppo": 200,
+      "ppoWealth": 12,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 187,
+     "n": {
+      "rules": 13,
+      "utility": 2,
+      "goap": 5,
+      "ppo": 173,
+      "ppoWealth": 12,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 188,
+     "n": {
+      "rules": 11,
+      "utility": 1,
+      "goap": 4,
+      "ppo": 159,
+      "ppoWealth": 12,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 189,
+     "n": {
+      "rules": 11,
+      "utility": 0,
+      "goap": 4,
+      "ppo": 149,
+      "ppoWealth": 11,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 190,
+     "n": {
+      "rules": 11,
+      "utility": 0,
+      "goap": 4,
+      "ppo": 147,
+      "ppoWealth": 11,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 191,
+     "n": {
+      "rules": 11,
+      "utility": 0,
+      "goap": 4,
+      "ppo": 144,
+      "ppoWealth": 10,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 192,
+     "n": {
+      "rules": 11,
+      "utility": 0,
+      "goap": 4,
+      "ppo": 143,
+      "ppoWealth": 10,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 193,
+     "n": {
+      "rules": 11,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 138,
+      "ppoWealth": 10,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 194,
+     "n": {
+      "rules": 11,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 141,
+      "ppoWealth": 9,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 195,
+     "n": {
+      "rules": 11,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 154,
+      "ppoWealth": 11,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 196,
+     "n": {
+      "rules": 12,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 161,
+      "ppoWealth": 10,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 197,
+     "n": {
+      "rules": 14,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 177,
+      "ppoWealth": 11,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 198,
+     "n": {
+      "rules": 15,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 192,
+      "ppoWealth": 12,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 199,
+     "n": {
+      "rules": 16,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 197,
+      "ppoWealth": 13,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 200,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 213,
+      "ppoWealth": 13,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 201,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 224,
+      "ppoWealth": 13,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 202,
+     "n": {
+      "rules": 17,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 239,
+      "ppoWealth": 13,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 203,
+     "n": {
+      "rules": 17,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 249,
+      "ppoWealth": 14,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 204,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 260,
+      "ppoWealth": 15,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 205,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 259,
+      "ppoWealth": 14,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 206,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 260,
+      "ppoWealth": 15,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 207,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 258,
+      "ppoWealth": 15,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 208,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 259,
+      "ppoWealth": 15,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 209,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 260,
+      "ppoWealth": 15,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 210,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 257,
+      "ppoWealth": 15,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 211,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 254,
+      "ppoWealth": 15,
+      "bandit": 5
+     }
+    },
+    {
+     "day": 212,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 254,
+      "ppoWealth": 14,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 213,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 251,
+      "ppoWealth": 14,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 214,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 247,
+      "ppoWealth": 14,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 215,
+     "n": {
+      "rules": 17,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 234,
+      "ppoWealth": 14,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 216,
+     "n": {
+      "rules": 14,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 199,
+      "ppoWealth": 11,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 217,
+     "n": {
+      "rules": 14,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 161,
+      "ppoWealth": 9,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 218,
+     "n": {
+      "rules": 12,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 147,
+      "ppoWealth": 9,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 219,
+     "n": {
+      "rules": 12,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 150,
+      "ppoWealth": 9,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 220,
+     "n": {
+      "rules": 13,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 155,
+      "ppoWealth": 9,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 221,
+     "n": {
+      "rules": 14,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 165,
+      "ppoWealth": 10,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 222,
+     "n": {
+      "rules": 14,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 173,
+      "ppoWealth": 10,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 223,
+     "n": {
+      "rules": 14,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 184,
+      "ppoWealth": 10,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 224,
+     "n": {
+      "rules": 15,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 198,
+      "ppoWealth": 10,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 225,
+     "n": {
+      "rules": 17,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 209,
+      "ppoWealth": 11,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 226,
+     "n": {
+      "rules": 15,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 219,
+      "ppoWealth": 11,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 227,
+     "n": {
+      "rules": 16,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 230,
+      "ppoWealth": 11,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 228,
+     "n": {
+      "rules": 16,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 241,
+      "ppoWealth": 11,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 229,
+     "n": {
+      "rules": 17,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 251,
+      "ppoWealth": 11,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 230,
+     "n": {
+      "rules": 19,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 258,
+      "ppoWealth": 11,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 231,
+     "n": {
+      "rules": 19,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 266,
+      "ppoWealth": 11,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 232,
+     "n": {
+      "rules": 19,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 264,
+      "ppoWealth": 11,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 233,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 267,
+      "ppoWealth": 11,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 234,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 267,
+      "ppoWealth": 11,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 235,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 263,
+      "ppoWealth": 11,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 236,
+     "n": {
+      "rules": 18,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 259,
+      "ppoWealth": 10,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 237,
+     "n": {
+      "rules": 17,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 251,
+      "ppoWealth": 10,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 238,
+     "n": {
+      "rules": 17,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 241,
+      "ppoWealth": 10,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 239,
+     "n": {
+      "rules": 16,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 216,
+      "ppoWealth": 10,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 240,
+     "n": {
+      "rules": 15,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 189,
+      "ppoWealth": 8,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 241,
+     "n": {
+      "rules": 12,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 158,
+      "ppoWealth": 8,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 242,
+     "n": {
+      "rules": 9,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 142,
+      "ppoWealth": 8,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 243,
+     "n": {
+      "rules": 9,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 143,
+      "ppoWealth": 7,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 244,
+     "n": {
+      "rules": 9,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 154,
+      "ppoWealth": 7,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 245,
+     "n": {
+      "rules": 9,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 163,
+      "ppoWealth": 7,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 246,
+     "n": {
+      "rules": 9,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 171,
+      "ppoWealth": 8,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 247,
+     "n": {
+      "rules": 8,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 177,
+      "ppoWealth": 8,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 248,
+     "n": {
+      "rules": 8,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 183,
+      "ppoWealth": 8,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 249,
+     "n": {
+      "rules": 8,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 193,
+      "ppoWealth": 8,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 250,
+     "n": {
+      "rules": 8,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 200,
+      "ppoWealth": 8,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 251,
+     "n": {
+      "rules": 8,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 203,
+      "ppoWealth": 8,
+      "bandit": 5
+     }
+    }
+   ]
+  },
+  {
+   "seed": 4162,
+   "days": 251,
+   "total": 299,
+   "mutations": 0,
+   "res": {
+    "rules": {
+     "kurucu": 46,
+     "son": 0,
+     "pay": 0,
+     "doğum": 26,
+     "ölüm": 70,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 168
+    },
+    "utility": {
+     "kurucu": 42,
+     "son": 0,
+     "pay": 0,
+     "doğum": 25,
+     "ölüm": 62,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 120
+    },
+    "goap": {
+     "kurucu": 33,
+     "son": 0,
+     "pay": 0,
+     "doğum": 54,
+     "ölüm": 79,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 170
+    },
+    "ppo": {
+     "kurucu": 32,
+     "son": 294,
+     "pay": 0.9832775919732442,
+     "doğum": 1010,
+     "ölüm": 736,
+     "enİleriNesil": 10,
+     "tükendiğiGün": null
+    },
+    "ppoWealth": {
+     "kurucu": 47,
+     "son": 5,
+     "pay": 0.016722408026755852,
+     "doğum": 134,
+     "ölüm": 158,
+     "enİleriNesil": 9,
+     "tükendiğiGün": null
+    },
+    "bandit": {
+     "kurucu": 50,
+     "son": 0,
+     "pay": 0,
+     "doğum": 142,
+     "ölüm": 158,
+     "enİleriNesil": 0,
+     "tükendiğiGün": 237
+    }
+   },
+   "curve": [
+    {
+     "day": 1,
+     "n": {
+      "rules": 46,
+      "utility": 42,
+      "goap": 33,
+      "ppo": 32,
+      "ppoWealth": 47,
+      "bandit": 50
+     }
+    },
+    {
+     "day": 2,
+     "n": {
+      "rules": 46,
+      "utility": 42,
+      "goap": 33,
+      "ppo": 32,
+      "ppoWealth": 47,
+      "bandit": 50
+     }
+    },
+    {
+     "day": 3,
+     "n": {
+      "rules": 47,
+      "utility": 43,
+      "goap": 33,
+      "ppo": 32,
+      "ppoWealth": 49,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 4,
+     "n": {
+      "rules": 48,
+      "utility": 44,
+      "goap": 37,
+      "ppo": 33,
+      "ppoWealth": 50,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 5,
+     "n": {
+      "rules": 51,
+      "utility": 44,
+      "goap": 38,
+      "ppo": 34,
+      "ppoWealth": 53,
+      "bandit": 54
+     }
+    },
+    {
+     "day": 6,
+     "n": {
+      "rules": 52,
+      "utility": 44,
+      "goap": 41,
+      "ppo": 37,
+      "ppoWealth": 54,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 7,
+     "n": {
+      "rules": 54,
+      "utility": 46,
+      "goap": 41,
+      "ppo": 39,
+      "ppoWealth": 54,
+      "bandit": 58
+     }
+    },
+    {
+     "day": 8,
+     "n": {
+      "rules": 54,
+      "utility": 47,
+      "goap": 42,
+      "ppo": 40,
+      "ppoWealth": 57,
+      "bandit": 58
+     }
+    },
+    {
+     "day": 9,
+     "n": {
+      "rules": 55,
+      "utility": 48,
+      "goap": 42,
+      "ppo": 40,
+      "ppoWealth": 56,
+      "bandit": 58
+     }
+    },
+    {
+     "day": 10,
+     "n": {
+      "rules": 55,
+      "utility": 48,
+      "goap": 43,
+      "ppo": 40,
+      "ppoWealth": 56,
+      "bandit": 58
+     }
+    },
+    {
+     "day": 11,
+     "n": {
+      "rules": 55,
+      "utility": 48,
+      "goap": 43,
+      "ppo": 40,
+      "ppoWealth": 56,
+      "bandit": 57
+     }
+    },
+    {
+     "day": 12,
+     "n": {
+      "rules": 55,
+      "utility": 48,
+      "goap": 43,
+      "ppo": 41,
+      "ppoWealth": 55,
+      "bandit": 57
+     }
+    },
+    {
+     "day": 13,
+     "n": {
+      "rules": 55,
+      "utility": 48,
+      "goap": 44,
+      "ppo": 41,
+      "ppoWealth": 55,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 14,
+     "n": {
+      "rules": 55,
+      "utility": 48,
+      "goap": 45,
+      "ppo": 41,
+      "ppoWealth": 55,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 15,
+     "n": {
+      "rules": 56,
+      "utility": 48,
+      "goap": 45,
+      "ppo": 42,
+      "ppoWealth": 56,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 16,
+     "n": {
+      "rules": 56,
+      "utility": 48,
+      "goap": 44,
+      "ppo": 42,
+      "ppoWealth": 56,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 17,
+     "n": {
+      "rules": 56,
+      "utility": 48,
+      "goap": 44,
+      "ppo": 41,
+      "ppoWealth": 54,
+      "bandit": 52
+     }
+    },
+    {
+     "day": 18,
+     "n": {
+      "rules": 54,
+      "utility": 45,
+      "goap": 43,
+      "ppo": 41,
+      "ppoWealth": 52,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 19,
+     "n": {
+      "rules": 50,
+      "utility": 41,
+      "goap": 42,
+      "ppo": 40,
+      "ppoWealth": 46,
+      "bandit": 48
+     }
+    },
+    {
+     "day": 20,
+     "n": {
+      "rules": 41,
+      "utility": 28,
+      "goap": 36,
+      "ppo": 36,
+      "ppoWealth": 37,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 21,
+     "n": {
+      "rules": 38,
+      "utility": 19,
+      "goap": 29,
+      "ppo": 31,
+      "ppoWealth": 31,
+      "bandit": 36
+     }
+    },
+    {
+     "day": 22,
+     "n": {
+      "rules": 31,
+      "utility": 15,
+      "goap": 20,
+      "ppo": 27,
+      "ppoWealth": 21,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 23,
+     "n": {
+      "rules": 24,
+      "utility": 11,
+      "goap": 14,
+      "ppo": 25,
+      "ppoWealth": 16,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 24,
+     "n": {
+      "rules": 21,
+      "utility": 10,
+      "goap": 8,
+      "ppo": 24,
+      "ppoWealth": 15,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 25,
+     "n": {
+      "rules": 16,
+      "utility": 8,
+      "goap": 8,
+      "ppo": 25,
+      "ppoWealth": 15,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 26,
+     "n": {
+      "rules": 15,
+      "utility": 8,
+      "goap": 8,
+      "ppo": 25,
+      "ppoWealth": 17,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 27,
+     "n": {
+      "rules": 13,
+      "utility": 9,
+      "goap": 8,
+      "ppo": 25,
+      "ppoWealth": 17,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 28,
+     "n": {
+      "rules": 13,
+      "utility": 8,
+      "goap": 9,
+      "ppo": 21,
+      "ppoWealth": 16,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 29,
+     "n": {
+      "rules": 13,
+      "utility": 8,
+      "goap": 9,
+      "ppo": 22,
+      "ppoWealth": 17,
+      "bandit": 19
+     }
+    },
+    {
+     "day": 30,
+     "n": {
+      "rules": 13,
+      "utility": 7,
+      "goap": 9,
+      "ppo": 22,
+      "ppoWealth": 18,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 31,
+     "n": {
+      "rules": 13,
+      "utility": 7,
+      "goap": 10,
+      "ppo": 23,
+      "ppoWealth": 17,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 32,
+     "n": {
+      "rules": 13,
+      "utility": 7,
+      "goap": 10,
+      "ppo": 25,
+      "ppoWealth": 20,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 33,
+     "n": {
+      "rules": 13,
+      "utility": 7,
+      "goap": 10,
+      "ppo": 26,
+      "ppoWealth": 20,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 34,
+     "n": {
+      "rules": 14,
+      "utility": 7,
+      "goap": 10,
+      "ppo": 26,
+      "ppoWealth": 22,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 35,
+     "n": {
+      "rules": 14,
+      "utility": 7,
+      "goap": 8,
+      "ppo": 27,
+      "ppoWealth": 22,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 36,
+     "n": {
+      "rules": 15,
+      "utility": 8,
+      "goap": 9,
+      "ppo": 28,
+      "ppoWealth": 24,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 37,
+     "n": {
+      "rules": 15,
+      "utility": 8,
+      "goap": 9,
+      "ppo": 29,
+      "ppoWealth": 24,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 38,
+     "n": {
+      "rules": 14,
+      "utility": 9,
+      "goap": 9,
+      "ppo": 30,
+      "ppoWealth": 26,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 39,
+     "n": {
+      "rules": 12,
+      "utility": 10,
+      "goap": 9,
+      "ppo": 31,
+      "ppoWealth": 26,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 40,
+     "n": {
+      "rules": 12,
+      "utility": 10,
+      "goap": 10,
+      "ppo": 32,
+      "ppoWealth": 26,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 41,
+     "n": {
+      "rules": 12,
+      "utility": 10,
+      "goap": 10,
+      "ppo": 32,
+      "ppoWealth": 26,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 42,
+     "n": {
+      "rules": 12,
+      "utility": 11,
+      "goap": 9,
+      "ppo": 32,
+      "ppoWealth": 27,
+      "bandit": 25
+     }
+    },
+    {
+     "day": 43,
+     "n": {
+      "rules": 13,
+      "utility": 11,
+      "goap": 9,
+      "ppo": 33,
+      "ppoWealth": 27,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 44,
+     "n": {
+      "rules": 13,
+      "utility": 9,
+      "goap": 10,
+      "ppo": 33,
+      "ppoWealth": 28,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 45,
+     "n": {
+      "rules": 13,
+      "utility": 10,
+      "goap": 9,
+      "ppo": 35,
+      "ppoWealth": 30,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 46,
+     "n": {
+      "rules": 13,
+      "utility": 9,
+      "goap": 10,
+      "ppo": 34,
+      "ppoWealth": 32,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 47,
+     "n": {
+      "rules": 12,
+      "utility": 9,
+      "goap": 10,
+      "ppo": 34,
+      "ppoWealth": 33,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 48,
+     "n": {
+      "rules": 11,
+      "utility": 11,
+      "goap": 12,
+      "ppo": 34,
+      "ppoWealth": 34,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 49,
+     "n": {
+      "rules": 12,
+      "utility": 11,
+      "goap": 12,
+      "ppo": 33,
+      "ppoWealth": 34,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 50,
+     "n": {
+      "rules": 12,
+      "utility": 11,
+      "goap": 12,
+      "ppo": 34,
+      "ppoWealth": 36,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 51,
+     "n": {
+      "rules": 12,
+      "utility": 12,
+      "goap": 12,
+      "ppo": 35,
+      "ppoWealth": 37,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 52,
+     "n": {
+      "rules": 12,
+      "utility": 12,
+      "goap": 13,
+      "ppo": 35,
+      "ppoWealth": 39,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 53,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 13,
+      "ppo": 35,
+      "ppoWealth": 41,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 54,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 13,
+      "ppo": 36,
+      "ppoWealth": 42,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 55,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 14,
+      "ppo": 38,
+      "ppoWealth": 43,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 56,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 14,
+      "ppo": 40,
+      "ppoWealth": 41,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 57,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 14,
+      "ppo": 42,
+      "ppoWealth": 42,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 58,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 14,
+      "ppo": 43,
+      "ppoWealth": 42,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 59,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 15,
+      "ppo": 44,
+      "ppoWealth": 42,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 60,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 16,
+      "ppo": 46,
+      "ppoWealth": 43,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 61,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 15,
+      "ppo": 46,
+      "ppoWealth": 46,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 62,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 15,
+      "ppo": 48,
+      "ppoWealth": 47,
+      "bandit": 31
+     }
+    },
+    {
+     "day": 63,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 15,
+      "ppo": 49,
+      "ppoWealth": 50,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 64,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 15,
+      "ppo": 53,
+      "ppoWealth": 48,
+      "bandit": 34
+     }
+    },
+    {
+     "day": 65,
+     "n": {
+      "rules": 11,
+      "utility": 12,
+      "goap": 16,
+      "ppo": 56,
+      "ppoWealth": 48,
+      "bandit": 36
+     }
+    },
+    {
+     "day": 66,
+     "n": {
+      "rules": 10,
+      "utility": 14,
+      "goap": 17,
+      "ppo": 59,
+      "ppoWealth": 48,
+      "bandit": 36
+     }
+    },
+    {
+     "day": 67,
+     "n": {
+      "rules": 10,
+      "utility": 15,
+      "goap": 19,
+      "ppo": 60,
+      "ppoWealth": 50,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 68,
+     "n": {
+      "rules": 10,
+      "utility": 15,
+      "goap": 20,
+      "ppo": 61,
+      "ppoWealth": 51,
+      "bandit": 39
+     }
+    },
+    {
+     "day": 69,
+     "n": {
+      "rules": 10,
+      "utility": 15,
+      "goap": 21,
+      "ppo": 63,
+      "ppoWealth": 55,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 70,
+     "n": {
+      "rules": 9,
+      "utility": 15,
+      "goap": 22,
+      "ppo": 68,
+      "ppoWealth": 58,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 71,
+     "n": {
+      "rules": 9,
+      "utility": 15,
+      "goap": 22,
+      "ppo": 73,
+      "ppoWealth": 60,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 72,
+     "n": {
+      "rules": 9,
+      "utility": 15,
+      "goap": 21,
+      "ppo": 72,
+      "ppoWealth": 60,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 73,
+     "n": {
+      "rules": 9,
+      "utility": 15,
+      "goap": 20,
+      "ppo": 72,
+      "ppoWealth": 59,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 74,
+     "n": {
+      "rules": 8,
+      "utility": 15,
+      "goap": 16,
+      "ppo": 71,
+      "ppoWealth": 56,
+      "bandit": 41
+     }
+    },
+    {
+     "day": 75,
+     "n": {
+      "rules": 8,
+      "utility": 15,
+      "goap": 17,
+      "ppo": 71,
+      "ppoWealth": 57,
+      "bandit": 42
+     }
+    },
+    {
+     "day": 76,
+     "n": {
+      "rules": 9,
+      "utility": 15,
+      "goap": 19,
+      "ppo": 77,
+      "ppoWealth": 58,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 77,
+     "n": {
+      "rules": 10,
+      "utility": 15,
+      "goap": 19,
+      "ppo": 83,
+      "ppoWealth": 62,
+      "bandit": 47
+     }
+    },
+    {
+     "day": 78,
+     "n": {
+      "rules": 10,
+      "utility": 17,
+      "goap": 21,
+      "ppo": 89,
+      "ppoWealth": 63,
+      "bandit": 48
+     }
+    },
+    {
+     "day": 79,
+     "n": {
+      "rules": 9,
+      "utility": 18,
+      "goap": 21,
+      "ppo": 91,
+      "ppoWealth": 64,
+      "bandit": 50
+     }
+    },
+    {
+     "day": 80,
+     "n": {
+      "rules": 8,
+      "utility": 18,
+      "goap": 22,
+      "ppo": 96,
+      "ppoWealth": 66,
+      "bandit": 52
+     }
+    },
+    {
+     "day": 81,
+     "n": {
+      "rules": 8,
+      "utility": 18,
+      "goap": 23,
+      "ppo": 99,
+      "ppoWealth": 67,
+      "bandit": 51
+     }
+    },
+    {
+     "day": 82,
+     "n": {
+      "rules": 8,
+      "utility": 18,
+      "goap": 24,
+      "ppo": 105,
+      "ppoWealth": 71,
+      "bandit": 53
+     }
+    },
+    {
+     "day": 83,
+     "n": {
+      "rules": 9,
+      "utility": 18,
+      "goap": 24,
+      "ppo": 109,
+      "ppoWealth": 74,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 84,
+     "n": {
+      "rules": 10,
+      "utility": 18,
+      "goap": 23,
+      "ppo": 115,
+      "ppoWealth": 78,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 85,
+     "n": {
+      "rules": 10,
+      "utility": 18,
+      "goap": 23,
+      "ppo": 114,
+      "ppoWealth": 78,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 86,
+     "n": {
+      "rules": 10,
+      "utility": 18,
+      "goap": 22,
+      "ppo": 115,
+      "ppoWealth": 78,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 87,
+     "n": {
+      "rules": 10,
+      "utility": 18,
+      "goap": 22,
+      "ppo": 115,
+      "ppoWealth": 78,
+      "bandit": 56
+     }
+    },
+    {
+     "day": 88,
+     "n": {
+      "rules": 10,
+      "utility": 19,
+      "goap": 22,
+      "ppo": 116,
+      "ppoWealth": 78,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 89,
+     "n": {
+      "rules": 10,
+      "utility": 19,
+      "goap": 22,
+      "ppo": 115,
+      "ppoWealth": 77,
+      "bandit": 55
+     }
+    },
+    {
+     "day": 90,
+     "n": {
+      "rules": 10,
+      "utility": 19,
+      "goap": 22,
+      "ppo": 115,
+      "ppoWealth": 76,
+      "bandit": 54
+     }
+    },
+    {
+     "day": 91,
+     "n": {
+      "rules": 10,
+      "utility": 19,
+      "goap": 21,
+      "ppo": 114,
+      "ppoWealth": 67,
+      "bandit": 50
+     }
+    },
+    {
+     "day": 92,
+     "n": {
+      "rules": 10,
+      "utility": 15,
+      "goap": 18,
+      "ppo": 107,
+      "ppoWealth": 61,
+      "bandit": 48
+     }
+    },
+    {
+     "day": 93,
+     "n": {
+      "rules": 10,
+      "utility": 12,
+      "goap": 15,
+      "ppo": 97,
+      "ppoWealth": 51,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 94,
+     "n": {
+      "rules": 8,
+      "utility": 9,
+      "goap": 14,
+      "ppo": 93,
+      "ppoWealth": 45,
+      "bandit": 41
+     }
+    },
+    {
+     "day": 95,
+     "n": {
+      "rules": 4,
+      "utility": 5,
+      "goap": 9,
+      "ppo": 85,
+      "ppoWealth": 36,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 96,
+     "n": {
+      "rules": 4,
+      "utility": 4,
+      "goap": 9,
+      "ppo": 81,
+      "ppoWealth": 30,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 97,
+     "n": {
+      "rules": 3,
+      "utility": 4,
+      "goap": 7,
+      "ppo": 77,
+      "ppoWealth": 25,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 98,
+     "n": {
+      "rules": 2,
+      "utility": 3,
+      "goap": 7,
+      "ppo": 75,
+      "ppoWealth": 25,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 99,
+     "n": {
+      "rules": 2,
+      "utility": 3,
+      "goap": 7,
+      "ppo": 83,
+      "ppoWealth": 25,
+      "bandit": 30
+     }
+    },
+    {
+     "day": 100,
+     "n": {
+      "rules": 2,
+      "utility": 2,
+      "goap": 7,
+      "ppo": 86,
+      "ppoWealth": 25,
+      "bandit": 32
+     }
+    },
+    {
+     "day": 101,
+     "n": {
+      "rules": 2,
+      "utility": 2,
+      "goap": 8,
+      "ppo": 99,
+      "ppoWealth": 25,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 102,
+     "n": {
+      "rules": 2,
+      "utility": 2,
+      "goap": 9,
+      "ppo": 104,
+      "ppoWealth": 25,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 103,
+     "n": {
+      "rules": 3,
+      "utility": 2,
+      "goap": 9,
+      "ppo": 114,
+      "ppoWealth": 26,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 104,
+     "n": {
+      "rules": 3,
+      "utility": 2,
+      "goap": 10,
+      "ppo": 121,
+      "ppoWealth": 26,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 105,
+     "n": {
+      "rules": 4,
+      "utility": 2,
+      "goap": 11,
+      "ppo": 128,
+      "ppoWealth": 25,
+      "bandit": 37
+     }
+    },
+    {
+     "day": 106,
+     "n": {
+      "rules": 4,
+      "utility": 2,
+      "goap": 12,
+      "ppo": 138,
+      "ppoWealth": 27,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 107,
+     "n": {
+      "rules": 4,
+      "utility": 2,
+      "goap": 12,
+      "ppo": 144,
+      "ppoWealth": 27,
+      "bandit": 39
+     }
+    },
+    {
+     "day": 108,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 12,
+      "ppo": 147,
+      "ppoWealth": 29,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 109,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 12,
+      "ppo": 150,
+      "ppoWealth": 31,
+      "bandit": 42
+     }
+    },
+    {
+     "day": 110,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 12,
+      "ppo": 157,
+      "ppoWealth": 32,
+      "bandit": 42
+     }
+    },
+    {
+     "day": 111,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 12,
+      "ppo": 159,
+      "ppoWealth": 33,
+      "bandit": 42
+     }
+    },
+    {
+     "day": 112,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 162,
+      "ppoWealth": 33,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 113,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 164,
+      "ppoWealth": 32,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 114,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 169,
+      "ppoWealth": 31,
+      "bandit": 46
+     }
+    },
+    {
+     "day": 115,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 172,
+      "ppoWealth": 33,
+      "bandit": 47
+     }
+    },
+    {
+     "day": 116,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 178,
+      "ppoWealth": 34,
+      "bandit": 47
+     }
+    },
+    {
+     "day": 117,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 181,
+      "ppoWealth": 34,
+      "bandit": 46
+     }
+    },
+    {
+     "day": 118,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 181,
+      "ppoWealth": 34,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 119,
+     "n": {
+      "rules": 4,
+      "utility": 1,
+      "goap": 13,
+      "ppo": 178,
+      "ppoWealth": 32,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 120,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 12,
+      "ppo": 169,
+      "ppoWealth": 30,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 121,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 12,
+      "ppo": 157,
+      "ppoWealth": 26,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 122,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 148,
+      "ppoWealth": 23,
+      "bandit": 33
+     }
+    },
+    {
+     "day": 123,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 10,
+      "ppo": 147,
+      "ppoWealth": 22,
+      "bandit": 35
+     }
+    },
+    {
+     "day": 124,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 10,
+      "ppo": 153,
+      "ppoWealth": 22,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 125,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 10,
+      "ppo": 160,
+      "ppoWealth": 23,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 126,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 9,
+      "ppo": 166,
+      "ppoWealth": 23,
+      "bandit": 39
+     }
+    },
+    {
+     "day": 127,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 9,
+      "ppo": 171,
+      "ppoWealth": 23,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 128,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 9,
+      "ppo": 175,
+      "ppoWealth": 24,
+      "bandit": 38
+     }
+    },
+    {
+     "day": 129,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 9,
+      "ppo": 185,
+      "ppoWealth": 25,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 130,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 9,
+      "ppo": 193,
+      "ppoWealth": 25,
+      "bandit": 40
+     }
+    },
+    {
+     "day": 131,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 10,
+      "ppo": 204,
+      "ppoWealth": 25,
+      "bandit": 39
+     }
+    },
+    {
+     "day": 132,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 10,
+      "ppo": 214,
+      "ppoWealth": 27,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 133,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 216,
+      "ppoWealth": 27,
+      "bandit": 42
+     }
+    },
+    {
+     "day": 134,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 216,
+      "ppoWealth": 27,
+      "bandit": 42
+     }
+    },
+    {
+     "day": 135,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 216,
+      "ppoWealth": 26,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 136,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 215,
+      "ppoWealth": 25,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 137,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 217,
+      "ppoWealth": 25,
+      "bandit": 44
+     }
+    },
+    {
+     "day": 138,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 217,
+      "ppoWealth": 25,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 139,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 217,
+      "ppoWealth": 24,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 140,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 217,
+      "ppoWealth": 24,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 141,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 216,
+      "ppoWealth": 23,
+      "bandit": 45
+     }
+    },
+    {
+     "day": 142,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 11,
+      "ppo": 211,
+      "ppoWealth": 23,
+      "bandit": 43
+     }
+    },
+    {
+     "day": 143,
+     "n": {
+      "rules": 3,
+      "utility": 0,
+      "goap": 9,
+      "ppo": 204,
+      "ppoWealth": 20,
+      "bandit": 39
+     }
+    },
+    {
+     "day": 144,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 9,
+      "ppo": 185,
+      "ppoWealth": 17,
+      "bandit": 36
+     }
+    },
+    {
+     "day": 145,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 6,
+      "ppo": 156,
+      "ppoWealth": 11,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 146,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 4,
+      "ppo": 144,
+      "ppoWealth": 11,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 147,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 157,
+      "ppoWealth": 12,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 148,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 168,
+      "ppoWealth": 12,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 149,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 171,
+      "ppoWealth": 12,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 150,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 178,
+      "ppoWealth": 12,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 151,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 181,
+      "ppoWealth": 12,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 152,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 184,
+      "ppoWealth": 12,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 153,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 3,
+      "ppo": 191,
+      "ppoWealth": 12,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 154,
+     "n": {
+      "rules": 2,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 200,
+      "ppoWealth": 11,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 155,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 207,
+      "ppoWealth": 11,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 156,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 214,
+      "ppoWealth": 11,
+      "bandit": 22
+     }
+    },
+    {
+     "day": 157,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 219,
+      "ppoWealth": 11,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 158,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 222,
+      "ppoWealth": 10,
+      "bandit": 26
+     }
+    },
+    {
+     "day": 159,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 232,
+      "ppoWealth": 10,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 160,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 2,
+      "ppo": 242,
+      "ppoWealth": 10,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 161,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 245,
+      "ppoWealth": 9,
+      "bandit": 28
+     }
+    },
+    {
+     "day": 162,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 250,
+      "ppoWealth": 9,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 163,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 253,
+      "ppoWealth": 9,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 164,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 252,
+      "ppoWealth": 9,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 165,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 247,
+      "ppoWealth": 9,
+      "bandit": 27
+     }
+    },
+    {
+     "day": 166,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 237,
+      "ppoWealth": 9,
+      "bandit": 24
+     }
+    },
+    {
+     "day": 167,
+     "n": {
+      "rules": 1,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 220,
+      "ppoWealth": 8,
+      "bandit": 23
+     }
+    },
+    {
+     "day": 168,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 201,
+      "ppoWealth": 7,
+      "bandit": 21
+     }
+    },
+    {
+     "day": 169,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 1,
+      "ppo": 172,
+      "ppoWealth": 6,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 170,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 147,
+      "ppoWealth": 5,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 171,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 153,
+      "ppoWealth": 6,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 172,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 154,
+      "ppoWealth": 8,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 173,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 164,
+      "ppoWealth": 8,
+      "bandit": 14
+     }
+    },
+    {
+     "day": 174,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 164,
+      "ppoWealth": 9,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 175,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 166,
+      "ppoWealth": 9,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 176,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 172,
+      "ppoWealth": 9,
+      "bandit": 16
+     }
+    },
+    {
+     "day": 177,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 180,
+      "ppoWealth": 10,
+      "bandit": 17
+     }
+    },
+    {
+     "day": 178,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 186,
+      "ppoWealth": 10,
+      "bandit": 17
+     }
+    },
+    {
+     "day": 179,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 192,
+      "ppoWealth": 10,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 180,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 192,
+      "ppoWealth": 10,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 181,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 198,
+      "ppoWealth": 11,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 182,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 206,
+      "ppoWealth": 12,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 183,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 208,
+      "ppoWealth": 12,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 184,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 210,
+      "ppoWealth": 13,
+      "bandit": 20
+     }
+    },
+    {
+     "day": 185,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 209,
+      "ppoWealth": 13,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 186,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 208,
+      "ppoWealth": 12,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 187,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 212,
+      "ppoWealth": 12,
+      "bandit": 18
+     }
+    },
+    {
+     "day": 188,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 210,
+      "ppoWealth": 12,
+      "bandit": 17
+     }
+    },
+    {
+     "day": 189,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 202,
+      "ppoWealth": 12,
+      "bandit": 15
+     }
+    },
+    {
+     "day": 190,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 198,
+      "ppoWealth": 11,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 191,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 194,
+      "ppoWealth": 10,
+      "bandit": 13
+     }
+    },
+    {
+     "day": 192,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 183,
+      "ppoWealth": 10,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 193,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 174,
+      "ppoWealth": 8,
+      "bandit": 12
+     }
+    },
+    {
+     "day": 194,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 169,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 195,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 173,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 196,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 182,
+      "ppoWealth": 9,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 197,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 189,
+      "ppoWealth": 9,
+      "bandit": 8
+     }
+    },
+    {
+     "day": 198,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 203,
+      "ppoWealth": 9,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 199,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 211,
+      "ppoWealth": 9,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 200,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 222,
+      "ppoWealth": 9,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 201,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 231,
+      "ppoWealth": 9,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 202,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 240,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 203,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 250,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 204,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 252,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 205,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 259,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 206,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 264,
+      "ppoWealth": 8,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 207,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 276,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 208,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 280,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 209,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 278,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 210,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 280,
+      "ppoWealth": 9,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 211,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 280,
+      "ppoWealth": 10,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 212,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 280,
+      "ppoWealth": 10,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 213,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 278,
+      "ppoWealth": 10,
+      "bandit": 10
+     }
+    },
+    {
+     "day": 214,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 272,
+      "ppoWealth": 10,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 215,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 252,
+      "ppoWealth": 8,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 216,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 211,
+      "ppoWealth": 6,
+      "bandit": 9
+     }
+    },
+    {
+     "day": 217,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 171,
+      "ppoWealth": 6,
+      "bandit": 6
+     }
+    },
+    {
+     "day": 218,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 150,
+      "ppoWealth": 5,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 219,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 158,
+      "ppoWealth": 5,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 220,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 168,
+      "ppoWealth": 5,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 221,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 176,
+      "ppoWealth": 5,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 222,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 188,
+      "ppoWealth": 5,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 223,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 201,
+      "ppoWealth": 6,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 224,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 212,
+      "ppoWealth": 6,
+      "bandit": 4
+     }
+    },
+    {
+     "day": 225,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 221,
+      "ppoWealth": 6,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 226,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 232,
+      "ppoWealth": 6,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 227,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 238,
+      "ppoWealth": 6,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 228,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 247,
+      "ppoWealth": 6,
+      "bandit": 3
+     }
+    },
+    {
+     "day": 229,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 251,
+      "ppoWealth": 5,
+      "bandit": 2
+     }
+    },
+    {
+     "day": 230,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 260,
+      "ppoWealth": 6,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 231,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 267,
+      "ppoWealth": 6,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 232,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 276,
+      "ppoWealth": 7,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 233,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 284,
+      "ppoWealth": 7,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 234,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 290,
+      "ppoWealth": 7,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 235,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 292,
+      "ppoWealth": 7,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 236,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 288,
+      "ppoWealth": 7,
+      "bandit": 1
+     }
+    },
+    {
+     "day": 237,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 291,
+      "ppoWealth": 7,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 238,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 290,
+      "ppoWealth": 7,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 239,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 277,
+      "ppoWealth": 7,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 240,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 260,
+      "ppoWealth": 7,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 241,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 218,
+      "ppoWealth": 6,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 242,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 194,
+      "ppoWealth": 5,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 243,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 198,
+      "ppoWealth": 5,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 244,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 212,
+      "ppoWealth": 5,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 245,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 223,
+      "ppoWealth": 4,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 246,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 238,
+      "ppoWealth": 4,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 247,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 252,
+      "ppoWealth": 4,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 248,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 265,
+      "ppoWealth": 4,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 249,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 279,
+      "ppoWealth": 4,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 250,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 290,
+      "ppoWealth": 5,
+      "bandit": 0
+     }
+    },
+    {
+     "day": 251,
+     "n": {
+      "rules": 0,
+      "utility": 0,
+      "goap": 0,
+      "ppo": 295,
+      "ppoWealth": 5,
+      "bandit": 0
+     }
+    }
+   ]
+  }
+ ]
+}

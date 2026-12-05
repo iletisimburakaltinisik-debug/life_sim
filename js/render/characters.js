@@ -10,7 +10,7 @@ import { BRAINS } from '../ai/brains.js';
 import { C_SRGB, _m4, _q, _e, _v, _s, mergeParts, trs, ZERO_M } from './materials.js';
 import { springK, springStep, damp } from './physics/springs.js';
 import { Ragdoll } from './physics/verlet.js';
-import { SkinnedBackend, PartsBackend, buildGeoms } from './sim/rig.js';
+import { SkinnedBackend, PartsBackend, buildGeoms, BONES, PBONE, PIDX, HAND_REST } from './sim/rig.js';
 
 export const SKIN = [0xf1c9a5, 0xe0ac84, 0xc68c62, 0x9a6440, 0x6e4528];
 export const SHIRT = [0x7a2e2e, 0x2e4a7a, 0x4a6a2e, 0x8a6a2a, 0x5a3a6a, 0x6a6a6a, 0xa05a2a, 0x2e6a6a, 0x8a2e5a, 0x3e3a2a, 0xb08a4a, 0x4a2e1e];
@@ -84,6 +84,21 @@ const MOVING = new Set(['walk', 'run', 'carry', 'sneak', 'limp', 'play']);
 const TALKY = new Set(['talk', 'give', 'buy', 'sell']);
 const wrapA = a => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
 const clampV = (v, a, b) => v < a ? a : v > b ? b : v;
+// biçim ağırlıkları [kas, kilo, kadın, yaş, gebelik]: meslek becerisi, kilo/açlık, cinsiyet, yaş evresi, gebelik ilerlemesi
+export function morphOf(s, e) {
+  const L = s.look, age = s.age ?? 30, kid = age < 16, sk = s.skills || {};
+  const work = Math.max(sk.mining || 0, sk.woodcutting || 0, sk.smithing || 0, sk.construction || 0) / 2.6;
+  const muscle = kid ? 0 : clampV(L.orc ? 0.85 + work * 0.3 : work * 0.75 + (s.sex === 'm' ? 0.18 : 0) - (age > 60 ? 0.25 : 0), 0, 1.15);
+  const starve = s.hunger != null && s.hunger < 25 ? (25 - s.hunger) / 25 * 0.5 + Math.min(0.4, (s.starveMin || 0) / 2000) : 0;
+  const fat = clampV((L.girth - (L.orc ? 1.25 : 1)) * 4 + (kid ? 0.25 : 0) - starve, -0.6, 1);
+  const female = s.sex === 'f' ? (kid ? clampV((age - 9) / 7, 0, 1) : L.orc ? 0.75 : 1) : 0;
+  const ageW = age >= 50 ? Math.min(1, (age - 50) / 25) : age < 12 ? -(1 - age / 12) * 0.8 : 0;
+  let preg = 0; if (e && s.pregnantUntil > e.time) { const dur = Math.max(240, e.cfg.life.daysPerYear * 1440 * 0.4); preg = clampV(1 - (s.pregnantUntil - e.time) / dur, 0.1, 1); }
+  else if (!e && s.pregnant) preg = 0.7;
+  return [muscle, fat, female, ageW, preg];
+}
+// el pozları (parmak kıvrılması, radyan): [başparmak, işaret, diğer parmaklar]
+const GRIP = [0.95, 1.55, 1.65], FIST = [1.1, 1.9, 1.95], RELAX = [0.3, 0.38, 0.52], POINT = [0.9, 0.08, 1.6], CARRY = [0.8, 1.15, 1.25], LIMP = [0.5, 0.75, 0.95];
 export function sizeOf(s) { const L = s.look, kid = s.age < 16 ? 0.48 + 0.52 * Math.min(1, s.age / 16) : 1; return { kid, hgt: L.height * kid, gir: L.girth * (s.age < 16 ? 0.75 + 0.25 * kid : 1) }; }
 const _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _ra = [0, 0, 0];
 
@@ -91,7 +106,8 @@ export class CharacterView {
   constructor(scene, opts = {}) {
     // çizim yolu: iskeletli tek ağ (WebGL2) ya da eski parçalı model (WebGPU / yedek)
     const skinned = opts.model !== 'parts' && opts.webgl2 !== false;
-    this.B = skinned ? new SkinnedBackend(scene) : new PartsBackend(scene, buildGeoms(0));
+    this.T = { root: new THREE.Matrix4(), hips: new THREE.Matrix4(), tor: new THREE.Matrix4(), head: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(), c: new THREE.Matrix4(), d: new THREE.Matrix4() };
+    this.B = skinned ? new SkinnedBackend(scene, this.bindPose()) : new PartsBackend(scene, buildGeoms(0));
     this.M = this.B.M || null; // yalnızca parçalı yolda
     this.lodR = opts.lod || [65, 150]; // LOD0 / LOD1 sınırları (kameraya uzaklık, m)
     // ahlak / beyin halkası
@@ -102,9 +118,21 @@ export class CharacterView {
     scene.add(this.aura); this.showAura = false; this.auraMode = 'moral';
     this.slots = new Map(); this.slotSim = new Array(MAX_SIMS).fill(null); this.free = []; for (let i = MAX_SIMS - 1; i >= 0; i--) this.free.push(i);
     this.rs = new Map(); this.dying = new Map(); this.impacts = [];
-    this.T = { root: new THREE.Matrix4(), hips: new THREE.Matrix4(), tor: new THREE.Matrix4(), head: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(), c: new THREE.Matrix4(), d: new THREE.Matrix4() };
   }
   color(slot, part, hex) { this.B.color(slot, part, typeof hex === 'number' ? C_SRGB(hex) : hex); }
+  // dinlenme pozu (bağlama): nötr bir Sim draw() ile çizilir, her kemiğin matrisi yakalanır.
+  // Beden geometrisi bu pozda yazıldığından deri matrisi = güncel × bağlama⁻¹ (animasyon kodu değişmez).
+  bindPose() {
+    const mats = [], prev = this.B;
+    this.B = { set: (slot, k, m) => { if (m !== ZERO_M) mats[PBONE[PIDX[k]]] = m.clone(); }, color() { }, hide() { }, lod() { } };
+    const s = { id: 0, sex: 'f', age: 30, look: { orc: false, height: 1, girth: 1, hat: 1 }, pregnant: false };
+    const st = { look: { long: true, hat: true, hood: false, beard: true, bald: false, variant: 0, vigor: 1 }, heading: 0, crateCol: -1 }, p = {};
+    for (const k of AnimationManager.keys) p[k] = 0;
+    this.draw(0, s, st, 0, 0, 0, p, 'idle', { hurt: 0, elder: false, shield: true, tool: null, crate: 0, body: false, bind: true });
+    this.B = prev;
+    for (const k of ['handle', 'toolHead', 'crate', 'body', 'baby']) mats[BONES.indexOf(k)] = null; // sahne nesneleri yerel uzayda yazılır
+    return mats;
+  }
   assign(s) {
     const slot = this.free.pop(); this.slots.set(s.id, slot); this.slotSim[slot] = s.id;
     const L = s.look, orc = L.orc, col = (k, c) => this.B.color(slot, k, c);
@@ -114,16 +142,17 @@ export class CharacterView {
     for (const k of ['head', 'neck', 'handL', 'handR']) col(k, skin);
     for (const k of ['hips', 'thighL', 'thighR', 'shinL', 'shinR']) col(k, pants);
     this.color(slot, 'footL', 0x3a2616); this.color(slot, 'footR', 0x3a2616); this.color(slot, 'belt', 0x2e1e12);
+    for (const k of ['headOrc', 'bareL', 'bareR']) col(k, skin); this.color(slot, 'baby', 0xd9cfb4); col('babyHead', skin);
     this.color(slot, 'eyes', orc ? 0x6a1a0a : 0x1a1410);
     for (const k of ['hairCap', 'hairLong', 'beard']) col(k, hairC);
     this.color(slot, 'hat', L.hat === 3 ? 0xc8a860 : [0x6a4a2a, 0x3a4a5a, 0x7a2e2e][L.shirt % 3]);
     this.color(slot, 'hood', orc ? 0x2a2018 : [0x5a4a3a, 0x3a4a3a, 0x4a3a4a][L.pants % 3]);
-    this.color(slot, 'handle', 0x6b4a2a); this.color(slot, 'toolHead', 0x5a5f66); this.color(slot, 'crate', 0xa07040); this.color(slot, 'body', 0xcfc6b0); this.color(slot, 'tusk', 0xf0e8d0);
+    this.color(slot, 'handle', 0x6b4a2a); this.color(slot, 'toolHead', 0x5a5f66); this.color(slot, 'crate', 0xa07040); this.color(slot, 'body', 0xcfc6b0); this.color(slot, 'tusk', 0xf0e8d0); this.color(slot, 'tuskBig', 0xe8dcc0); this.color(slot, 'tuskBroken', 0xe0d4b4);
     this.color(slot, 'shield', orc ? 0x4a2e1e : [0x2e4a7a, 0x7a2e2e, 0xb08a4a][s.id % 3]);
     col('skirt', s.sex === 'f' ? C_SRGB(orc ? ORC_SHIRT[(L.shirt + 2) % 12] : SHIRT[(L.shirt + 5) % 12]) : shirt); col('belly', shirt);
     // görünüş çeşidi: saç (kısa/uzun/kel), sakal, başlık
     const r = (s.id * 2654435761 >>> 0) % 1000 / 1000;
-    const look = { long: s.sex === 'f' ? r < 0.8 : r < 0.12, bald: s.sex === 'm' && r > 0.88, beard: s.sex === 'm' && !orc ? r > 0.45 : orc && s.sex === 'm' && r > 0.6, hood: L.hat === 4 || (orc && r < 0.3), hat: !orc && (L.hat === 1 || L.hat === 3), variant: s.id % 2 };
+    const look = { long: s.sex === 'f' ? r < 0.8 : r < 0.12, bald: s.sex === 'm' && r > 0.88, beard: s.sex === 'm' && !orc ? r > 0.45 : orc && s.sex === 'm' && r > 0.6, hood: L.hat === 4 || (orc && r < 0.3), hat: !orc && (L.hat === 1 || L.hat === 3), variant: s.id % 2, tusk: ['tusk', 'tusk', 'tusk', 'tuskBig', 'tuskBig', 'tuskBroken'][s.id % 6], bareSeed: ((s.id * 7919) >>> 0) % 100 / 100 };
     look.vigor = (orc ? 0.95 : 0.86) + ((s.id * 40503 >>> 0) % 1000) / 1000 * 0.3; // kişiye özgü çalışma temposu
     const p0 = AnimationManager.pose('idle', 0, 0).p, z0 = {}; for (const k of AnimationManager.keys) z0[k] = 0;
     this.rs.set(s.id, { x: s.x, z: s.z, heading: s.heading, pose: p0, pv: z0, tpPrev: { ...p0 }, ph: 0, t: s.id * 1.7, crateCol: -1, look, prevC: 0, prevPh: 0,
@@ -146,18 +175,18 @@ export class CharacterView {
     T.root.compose(_v.set(x, y + p.bob + p.lie * 0.18 - p.sit * 0.55 * hgt - kneeDrop * (1 - p.lie) - (ik ? ik.drop : 0), z), _q, _s.set(gir, hgt, gir));
     T.hips.copy(T.root).multiply(T.a.compose(_v.set(0, H, 0), _q.setFromEuler(_e.set(p.lean, p.yaw * 0.3, 0, 'XYZ')), _s.set(1, 1, 1)));
     set('hips', T.hips); cap(0, T.hips);
-    T.tor.copy(T.hips).multiply(T.a.compose(_v.set(0, 0.04, 0), _q.setFromEuler(_e.set(p.tor - opts.hurt * 0.35 + (opts.elder ? 0.22 : 0), p.yaw * 0.7 + opts.hurt * 0.2, 0, 'XYZ')), _s.set(1, 1, 1)));
+    T.tor.copy(T.hips).multiply(T.a.compose(_v.set(0, 0.04, 0), _q.setFromEuler(_e.set(p.tor - opts.hurt * 0.35 + (opts.elder ? 0.22 : 0) + (L.orc ? 0.1 : 0), p.yaw * 0.7 + opts.hurt * 0.2, 0, 'XYZ')), _s.set(1, 1, 1)));
     set('torso', T.tor); set('belt', T.tor); set('neck', T.tor); cap(1, T.tor, 0, 0.74, 0);
     set('skirt', T.c.copy(T.hips).multiply(T.a.compose(_v.set(0, 0.12, 0), _q.setFromEuler(_e.set(-p.tor * 0.3 + (sec ? sec.sp : 0), 0, sec ? sec.sr : 0)), _s.set(1, s.sex === 'f' ? 1.05 : 0.5, 1))));
     set('belly', s.pregnant ? T.tor : ZERO_M);
     // baş
-    T.head.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.76, 0.01), _q.setFromEuler(_e.set(p.head - (opts.elder ? 0.1 : 0), p.headYaw, 0, 'YXZ')), _s.set(1 / gir * 0.95 + 0.05, 1 / hgt * 0.9 + 0.1, 1 / gir * 0.95 + 0.05)));
+    T.head.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.76, 0.01), _q.setFromEuler(_e.set(p.head - (opts.elder ? 0.1 : 0) - (L.orc ? 0.08 : 0), p.headYaw, 0, 'YXZ')), _s.set(1 / gir * 0.95 + 0.05, 1 / hgt * 0.9 + 0.1, 1 / gir * 0.95 + 0.05)));
     cap(2, T.head, 0, 0.15, 0);
     this.drawHead(slot, s, st, T.head, opts.blink, sec);
     // kollar: omuz → dirsek → el (+ alet / kalkan)
     for (const side of [-1, 1]) {
       const R = side > 0, sh = R ? p.aR : p.aL, rz = R ? p.aRz : p.aLz, el = R ? p.eR : p.eL, S_ = R ? 'R' : 'L', base = R ? 6 : 3;
-      T.a.compose(_v.set(side * 0.29, 0.6, 0), _q.setFromEuler(_e.set(sh, 0, rz, 'XYZ')), _s.set(1, 1, 1));
+      T.a.compose(_v.set(side * (0.29 - 0.022 * Math.max(0, Math.min(1, st.mv ? st.mv[2] : 0))), 0.6, 0), _q.setFromEuler(_e.set(sh, 0, rz, 'XYZ')), _s.set(1, 1, 1));
       T.b.copy(T.tor).multiply(T.a); set('upper' + S_, T.b); cap(base, T.b);
       T.c.copy(T.b).multiply(T.a.compose(_v.set(0, -0.32, 0), _q.setFromEuler(_e.set(-el, 0, 0)), _s.set(1, 1, 1)));
       set('fore' + S_, T.c); set('hand' + S_, T.c); cap(base + 1, T.c); cap(base + 2, T.c, 0, -0.33, 0);
@@ -186,7 +215,8 @@ export class CharacterView {
       set('thigh' + S_, T.b); cap(base, T.b);
       T.c.copy(T.b).multiply(T.a.compose(_v.set(0, -0.42, 0), _q.setFromEuler(_e.set(kn, 0, 0)), _s.set(1, 1, 1)));
       set('shin' + S_, T.c); cap(base + 1, T.c);
-      set('foot' + S_, T.d.copy(T.c).multiply(T.a.compose(_v.set(0, -0.42, 0), _q.setFromEuler(_e.set(-(th + kn) * (1 - p.lie) * (1 - p.sit * 0.6) + (ik ? ik.fp : 0), 0, 0)), _s.set(1, 1, 1))));
+      T.d.copy(T.c).multiply(T.a.compose(_v.set(0, -0.42, 0), _q.setFromEuler(_e.set(-(th + kn) * (1 - p.lie) * (1 - p.sit * 0.6) + (ik ? ik.fp : 0), 0, 0)), _s.set(1, 1, 1)));
+      set((lk.bare ? 'foot' : 'bare') + S_, ZERO_M); set((lk.bare ? 'bare' : 'foot') + S_, T.d);
       cap(base + 2, T.d);
     }
     // taşınan sandık / ceset
@@ -195,11 +225,17 @@ export class CharacterView {
       if (st.crateCol !== opts.crate) { st.crateCol = opts.crate; this.color(slot, 'crate', opts.crate); }
     } else set('crate', ZERO_M);
     set('body', opts.body ? T.b.copy(T.tor).multiply(T.a.compose(_v.set(0, 0.25, 0.45), _q.setFromEuler(_e.set(0, Math.PI / 2, 0)), _s.set(1, 1, 1))) : ZERO_M);
+    // kundaklı bebek: kucakta (kolların üstünde, yan yatmış) ya da iş yaparken sırtta
+    if (opts.baby) {
+      const back = opts.baby.back, m = back ? T.a.compose(_v.set(0, 0.42, -0.25), _q.setFromEuler(_e.set(0.12, 0, 0)), _s.set(1, 1, 1)) : T.a.compose(_v.set(0.02, 0.37, 0.27), _q.setFromEuler(_e.set(0, 0, Math.PI / 2 - 0.15)), _s.set(1, 1, 1));
+      T.b.copy(T.tor).multiply(m); set('baby', T.b); set('babyHead', T.b);
+    } else { set('baby', ZERO_M); set('babyHead', ZERO_M); }
+    if (B.morph) { B.morph(slot, st.mv || (st.mv = morphOf(s, null))); B.hands(slot, st.hc || HAND_REST); }
   }
   // baş ve ekleri (göz kırpma: gözler göz hizasında dikey sıkışır; uzun saç başın tepesinden yaylı sallanır)
   drawHead(slot, s, st, head, blink, sec) {
     const T = this.T, L = s.look, lk = st.look, set = (k, m) => this.B.set(slot, k, m);
-    set('head', head);
+    set(L.orc ? 'head' : 'headOrc', ZERO_M); set(L.orc ? 'headOrc' : 'head', head);
     if (blink) { T.d.copy(head).multiply(T.a.makeTranslation(0, 0.175, 0)).multiply(_m4.makeScale(1, 0.12, 1)).multiply(T.a.makeTranslation(0, -0.175, 0)); set('eyes', T.d); } else set('eyes', head);
     set('hairCap', lk.bald || lk.hood || lk.hat && !lk.long ? ZERO_M : head);
     if (lk.long && !lk.hood) {
@@ -209,7 +245,8 @@ export class CharacterView {
     set('beard', lk.beard ? head : ZERO_M);
     set('hat', lk.hat ? T.c.copy(head).multiply(T.a.compose(_v.set(0, 0, 0), _q.identity(), _s.set(L.hat === 3 ? 1.2 : 0.85, 1, L.hat === 3 ? 1.2 : 0.85))) : ZERO_M);
     set('hood', lk.hood ? head : ZERO_M);
-    set('tusk', L.orc ? head : ZERO_M);
+    for (const k of ['tusk', 'tuskBig', 'tuskBroken']) if (k !== lk.tusk) set(k, ZERO_M);
+    set(lk.tusk || 'tusk', L.orc ? head : ZERO_M);
   }
   // ragdoll çizimi: her kemik iki eklem arasındaki yöne hizalanır (kemik −Y boyunca uzanır)
   drawRagdoll(slot, s, st, rag) {
@@ -238,9 +275,10 @@ export class CharacterView {
     for (const [a, b, c, S_] of [[9, 10, 11, 'L'], [12, 13, 14, 'R']]) {
       basis(T.b, J[a], J[a], J[b], gir, hgt, gir); set('thigh' + S_, T.b);
       basis(T.c, J[b], J[b], J[c], gir, hgt, gir); set('shin' + S_, T.c);
-      T.d.copy(T.c).setPosition(J[c]); set('foot' + S_, T.d);
+      T.d.copy(T.c).setPosition(J[c]); set((st.look.bare ? 'foot' : 'bare') + S_, ZERO_M); set((st.look.bare ? 'bare' : 'foot') + S_, T.d);
     }
-    for (const k of ['handle', 'toolHead', 'shield', 'crate', 'body']) set(k, ZERO_M);
+    for (const k of ['handle', 'toolHead', 'shield', 'crate', 'body', 'baby', 'babyHead']) set(k, ZERO_M);
+    if (this.B.morph) { this.B.morph(slot, st.mv || (st.mv = morphOf(s, null))); this.B.hands(slot, [0.5, 0.7, 0.9, 0.5, 0.7, 0.9]); }
   }
   // görsel tepki: darbe (sarsılma + yön), blok (kalkan kalkar)
   react(id, kind, dir) {
@@ -262,12 +300,20 @@ export class CharacterView {
     // yerel kaçınma için önceki karenin konumlarından ızgara
     const grid = new Map(), gk = (x, z) => ((Math.floor(x) + 512) << 10) | (Math.floor(z) + 512);
     if (phys > 0) for (const st of this.rs.values()) if (st.rx != null && st.sim && !st.sim.hidden) { const k = gk(st.rx, st.rz); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(st); }
+    // bebekler: annesi yakındaysa kundakta taşınır (yalnızca iskeletli modelde)
+    const babyOf = new Map(), carried = new Set();
+    if (this.B.kind === 'skinned') for (const s of engine.sims) {
+      if (s.age >= 2.5 || s.hidden || !s.parents) continue; const m = engine.simById(s.parents[0]);
+      if (m && !m.hidden && !m.isChild && m.carryCorpse == null && !babyOf.has(m.id) && Math.hypot(m.x - s.x, m.z - s.z) < 6) { babyOf.set(m.id, s); carried.add(s.id); }
+    }
     const notable = (ctx.recent || []).filter(ev => ev.type === 'treeFall' || ev.type === 'hit' || ev.type === 'block' || ev.type === 'collapse' || ev.type === 'crime');
     for (const s of engine.sims) {
       alive.add(s.id);
       let slot = this.slots.get(s.id); if (slot === undefined) slot = this.assign(s);
       const st = this.rs.get(s.id); st.sim = s;
-      if (s.hidden) { this.hideSlot(slot); st.x = s.x; st.z = s.z; st.rx = null; continue; }
+      if (s.hidden || carried.has(s.id)) { this.hideSlot(slot); st.x = s.x; st.z = s.z; st.rx = null; continue; }
+      if ((st.mvT = (st.mvT ?? 0) - dt) <= 0) { st.mvT = 1.5 + Math.random(); st.mv = morphOf(s, engine); st.look.bare = s.age < 13 && st.look.bareSeed < 0.45; }
+      const baby = babyOf.get(s.id) || null;
       const x = s.prevX + (s.x - s.prevX) * alpha, z = s.prevZ + (s.z - s.prevZ) * alpha;
       const d = Math.hypot(x - st.x, z - st.z), vx = dt > 0 ? (x - st.x) / dt : 0, vz = dt > 0 ? (z - st.z) / dt : 0; st.x = x; st.z = z;
       const dist = Math.hypot(x - cam.x, z - cam.z), near = dist < (ctx.nearR || 60) && phys > 0, full = near && phys > 1; if (near) this.stats.near++;
@@ -322,6 +368,9 @@ export class CharacterView {
         if (en < 0.3 && !C) { tp.tor += 0.1; tp.head -= 0.12; tp.aL *= 0.6; tp.aR *= 0.6; }
         if (st.blockT > 0) { tp.aL = -1.75; tp.eL = 1.35; tp.aLz = 0.35; tp.tor -= 0.1; }
       }
+      // bebeği kucakta taşıyan: kollar beşik gibi önde (iş/savaş/yük sırasında bebek sırtta)
+      const busy = !!C || combat || carrying || body || anim === 'sleep' || anim === 'rest' || anim === 'sit';
+      if (baby && !busy) { tp.aL = tp.aR = -0.42 + Math.sin(st.t * 1.3) * 0.03; tp.eL = tp.eR = 1.5; tp.aLz = 0.32; tp.aRz = -0.32; }
       // bakış: konuşulan kişi, yakın düşman, yeni bir olay, yoldan geçen
       if (full) {
         st.lookT -= dt;
@@ -425,10 +474,20 @@ export class CharacterView {
       const elder = s.age >= 62 && !combat, cane = elder && (anim === 'walk' || anim === 'limp' || anim === 'idle');
       let crate = 0;
       if (carrying && (anim === 'carry' || s.moving)) { const g = Object.keys(s.carry.items)[0] || (s.inv.wood >= 2 ? 'wood' : s.inv.stone >= 2 ? 'stone' : 'ironOre'); crate = GOODS[g] ? GOODS[g].color : 0xa07040; }
+      const shield = combat && !s.look.orc, tool = combat || anim === 'attack' ? (s.look.orc ? 'cleaver' : 'sword') : cane ? 'cane' : TOOL_OF[anim];
+      // el pozu (yalnızca yakın planda): alet/kalkan kavranır, yük taşınır, konuşurken arada işaret edilir, uykuda gevşer
+      if (st.lod === 0) {
+        const lie = anim === 'sleep' || p.lie > 0.5, talkPt = TALKY.has(anim) && Math.sin(st.t * 0.9 + s.id) > 0.6;
+        const tR = lie ? LIMP : tool ? GRIP : (crate || body || (baby && !busy)) ? CARRY : talkPt ? POINT : combat ? FIST : RELAX;
+        const tL = lie ? LIMP : shield ? GRIP : (crate || body || (baby && !busy)) ? CARRY : combat ? FIST : RELAX;
+        const hc = st.hc || (st.hc = [...HAND_REST]), k = 1 - Math.exp(-dt * 10), v = ((s.id * 13) % 10) / 60;
+        for (let i = 0; i < 3; i++) { hc[i] += (tL[i] + v - hc[i]) * k; hc[i + 3] += (tR[i] + v - hc[i + 3]) * k; }
+      }
       this.draw(slot, s, st, rx, y, rz, p, anim, {
-        hurt: engine.time - (s.hurtT ?? -99) <= 1 ? 1 : 0, elder, shield: combat && !s.look.orc,
-        tool: combat || anim === 'attack' ? (s.look.orc ? 'cleaver' : 'sword') : cane ? 'cane' : TOOL_OF[anim], crate, body, ik, sec, blink,
+        hurt: engine.time - (s.hurtT ?? -99) <= 1 ? 1 : 0, elder, shield, tool, crate, body, ik, sec, blink,
+        baby: baby ? { back: busy, id: baby.id } : null,
       });
+      if (baby && st.babyId !== baby.id) { st.babyId = baby.id; this.color(slot, 'babyHead', C_SRGB(baby.look.orc ? ORC_SKIN[baby.look.skin] : SKIN[baby.look.skin])); this.color(slot, 'baby', [0xd9cfb4, 0xc9b896, 0xb8c4c8, 0xd4b8a8][baby.id % 4]); }
     }
     // ölüm: ragdoll (son pozdan, darbe yönünde yığılır) ya da senaryolu düşüş; ceset taşınınca ya da süre dolunca ceset modeline devreder
     for (const id of [...this.slots.keys()]) if (!alive.has(id)) {

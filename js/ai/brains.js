@@ -65,6 +65,8 @@ export class BrainSystem {
     this.e = engine; this.models = {}; this.metas = {}; this.trainers = {}; this.temp = 0.6;
     this.bandits = { human: new LinUCB(OBS_DIM, ACTIONS.length), orc: new LinUCB(OBS_DIM, ACTIONS.length) };
     this.deaths = Object.fromEntries(BRAIN_KEYS.map(k => [k, 0])); this.history = [];
+    // doğal seçilim: beyin türü soydan geçer; doğum, ölüm, mutasyon ve günlük nüfus kaydı
+    this.births = Object.fromEntries(BRAIN_KEYS.map(k => [k, 0])); this.mutations = 0; this.evo = []; this.extinct = {}; this.founders = null;
   }
   get cfg() { return this.e.cfg.ai; }
   get model() { return this.models.ppo || null; } get modelMeta() { return this.metas.ppo || null; }
@@ -77,8 +79,28 @@ export class BrainSystem {
     s.quirks = ACTIONS.map((_, i) => (parent?.quirks ? parent.quirks[i] * 0.5 : 0) + rng.normal() * 0.35 * I);
     s.temperament = Math.max(0.35, (parent?.temperament ?? 0.8) * (parent ? 0.5 : 0) + (parent ? 0.4 : 0.8) + rng.normal() * 0.22 * I);
     s.exp = new Float32Array(ACTIONS.length); s.recentActs = [];
-    if (parent && parent.brain && rng.chance(this.cfg.inherit)) { s.brain = parent.brain; return; }
+    s.gen = parent ? (parent.gen || 0) + 1 : 0; // nesil: kurucular 0
+    if (parent && parent.brain) {
+      if (rng.chance(this.cfg.inherit ?? 1)) { s.brain = parent.brain; return; }
+      this.mutations++; // mutasyon: başlangıç dağılımından rastgele bir beyin
+    }
     s.brain = rng.weighted(this.cfg.mix);
+  }
+  onBirth(c) { this.births[c.brain || 'rules']++; }
+  // nüfus sayımı (çocuklar dahil): soyların yarışı
+  census() {
+    const n = Object.fromEntries(BRAIN_KEYS.map(k => [k, 0])), gen = Object.fromEntries(BRAIN_KEYS.map(k => [k, 0])), maxGen = { ...gen }, fac = { human: { ...n }, orc: { ...n } };
+    for (const s of this.e.sims) { const b = s.brain || 'rules'; n[b]++; gen[b] += s.gen || 0; maxGen[b] = Math.max(maxGen[b], s.gen || 0); (fac[s.faction] || fac.human)[b]++; }
+    for (const k of BRAIN_KEYS) gen[k] = n[k] ? gen[k] / n[k] : 0;
+    return { n, gen, maxGen, fac, total: this.e.sims.length };
+  }
+  // günlük kayıt (uzun simülasyonlar için seyrekleştirilir: en fazla ~1500 nokta)
+  evoSnap() {
+    const c = this.census(), day = this.e.day;
+    if (!this.founders) this.founders = { ...c.n };
+    for (const k of BRAIN_KEYS) if (!c.n[k] && this.founders[k] && this.extinct[k] == null) this.extinct[k] = day;
+    this.evo.push({ day, n: c.n, total: c.total, births: { ...this.births }, deaths: { ...this.deaths }, maxGen: Math.max(0, ...Object.values(c.maxGen)) });
+    if (this.evo.length > 1500) this.evo = this.evo.filter((_, i) => i % 2 === 0 || i === this.evo.length - 1);
   }
   // ruh hâli: aç, hasta ya da mağdur Sim'ler daha düzensiz (keşifçi) karar verir
   moodTemp(s) { return s.temperament * (1 + 0.9 * Math.max(0, 0.45 - s.hunger / 100) + (s.sick > 30 ? 0.3 : 0) + (s.energy < 20 ? 0.2 : 0)); }

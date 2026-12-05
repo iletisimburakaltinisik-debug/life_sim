@@ -38,7 +38,7 @@ export class FamilySystem {
   birth(m) {
     const e = this.e, f = this.father(m) || this.spouse(m), rng = e.rng;
     const c = e.spawnSim(m.x + 0.5, m.z, 0, m.faction);
-    c.age = 0; c.parents = [m.id, f ? f.id : null]; c.born = e.time; e.brains.assign(c, rng.chance(0.5) || !f ? m : f);
+    c.age = 0; c.parents = [m.id, f ? f.id : null]; c.born = e.time; e.brains.assign(c, rng.chance(0.5) || !f ? m : f); e.brains.onBirth(c);
     if (f) c.last = f.last; c.name = `${c.first} ${c.last}`;
     m.children.push(c.id); if (f) f.children.push(c.id);
     // kalıtım: görünüm, kişilik ve ahlak anne-babadan

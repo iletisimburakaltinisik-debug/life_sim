@@ -85,7 +85,7 @@ const F = [
   { tab: 'ai', p: 'chaos.individuality', l: '🧬 Bireysellik', d: 'Kişisel eylem eğilimleri, mizaç, ruh hâli, kişisel deneyim ve sıkılma (kural tabanlılar hariç)', min: 0, max: 2, step: 0.05, f: x },
   { tab: 'ai', p: 'chaos.events', l: '⚡ Dünya olayları', d: 'Şenlik, bereket, kuraklık, kurtlar, define, yangın, ozan, fare salgını', min: 0, max: 3, step: 0.05, f: x },
   { tab: 'ai', p: 'ai.freeWill', l: '🕊️ Özgür irade', d: 'Yapay zekâlı Sim\'ler iyi ya da kötü olmayı kendileri seçer: suç ve iyilik eylemleri maskelerinde hep açıktır, karar modeli tercih eder (kural tabanlılar eski eşikleri kullanır)', type: 'check' },
-  { tab: 'ai', p: 'ai.inherit', l: 'Beynin çocuğa geçme olasılığı', d: 'Doğan çocuk bu olasılıkla bir ebeveyninin beynini alır', min: 0, max: 1, step: 0.05, f: pct },
+  { tab: 'ai', p: 'ai.inherit', l: 'Beynin çocuğa geçme olasılığı', d: 'Doğan çocuk bu olasılıkla bir ebeveyninin beynini alır; kalanı mutasyondur (başlangıç dağılımından rastgele beyin). %100 = saf doğal seçilim: hangi beyin türü uzun vadede hayatta kalıyor, İzleme Merkezi → Yapay zekâ → Doğal seçilim', min: 0, max: 1, step: 0.05, f: pct },
   { tab: 'orcs', h: 'Nehrin doğusundaki Orklar' },
   { tab: 'orcs', p: 'orcs.enabled', l: 'Ork obası', d: 'Nehrin karşı yakasında kendi ekonomisiyle yaşayan ork klanı', type: 'check' },
   { tab: 'orcs', p: 'orcs.initial', l: 'Başlangıç ork nüfusu', min: 10, max: 150, step: 5 },

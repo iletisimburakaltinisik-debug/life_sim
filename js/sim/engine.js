@@ -123,6 +123,7 @@ export class SimulationEngine {
       this.economy.treasuryOf('orc').money = O.treasury;
     }
     this.economy.initialSupply = this.economy.breakdown().total;
+    this.brains.evoSnap(); // kurucu nüfus (doğal seçilim kaydının başlangıcı)
     const ms = this.morality.snapshot();
     this.log.log('life', `🏕️ ${n} yerleşimci${O.enabled ? ` (ve nehrin doğusunda ${O.initial} ork)` : ''}, aralarında toplam ${fmtMoney(this.economy.initialSupply - this.cfg.policy.treasury - (O.enabled ? O.treasury : 0))} ile vadiye vardı. Dükkân yok, atölye yok — yalnızca orman, taş ve nehir. Ortalama ahlak: ${Math.round(ms.avg)}.`);
   }
@@ -198,6 +199,7 @@ export class SimulationEngine {
     this.recordStats(this.market.hourly());
   }
   daily() {
+    this.brains.evoSnap();
     this.business.daily(); this.economy.daily(); this.world.decayWear(); this.morality.daily(); this.health.daily(); this.diplo.daily(); this.family.daily(); this.events.daily();
     for (const s of this.sims) s.earnedToday = 0;
     if (this.season !== this.lastSeason) {
